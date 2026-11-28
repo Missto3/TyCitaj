@@ -169,6 +169,58 @@ Návrhy z tretieho kola: body „Pridanie knihy“ a filtre sú týmto vyriešen
 - `public/service-worker.js`: kliknutie na notifikáciu vráti do aplikácie.
 - `test/bookmory.test.js`: test zachovania dátumu dočítania.
 
+## Postrehy z 28. 11. 2026 (21 bodov)
+
+| # | Postreh | Stav | Ako |
+|---|---------|------|-----|
+| 1 | Stavy kníh | hotové | Čítam, Chcem čítať, Pozastavené (možno sa vrátim), Nedočítané (už sa nevrátim), Čaká na vydanie (namiesto „V očakávaní“), Prečítané. Staré „V očakávaní“ sa prevedie samo. Bookmory `GIVE_UP` sa importuje ako Nedočítané. |
+| 2 | 100 % = prečítané | hotové | Keď stopky alebo záznam čítania skončí na poslednej strane, kniha sa prepne na Prečítané s dátumom dočítania. |
+| 3 | Filtre vo „Všetky knihy“ | hotové | Vlastný rozbaľovací zoznam v štýle aplikácie (klávesnica: šípky, Esc). |
+| 4 | ISBN alebo skener | hotové | Klik na dlaždicu otvorí rovno kameru, ak ju zariadenie podporuje; inak ostane pole na ISBN. |
+| 5 | Oznámenia | hotové | Svetlá kartička dole nad navigáciou, zelená fajka pri potvrdení, oranžový výkričník pri chybe. |
+| 6 | Tmavý a svetlý motív | hotové | Profil → Vzhľad a jazyk: Automaticky (podľa zariadenia), Svetlý, Tmavý. |
+| 7 | Jazyk SK/EN | hotové, prvá verzia | Prepínač na prihlasovacej obrazovke a v profile. Anglické texty sú v `public/i18n-en.js`. |
+| 8 | Doplniť čítanie: „Od“ | hotové | Začiatočná strana sa berie z posledného záznamu a nedá sa meniť; zadáva sa len „Dočítané po stranu“. |
+| 9 | Posuvník strán | hotové | V zápise čítania je posuvník od začiatočnej strany po koniec knihy. |
+| 10 | Klávesnica zakrýva okno | hotové | Okno sa posunie nad klávesnicu (`interactive-widget` + `visualViewport`). |
+| 11 | Hodiny a minúty | hotové | Čas sa zadáva ako hodiny + minúty, rýchle voľby 15 min až 2 h. Sekundy sa nezadávajú, záznamy sa ukladajú na celé minúty. |
+| 12 | Texty oznámení | hotové | „Záznam bol pridaný.“, „Záznam bol upravený.“, ostatné texty prejdené. |
+| 13 | Hodnotenie na kartičke | hotové | Pri tlačidle M je číslo a jedna hviezda z Martinusu; hviezdičky dole sú vždy hodnotenie čitateľa (prázdne, kým nehodnotil). |
+| 14 | Konkrétny mesiac a rok | hotové | Pod prepínačom obdobia sú šípky na posun po mesiacoch alebo rokoch. |
+| 15 | Kalendár po mesiacoch | hotové | Jeden mesiac s veľkými políčkami a číslami dní, šípky na listovanie. |
+| 16 | Martinus na pozadí | hotové | Dopĺňanie beží na serveri (`/api/martinus-sync`), pokračuje aj pri zamknutom telefóne alebo zavretej appke. |
+| 17 | Klik na žáner a autora | hotové | Otvorí zoznam kníh v období a tlačidlo na všetky knihy v knižnici; žáner v detaile knihy filtruje knižnicu. |
+| 18 | „V zvolenom období“ | hotové | Všade sa píše konkrétne obdobie, napr. „november 2026“. |
+| 19 | Záznamy v profile | hotové | Zbalené; po otvorení 5 záznamov a „Načítať ďalšie“ po 10. |
+| 20 | Farebné témy | hotové | Les, Oceán, Ruža, Levanduľa, Terakota; fungujú vo svetlom aj tmavom režime. |
+| 21 | DNF v čitateľských appkách | preverené | Pozri nižšie. |
+
+### Doplnky z toho istého dňa
+
+- **Údaje o knihách** (predtým „Údaje z Martinusu“): tlačidlo „Načítať údaje“ hľadá na Martinuse (odkaz, ISBN, názov s kontrolou autora) a chýbajúce údaje doberie z Google Books a Open Library. Dopĺňa obálku, anotáciu, žánre, počet strán a hodnotenia. Každá kniha sa hľadá raz (`dataChecked`).
+- **Zdroj hodnotenia**: v profile sa volí Martinus, Google Books alebo Open Library. Tlačidlo na kartičke je pri každej knihe, ukazuje hodnotenie zo zvoleného zdroja a vedie na stránku knihy (alebo na vyhľadávanie, ak odkaz nie je).
+- **Výber obdobia**: ťuknutie na názov mesiaca alebo roka v štatistikách aj v kalendári otvorí výber, netreba listovať šípkami.
+
+- **Stránka s hodnoteniami podľa krajiny**: výber v profile obsahuje Martinus, Databáze knih, Goodreads, The StoryGraph, Amazon, Lubimyczytać, LovelyBooks, Babelio, Google Books a Open Library. Predvolená sa určí z jazyka zariadenia. Číslo hodnotenia sa dá ukázať len pri Martinuse, Google Books a Open Library; ostatné stránky nemajú verejné API, tlačidlo na nich knihu vyhľadá.
+- **Slovník angličtiny** sa načítava ako `/i18n-en.js?v=N`. Po zmene slovníka treba zvýšiť `N` v `index.html` aj v `service-worker.js` (a číslo cache), inak prehliadač použije starú verziu.
+
+- **Hodnotenie zo zvolenej stránky**: „Načítať údaje“ dotiahne hodnotenie a odkaz aj zo stránky zvolenej v profile, ak ju vieme čítať: Goodreads (len knihy s ISBN) a Databáze knih (ISBN alebo názov s kontrolou autora). Babelio, LovelyBooks, The StoryGraph a Amazon automatické čítanie blokujú, Lubimyczytać nevracia výsledky hľadania v stránke; pri nich tlačidlo knihu len vyhľadá.
+- **Poradie hľadania údajov** nezávisí od jazyka knihy: vždy najprv Martinus (uložený odkaz, ISBN, potom názov s kontrolou autora), chýbajúce údaje z Google Books a Open Library.
+
+### DNF: čo ľudia chcú
+
+- Goodreads pridal predvolenú poličku „Did Not Finish“ ako jednu z najžiadanejších funkcií; presun medzi poličkami nesmie zmazať hodnotenie ani históriu.
+- Na StoryGraph je najžiadanejšie oddeliť „pozastavené“ od „nedočítané“: DNF pôsobí ako „nepáčilo sa mi“, pauza ako „teraz nemám náladu“.
+- Do ročnej výzvy sa nedočítaná kniha nemá počítať sama od seba.
+
+V TyCitaj preto: dva samostatné stavy, pri Nedočítané ostáva pokrok, záznamy aj hodnotenie, kniha sa nepočíta medzi prečítané a dá sa k nej vrátiť tlačidlom „Vrátiť sa ku knihe“. Námety na neskôr: dôvod nedočítania a strana, na ktorej čítanie skončilo, ako samostatný údaj.
+
+### Technické poznámky
+
+- **Farby**: každá farba v CSS je premenná s rolou v názve (`--b-*` pozadie, `--t-*` text, `--l-*` linka, `--s-*` tieň, za pomlčkou pôvodná hex hodnota). Tmavý režim a témy sa z nich počítajú v `applyAppearance()`. Nové CSS má používať tieto premenné, nie priame hex hodnoty, inak sa farba v tmavom režime nezmení.
+- **Preklad**: aplikácia je písaná po slovensky a pri angličtine sa vykreslený text prekladá podľa slovníka. Nový text treba doplniť aj do `public/i18n-en.js`, inak ostane slovenský. Údaje (názvy kníh, žánre z Martinusu) sa neprekladajú.
+- **Overenie**: logika prešla testom v simulovanom prehliadači (jsdom) v oboch jazykoch a v tmavom režime bez chýb; vzhľad v skutočnom prehliadači overený nebol.
+
 ## Dizajn: z čoho vychádza
 
 Použité pravidlá zo súčasnej praxe UI/UX:
@@ -208,3 +260,5 @@ Pred začatím treba rozhodnúť: inštalácia Android Studia a adresa, na ktore
 - Ručne skontrolovať nový vzhľad na webe aj mobile.
 - Znova importovať zálohu Bookmory, aby sa doplnili dátumy dočítania.
 - README ešte nepopisuje nové funkcie.
+- Skontrolovať tmavý režim a témy na všetkých obrazovkách; farby sa počítajú automaticky a niektoré miesta môžu potrebovať doladenie.
+- Angličtina: doplniť texty, ktoré ostanú slovenské.

@@ -1,8 +1,9 @@
-const CACHE_NAME = "tycitaj-shell-v4";
+const CACHE_NAME = "tycitaj-shell-v10";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/offline-store.js?v=2",
+  "/i18n-en.js?v=6",
   "/manifest.webmanifest",
   "/favicon.svg",
   "/apple-touch-icon.png",

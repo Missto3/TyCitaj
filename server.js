@@ -13,7 +13,8 @@ const port = Number(process.env.PORT) || 3000;
 const dataFile = path.resolve(process.env.DATA_FILE || path.join(__dirname, "data", "library.json"));
 const dataDir = path.dirname(dataFile);
 const allowedOwnership = new Set(["Vlastním", "Nevlastním", "Požičané"]);
-const allowedStatuses = new Set(["Čítam", "Chcem čítať", "Pozastavené", "V očakávaní", "Prečítané"]);
+const allowedStatuses = new Set(["Čítam", "Chcem čítať", "Pozastavené", "Nedočítané", "Čaká na vydanie", "Prečítané"]);
+const legacyStatuses = new Map([["V očakávaní", "Čaká na vydanie"]]);
 const allowedFormats = new Set(["Pevná väzba", "Mäkká väzba", "E-kniha"]);
 const legacyFormats = new Map([["Papierová", "Mäkká väzba"]]);
 const allowedMartinusHosts = new Set(["martinus.sk", "www.martinus.sk"]);
@@ -459,6 +460,7 @@ function normalizeBook(input, existing = {}) {
   book.id = existing.id || input.id || randomUUID();
   book.author = String(book.author || "").trim().slice(0, 300);
   book.ownership = allowedOwnership.has(book.ownership) ? book.ownership : "Nevlastním";
+  if (legacyStatuses.has(book.status)) book.status = legacyStatuses.get(book.status);
   book.status = allowedStatuses.has(book.status) ? book.status : "Chcem čítať";
   if (legacyFormats.has(book.format)) book.format = legacyFormats.get(book.format);
   book.format = allowedFormats.has(book.format) ? book.format : "Mäkká väzba";
@@ -474,6 +476,11 @@ function normalizeBook(input, existing = {}) {
       : null;
   }
   if (book.description !== undefined) book.description = String(book.description || "").slice(0, 5000);
+  if (book.ratings !== undefined) book.ratings = normalizeCatalogRatings(book.ratings);
+  if (book.ratingsChecked !== undefined) {
+    book.ratingsChecked = (Array.isArray(book.ratingsChecked) ? book.ratingsChecked : [])
+      .filter((site) => typeof site === "string" && site.length <= 30).slice(0, 20);
+  }
   book.isbn = String(book.isbn || "").trim().slice(0, 40);
   book.martinusUrl = String(book.martinusUrl || "").trim().slice(0, 2000);
   book.notes = String(book.notes || "").slice(0, 20000);
@@ -524,7 +531,9 @@ function duplicateBookError(book) {
 app.get("/api/books", async (req, res, next) => {
   try {
     const data = await readLibrary(req.user.email);
-    res.json(data.books.map((book) => legacyFormats.has(book.format) ? { ...book, format: legacyFormats.get(book.format) } : book));
+    res.json(data.books.map((book) => legacyFormats.has(book.format) || legacyStatuses.has(book.status)
+      ? { ...book, format: legacyFormats.get(book.format) || book.format, status: legacyStatuses.get(book.status) || book.status }
+      : book));
   } catch (error) {
     next(error);
   }
@@ -759,6 +768,327 @@ app.post("/api/lookup/martinus-isbn", async (req, res) => {
   }
 });
 
+// Dopĺňanie údajov o knihách beží na serveri, takže pokračuje aj pri zamknutom telefóne.
+// Zdroje v poradí: Martinus (odkaz, ISBN, názov), potom Google Books a Open Library.
+const martinusJobs = new Map();
+const dataCheckVersion = 3;
+
+// Hodnotenia z katalógov: { google: { value, count, url }, openlibrary: { … } }.
+function normalizeCatalogRatings(value) {
+  const ratings = {};
+  for (const source of ["google", "openlibrary", "goodreads", "databazeknih"]) {
+    const entry = value && typeof value === "object" ? value[source] : null;
+    if (!entry || typeof entry !== "object") continue;
+    const score = Number(entry.value);
+    const count = Number(entry.count);
+    let url = "";
+    try {
+      const parsed = new URL(String(entry.url || ""));
+      if (parsed.protocol === "https:") url = parsed.toString().slice(0, 500);
+    } catch { /* bez odkazu */ }
+    if (!url && !(score > 0)) continue;
+    ratings[source] = {
+      value: Number.isFinite(score) && score > 0 && score <= 5 ? Math.round(score * 10) / 10 : 0,
+      count: Number.isFinite(count) && count > 0 ? Math.round(count) : 0,
+      url
+    };
+  }
+  return ratings;
+}
+
+function bookMissingData(book) {
+  return !book.cover || !(Array.isArray(book.genres) && book.genres.length) || !book.description ||
+    !(Number(book.totalPages) > 0) || !book.martinusUrl || book.martinusRating === undefined || book.ratings === undefined;
+}
+
+// Stránky s hodnoteniami, z ktorých vieme načítať číslo a odkaz (majú údaje o knihe priamo v stránke).
+const ratingSites = new Set(["goodreads", "databazeknih"]);
+
+function bookNeedsSiteRating(book, site) {
+  if (!ratingSites.has(site) || !book.title) return false;
+  if (book.ratings && book.ratings[site]) return false;
+  if (Array.isArray(book.ratingsChecked) && book.ratingsChecked.includes(site)) return false;
+  return site !== "goodreads" || Boolean(isbn13(book.isbn));
+}
+
+function bookNeedsBaseData(book) {
+  return book.dataChecked !== dataCheckVersion && Boolean(book.title) && bookMissingData(book);
+}
+
+function martinusJobCandidate(book, site) {
+  return bookNeedsBaseData(book) || bookNeedsSiteRating(book, site);
+}
+
+function bookSchemasFromHtml(html) {
+  const schemas = [];
+  for (const match of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const schema = findBookSchema(JSON.parse(match[1]));
+      if (schema) schemas.push(schema);
+    } catch { /* poškodený blok údajov */ }
+  }
+  return schemas;
+}
+
+function siteRatingFromSchema(schema, url) {
+  const rating = schema.aggregateRating || {};
+  const best = Number(String(rating.bestRating || 5).replace(",", ".")) || 5;
+  const value = Number(String(rating.ratingValue || "").replace(",", "."));
+  return {
+    value: Number.isFinite(value) && value > 0 ? Math.min(5, (value / best) * 5) : 0,
+    count: Number(rating.ratingCount || rating.reviewCount) || 0,
+    url
+  };
+}
+
+// Hodnotenie a odkaz zo zvolenej stránky. Goodreads sa dá nájsť len podľa ISBN,
+// Databáze knih podľa ISBN aj podľa názvu s kontrolou autora.
+async function findSiteRating(site, book) {
+  const isbn = isbn13(book.isbn);
+  const load = async (url) => {
+    const page = await fetchPublicResource(url, "text/html", 4 * 1024 * 1024);
+    return { html: page.bytes.toString("utf8"), url: page.url.toString() };
+  };
+  const schemaAuthors = (schema) => [].concat(schema.author || []).map((author) => author && author.name || author || "").join(" ");
+  const matches = (schema, byIsbn) => (byIsbn && (!schema.isbn || isbn13(schema.isbn) === isbn)) ||
+    (titlesMatch(schema.name, book.title) && authorsMatch(book.author, schemaAuthors(schema)));
+  if (site === "goodreads") {
+    if (!isbn) return null;
+    const page = await load(`https://www.goodreads.com/book/isbn/${isbn}`);
+    if (!/\/book\/show\//.test(page.url)) return null;
+    const schema = bookSchemasFromHtml(page.html)[0];
+    return schema ? siteRatingFromSchema(schema, page.url.split("?")[0]) : null;
+  }
+  if (site === "databazeknih") {
+    const queries = [isbn, book.title].filter(Boolean);
+    for (const query of queries) {
+      const search = await load(`https://www.databazeknih.cz/search?q=${encodeURIComponent(query)}`);
+      const direct = bookSchemasFromHtml(search.html)[0];
+      if (direct && /\/prehled-knihy\//.test(search.url)) {
+        if (matches(direct, query === isbn)) return siteRatingFromSchema(direct, search.url.split("?")[0]);
+        continue;
+      }
+      if (query === isbn) continue;
+      const links = [...new Set([...search.html.matchAll(/href="(\/prehled-knihy\/[a-z0-9-]+)"/g)].map((match) => match[1]))].slice(0, 3);
+      for (const link of links) {
+        const page = await load(`https://www.databazeknih.cz${link}`);
+        const schema = bookSchemasFromHtml(page.html)[0];
+        if (schema && matches(schema, false)) return siteRatingFromSchema(schema, page.url.split("?")[0]);
+      }
+    }
+  }
+  return null;
+}
+
+function martinusJobStatus(job) {
+  if (!job) return { running: false, total: 0, done: 0, matched: 0, missing: 0, current: "", message: "", finishedAt: "" };
+  const { running, total, done, matched, missing, current, message, finishedAt } = job;
+  return { running, total, done, matched, missing, current, message, finishedAt };
+}
+
+function titlesMatch(left, right) {
+  const a = normalizeDuplicateText(left);
+  const b = normalizeDuplicateText(right);
+  if (!a || !b) return false;
+  return a === b || (Math.min(a.length, b.length) >= 6 && (a.startsWith(`${b} `) || b.startsWith(`${a} `)));
+}
+
+function authorsMatch(left, right) {
+  const a = normalizeDuplicateText(left).split(" ").filter((word) => word.length > 2);
+  const b = new Set(normalizeDuplicateText(right).split(" "));
+  return !a.length || !b.size || a.some((word) => b.has(word));
+}
+
+// Kniha bez ISBN: na Martinuse sa prijme len výsledok s rovnakým názvom a zhodným autorom.
+async function findMartinusBookByTitle(book) {
+  const searchUrl = new URL("https://www.martinus.sk/search");
+  searchUrl.searchParams.set("q", [book.title, book.author].filter(Boolean).join(" "));
+  const search = await fetchMartinusPage(searchUrl);
+  const results = extractMartinusSearchResults(search.html)
+    .filter((result) => titlesMatch(result.title, book.title) && authorsMatch(book.author, result.author));
+  const hit = results.find((result) => result.format === "Kniha") || results[0];
+  if (!hit) return null;
+  const page = await fetchMartinusPage(parseMartinusUrl(hit.martinusUrl));
+  const found = extractMartinusBook(page.html, page.url);
+  return found && titlesMatch(found.title, book.title) ? found : null;
+}
+
+async function fetchCatalogJson(url) {
+  const response = await fetch(url, {
+    headers: { Accept: "application/json", "User-Agent": "TyCitaj/1.0 (+local book library)" },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+// Google Books a Open Library: obálka, počet strán, anotácia a žánre pre knihy, ktoré Martinus nemá.
+async function findCatalogBook(book) {
+  const isbn = isbn13(book.isbn);
+  const found = { cover: "", totalPages: 0, description: "", genres: [], ratings: {} };
+  const googleQuery = isbn ? `isbn:${isbn}` : `intitle:"${book.title}"${book.author ? ` inauthor:"${book.author}"` : ""}`;
+  try {
+    const data = await fetchCatalogJson(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(googleQuery)}&maxResults=5`);
+    const item = (Array.isArray(data.items) ? data.items : []).map((entry) => entry.volumeInfo || {}).find((info) =>
+      isbn ? (info.industryIdentifiers || []).some((id) => isbn13(id.identifier) === isbn)
+        : titlesMatch(info.title, book.title) && authorsMatch(book.author, (info.authors || []).join(" ")));
+    if (item) {
+      const image = item.imageLinks && (item.imageLinks.thumbnail || item.imageLinks.smallThumbnail);
+      if (image) found.cover = safeRemoteImage(String(image).replace(/^http:/, "https:").replace("&edge=curl", ""));
+      found.totalPages = Number(item.pageCount) > 0 ? Math.round(Number(item.pageCount)) : 0;
+      found.description = typeof item.description === "string" ? item.description.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "";
+      found.genres = (Array.isArray(item.categories) ? item.categories : []).flatMap((category) => String(category).split("/"))
+        .map((genre) => genre.trim()).filter(Boolean).slice(0, 3);
+      found.ratings.google = { value: item.averageRating, count: item.ratingsCount, url: String(item.infoLink || item.canonicalVolumeLink || "").replace(/^http:/, "https:") };
+    }
+  } catch (error) {
+    console.warn("Google Books neodpovedá:", error.message);
+  }
+  {
+    try {
+      const params = new URLSearchParams({ fields: "key,title,author_name,cover_i,number_of_pages_median,ratings_average,ratings_count", limit: "5" });
+      if (isbn) params.set("isbn", isbn);
+      else {
+        params.set("title", book.title);
+        if (book.author) params.set("author", book.author);
+      }
+      const data = await fetchCatalogJson(`https://openlibrary.org/search.json?${params}`);
+      const item = (Array.isArray(data.docs) ? data.docs : []).find((doc) =>
+        isbn || (titlesMatch(doc.title, book.title) && authorsMatch(book.author, (doc.author_name || []).join(" "))));
+      if (item) {
+        // Obálka z Open Library je väčšia než náhľad z Google Books.
+        if (item.cover_i) found.cover = `https://covers.openlibrary.org/b/id/${Number(item.cover_i)}-L.jpg`;
+        if (!found.totalPages && Number(item.number_of_pages_median) > 0) found.totalPages = Math.round(Number(item.number_of_pages_median));
+        found.ratings.openlibrary = { value: item.ratings_average, count: item.ratings_count, url: /^\/works\/\w+$/.test(String(item.key)) ? `https://openlibrary.org${item.key}` : "" };
+      }
+    } catch (error) {
+      console.warn("Open Library neodpovedá:", error.message);
+    }
+  }
+  found.ratings = normalizeCatalogRatings(found.ratings);
+  return found.cover || found.totalPages || found.description || found.genres.length || Object.keys(found.ratings).length ? found : null;
+}
+
+async function runMartinusJob(email, job) {
+  let failures = 0;
+  try {
+    const queue = (await readLibrary(email)).books.filter((book) => martinusJobCandidate(book, job.site)).map((book) => book.id);
+    job.total = queue.length;
+    for (const bookId of queue) {
+      if (job.stopRequested) { job.message = "Zastavené."; break; }
+      const book = (await readLibrary(email)).books.find((item) => item.id === bookId);
+      job.done += 1;
+      if (!book) continue;
+      job.current = book.title;
+      try {
+        const needsBase = bookNeedsBaseData(book);
+        const needsSite = bookNeedsSiteRating(book, job.site);
+        let martinus = null;
+        let catalog = null;
+        if (needsBase) {
+          let linked = null;
+          try { linked = book.martinusUrl ? parseMartinusUrl(book.martinusUrl) : null; } catch { linked = null; }
+          if (linked) {
+            const page = await fetchMartinusPage(linked);
+            martinus = extractMartinusBook(page.html, page.url);
+          } else if (isbn13(book.isbn)) {
+            martinus = await findMartinusBookByIsbn(isbn13(book.isbn));
+          }
+          if (!martinus && !linked) martinus = await findMartinusBookByTitle(book);
+          const merged = { ...book, ...(martinus ? {
+            cover: book.cover || martinus.cover || "",
+            description: book.description || martinus.description || "",
+            totalPages: Number(book.totalPages) > 0 ? book.totalPages : martinus.totalPages || 0,
+            genres: Array.isArray(book.genres) && book.genres.length ? book.genres : martinus.genres || []
+          } : {}) };
+          const stillMissing = !merged.cover || !merged.description || !(Number(merged.totalPages) > 0) || !(merged.genres || []).length;
+          catalog = stillMissing || book.ratings === undefined ? await findCatalogBook(book) : null;
+        }
+        let siteRating = null;
+        if (needsSite) {
+          try {
+            siteRating = await findSiteRating(job.site, book);
+          } catch (error) {
+            console.warn(`Hodnotenie zo stránky ${job.site} sa nepodarilo načítať:`, error.message);
+          }
+        }
+        await serializedWrite(async () => {
+          const data = await readLibrary(email);
+          const index = data.books.findIndex((item) => item.id === bookId);
+          if (index < 0) return;
+          const current = data.books[index];
+          const update = {};
+          const ratings = { ...(current.ratings || {}) };
+          if (needsBase) {
+            const hasGenres = Array.isArray(current.genres) && current.genres.length;
+            const sources = [martinus, catalog].filter(Boolean);
+            const pick = (field) => sources.map((source) => source[field]).find((value) => Array.isArray(value) ? value.length : value);
+            Object.assign(update, {
+              dataChecked: dataCheckVersion,
+              cover: current.cover || pick("cover") || "",
+              description: current.description || pick("description") || "",
+              totalPages: Number(current.totalPages) > 0 ? current.totalPages : pick("totalPages") || 0,
+              genres: hasGenres ? current.genres : pick("genres") || []
+            });
+            if (catalog) Object.assign(ratings, catalog.ratings);
+            if (martinus) {
+              Object.assign(update, {
+                martinusUrl: current.martinusUrl || martinus.martinusUrl,
+                martinusRating: martinus.rating || null,
+                format: martinus.format || current.format,
+                martinusFormatChecked: true,
+                isbn: current.isbn || martinus.isbn || ""
+              });
+            } else {
+              update.martinusMissing = true;
+            }
+          }
+          if (needsSite) {
+            if (siteRating) ratings[job.site] = siteRating;
+            update.ratingsChecked = [...new Set([...(Array.isArray(current.ratingsChecked) ? current.ratingsChecked : []), job.site])];
+          }
+          update.ratings = ratings;
+          data.books[index] = normalizeBook(update, current);
+          await writeLibrary(data, email);
+        });
+        if (martinus || catalog || siteRating) job.matched += 1; else job.missing += 1;
+        failures = 0;
+      } catch (error) {
+        failures += 1;
+        console.warn("Údaje o knihe sa nepodarilo doplniť:", error.message);
+        if (failures >= 3) { job.message = "Zdroje neodpovedajú, načítanie sa prerušilo. Skús to neskôr."; break; }
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
+    if (!job.message) job.message = "Hotovo.";
+  } catch (error) {
+    console.error("Načítanie údajov o knihách zlyhalo:", error);
+    job.message = "Načítanie údajov zlyhalo. Skús to neskôr.";
+  } finally {
+    job.running = false;
+    job.current = "";
+    job.finishedAt = new Date().toISOString();
+  }
+}
+
+app.get("/api/martinus-sync", (req, res) => {
+  res.json(martinusJobStatus(martinusJobs.get(req.user.email)));
+});
+
+app.post("/api/martinus-sync", (req, res) => {
+  const existing = martinusJobs.get(req.user.email);
+  if (req.body && req.body.action === "stop") {
+    if (existing && existing.running) existing.stopRequested = true;
+    return res.json(martinusJobStatus(existing));
+  }
+  if (existing && existing.running) return res.json(martinusJobStatus(existing));
+  const site = typeof (req.body && req.body.site) === "string" ? req.body.site.slice(0, 30) : "";
+  const job = { running: true, stopRequested: false, site, total: 0, done: 0, matched: 0, missing: 0, current: "", message: "", finishedAt: "" };
+  martinusJobs.set(req.user.email, job);
+  runMartinusJob(req.user.email, job);
+  res.status(202).json(martinusJobStatus(job));
+});
+
 app.post("/api/books", async (req, res, next) => {
   try {
     const book = normalizeBook(req.body);
@@ -856,7 +1186,7 @@ function exportCsv(books) {
     const date = new Date(time);
     return `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}`;
   };
-  const shelves = { "Prečítané": "read", "Čítam": "currently-reading", "Pozastavené": "paused", "Chcem čítať": "to-read", "V očakávaní": "to-read" };
+  const shelves = { "Prečítané": "read", "Čítam": "currently-reading", "Pozastavené": "paused", "Nedočítané": "did-not-finish", "Chcem čítať": "to-read", "Čaká na vydanie": "to-read", "V očakávaní": "to-read" };
   const bindings = { "Pevná väzba": "Hardcover", "Mäkká väzba": "Paperback", "E-kniha": "ebook", "Papierová": "Paperback" };
   const header = ["Title", "Author", "ISBN", "ISBN13", "My Rating", "Average Rating", "Binding", "Number of Pages", "Date Read", "Date Added",
     "Exclusive Shelf", "Bookshelves", "My Review", "Stav", "Aktuálna strana", "Minúty čítania", "Počet čítaní", "Vlastníctvo", "Odkaz"];

@@ -88,8 +88,9 @@ function getBookStatus(book) {
   const statuses = Array.isArray(book.status_list) ? book.status_list : [];
   if (statuses.includes("DONE")) return "Prečítané";
   if (statuses.includes("READING")) return "Čítam";
-  // Bookmory: PAUSE = odložená, GIVE_UP = vzdaná. Obe sú rozčítané knihy mimo aktuálneho čítania.
-  if (statuses.includes("PAUSE") || statuses.includes("GIVE_UP")) return "Pozastavené";
+  // Bookmory: PAUSE = odložená (možno sa k nej vrátim), GIVE_UP = vzdaná (nedočítaná).
+  if (statuses.includes("PAUSE")) return "Pozastavené";
+  if (statuses.includes("GIVE_UP")) return "Nedočítané";
   return "Chcem čítať";
 }
 
@@ -329,6 +330,7 @@ function bookmoryStatus(status) {
   if (status === "Prečítané") return "DONE";
   if (status === "Čítam") return "READING";
   if (status === "Pozastavené") return "PAUSE";
+  if (status === "Nedočítané") return "GIVE_UP";
   return "NOT_STARTED";
 }
 
