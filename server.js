@@ -491,6 +491,41 @@ function normalizeBook(input, existing = {}) {
   book.currentPage = Math.max(0, Number.parseInt(book.currentPage, 10) || 0);
   book.sessions = Array.isArray(book.sessions) ? book.sessions : [];
   if (book.genres !== undefined) book.genres = normalizeGenres(book.genres);
+  // Požičanie: "Požičané" = kniha od niekoho, lentOut = vlastná kniha je u niekoho.
+  const loanText = (value) => String(value || "").trim().slice(0, 120);
+  const loanDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")) ? String(value) : "";
+  const borrowed = book.ownership === "Požičané";
+  if (borrowed || book.loanFrom !== undefined || book.loanDate !== undefined || book.loanDue !== undefined) {
+    book.loanFrom = borrowed ? loanText(book.loanFrom) : "";
+    book.loanDate = borrowed ? loanDay(book.loanDate) : "";
+    book.loanDue = borrowed ? loanDay(book.loanDue) : "";
+  }
+  const lentOut = book.ownership === "Vlastním" && (book.lentOut === true || book.lentOut === "true");
+  if (lentOut || book.lentOut !== undefined || book.lentTo !== undefined || book.lentDate !== undefined || book.lentDue !== undefined) {
+    book.lentOut = lentOut;
+    book.lentTo = lentOut ? loanText(book.lentTo) : "";
+    book.lentDate = lentOut ? loanDay(book.lentDate) : "";
+    book.lentDue = lentOut ? loanDay(book.lentDue) : "";
+  }
+  if (book.loanHistory !== undefined) {
+    book.loanHistory = (Array.isArray(book.loanHistory) ? book.loanHistory : [])
+      .filter((entry) => entry && typeof entry === "object")
+      .slice(-30)
+      .map((entry) => ({
+        kind: entry.kind === "lent" ? "lent" : "borrowed",
+        who: loanText(entry.who),
+        from: loanDay(entry.from),
+        due: loanDay(entry.due),
+        returned: loanDay(entry.returned)
+      }));
+  }
+  if (book.dnfReasons !== undefined) {
+    book.dnfReasons = (Array.isArray(book.dnfReasons) ? book.dnfReasons : [])
+      .filter((reason) => typeof reason === "string" && reason.trim())
+      .map((reason) => reason.trim().slice(0, 60)).slice(0, 12);
+  }
+  if (book.dnfNote !== undefined) book.dnfNote = String(book.dnfNote || "").slice(0, 500);
+  if (book.dnfPage !== undefined) book.dnfPage = Math.max(0, Number.parseInt(book.dnfPage, 10) || 0);
   book.createdAt = existing.createdAt || input.createdAt || new Date().toISOString();
   const previousUpdate = Date.parse(existing.updatedAt);
   book.updatedAt = new Date(Number.isFinite(previousUpdate) ? Math.max(Date.now(), previousUpdate + 1) : Date.now()).toISOString();
@@ -881,9 +916,9 @@ async function findSiteRating(site, book) {
 }
 
 function martinusJobStatus(job) {
-  if (!job) return { running: false, total: 0, done: 0, matched: 0, missing: 0, current: "", message: "", finishedAt: "" };
-  const { running, total, done, matched, missing, current, message, finishedAt } = job;
-  return { running, total, done, matched, missing, current, message, finishedAt };
+  if (!job) return { running: false, total: 0, done: 0, matched: 0, missing: 0, missingBooks: [], current: "", message: "", finishedAt: "" };
+  const { running, total, done, matched, missing, missingBooks, current, message, finishedAt } = job;
+  return { running, total, done, matched, missing, missingBooks: missingBooks || [], current, message, finishedAt };
 }
 
 function titlesMatch(left, right) {
@@ -1051,7 +1086,13 @@ async function runMartinusJob(email, job) {
           data.books[index] = normalizeBook(update, current);
           await writeLibrary(data, email);
         });
-        if (martinus || catalog || siteRating) job.matched += 1; else job.missing += 1;
+        if (martinus || catalog || siteRating) {
+          job.matched += 1;
+        } else {
+          job.missing += 1;
+          // Zoznam nenájdených titulov, aby bolo jasné, ktoré knihy treba doplniť ručne.
+          if (job.missingBooks.length < 500) job.missingBooks.push({ id: book.id, title: book.title, author: book.author || "" });
+        }
         failures = 0;
       } catch (error) {
         failures += 1;
@@ -1083,7 +1124,7 @@ app.post("/api/martinus-sync", (req, res) => {
   }
   if (existing && existing.running) return res.json(martinusJobStatus(existing));
   const site = typeof (req.body && req.body.site) === "string" ? req.body.site.slice(0, 30) : "";
-  const job = { running: true, stopRequested: false, site, total: 0, done: 0, matched: 0, missing: 0, current: "", message: "", finishedAt: "" };
+  const job = { running: true, stopRequested: false, site, total: 0, done: 0, matched: 0, missing: 0, missingBooks: [], current: "", message: "", finishedAt: "" };
   martinusJobs.set(req.user.email, job);
   runMartinusJob(req.user.email, job);
   res.status(202).json(martinusJobStatus(job));

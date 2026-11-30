@@ -221,6 +221,23 @@ V TyCitaj preto: dva samostatné stavy, pri Nedočítané ostáva pokrok, zázna
 - **Preklad**: aplikácia je písaná po slovensky a pri angličtine sa vykreslený text prekladá podľa slovníka. Nový text treba doplniť aj do `public/i18n-en.js`, inak ostane slovenský. Údaje (názvy kníh, žánre z Martinusu) sa neprekladajú.
 - **Overenie**: logika prešla testom v simulovanom prehliadači (jsdom) v oboch jazykoch a v tmavom režime bez chýb; vzhľad v skutočnom prehliadači overený nebol.
 
+## Postrehy z 30. 11. 2026 (body 21–28)
+
+| # | Požiadavka | Stav | Poznámka |
+|---|---|---|---|
+| 21 | DNF: čo ľudia hľadajú | hotové | Tlačidlo „Nedočítam“ otvorí formulár: dôvody (viac naraz), strana, na ktorej čítanie skončilo, poznámka na neskôr. Detail knihy ukazuje blok „Prečo ostala nedočítaná“, dôvod sa dá upraviť. Štatistiky: najčastejší dôvod a priemerný pokrok pri odložení. |
+| 22 | Požičaná kniha: dátum vrátenia | hotové | Pri vlastníctve „Požičané“ polia Od koho, Požičané dňa, Vrátiť do. Termín je na kartičke, v zozname aj v detaile. |
+| 23 | Vlastníctvo a záznamy o požičaní | hotové | Vlastná kniha môže byť „požičaná niekomu“ (komu, kedy, vrátiť do). „Označiť ako vrátenú“ uloží záznam do histórie požičaní; požičaná kniha prejde na „Nevlastním“. Pripomienka: pás „Termíny vrátenia“ na poličke (3 dni pred termínom a po termíne) a raz denne oznámenie po otvorení aplikácie. |
+| 24 | Oznámenie hore a výraznejšie | hotové | Vyskakuje zhora, väčšie písmo, farebný pruh a plná ikona. |
+| 25 | Rok v štatistikách: kalendár po mesiacoch | hotové | 12 dlaždíc mesiacov vybraného roka, odtieň podľa času čítania; ťuknutie otvorí daný mesiac. |
+| 26 | Celé obdobie bez kalendára | hotové | Kalendár aj jeho šípka sú pri celom období skryté. |
+| 27 | Načítanie údajov: ktoré knihy sa nenašli | hotové | V profile rozbaľovací zoznam „Nenájdené knihy“ s názvom a autorom; ťuknutie otvorí knihu. |
+| 28 | Uloženie čítania bez koncovej strany | hotové | Ak strana chýba alebo je rovnaká ako začiatočná, aplikácia sa opýta: „Doplniť stranu“ alebo „Uložiť bez strán“. Platí pre stopky aj ručný zápis. |
+
+- **Údaje knihy**: `loanFrom`, `loanDate`, `loanDue` (požičané od niekoho), `lentOut`, `lentTo`, `lentDate`, `lentDue` (požičané niekomu), `loanHistory`, `dnfReasons`, `dnfNote`, `dnfPage`. Server ich čistí v `normalizeBook`.
+- **Pripomienka mimo aplikácie** (notifikácia pri zatvorenej appke) nie je: vyžadovala by push správy zo servera.
+- **Zoznam nenájdených** drží server v pamäti úlohy a prehliadač v `localStorage`; po reštarte servera ostane len v prehliadači, kde sa načítanie spustilo.
+
 ## Dizajn: z čoho vychádza
 
 Použité pravidlá zo súčasnej praxe UI/UX:
