@@ -234,6 +234,12 @@ V TyCitaj preto: dva samostatné stavy, pri Nedočítané ostáva pokrok, zázna
 | 27 | Načítanie údajov: ktoré knihy sa nenašli | hotové | V profile rozbaľovací zoznam „Nenájdené knihy“ s názvom a autorom; ťuknutie otvorí knihu. |
 | 28 | Uloženie čítania bez koncovej strany | hotové | Ak strana chýba alebo je rovnaká ako začiatočná, aplikácia sa opýta: „Doplniť stranu“ alebo „Uložiť bez strán“. Platí pre stopky aj ručný zápis. |
 
+Doplnené ten istý deň:
+
+- **Smer požičania na kartičke**: „Vrátiť o 2 dni“ vraciam ja; „Jana vráti o 4 dni“ alebo „Vráti sa o 4 dni“ vracajú mne; po termíne „Jana mešká 3 dni“. Pás na poličke má skupiny „Mám vrátiť“ a „Majú mi vrátiť“.
+- **„Mám požičanú“**: tak sa zobrazuje vlastníctvo „Požičané“; v údajoch ostáva pôvodná hodnota. Filter vlastníctva v zozname má voľbu „Požičaná niekomu“.
+- **Stopky na viacerých zariadeniach**: stav stopiek (kniha, čas spustenia, nazbierané sekundy, začiatočná strana) sa ukladá aj na server (`GET`/`PUT /api/timer`, súbor `timer.json` pri knižnici účtu). Platí posledná zmena. Aplikácia sa pýta na stav pri otvorení, pri návrate do nej, po pripojení a každých 5 sekúnd. Bez internetu stopky bežia lokálne a stav sa odošle po pripojení. Pred uložením čítania sa stav overí, aby záznam nevznikol na dvoch zariadeniach. Rozpísaná strana sa medzi zariadeniami neprenáša, kým sa čítanie neuloží.
+
 - **Údaje knihy**: `loanFrom`, `loanDate`, `loanDue` (požičané od niekoho), `lentOut`, `lentTo`, `lentDate`, `lentDue` (požičané niekomu), `loanHistory`, `dnfReasons`, `dnfNote`, `dnfPage`. Server ich čistí v `normalizeBook`.
 - **Pripomienka mimo aplikácie** (notifikácia pri zatvorenej appke) nie je: vyžadovala by push správy zo servera.
 - **Zoznam nenájdených** drží server v pamäti úlohy a prehliadač v `localStorage`; po reštarte servera ostane len v prehliadači, kde sa načítanie spustilo.

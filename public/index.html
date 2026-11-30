@@ -1663,7 +1663,7 @@
           <div class="list-filters">
             <label class="list-filter">Stav<select id="list-filter-status"><option value="">Všetky stavy</option><option>Čítam</option><option>Chcem čítať</option><option>Pozastavené</option><option>Nedočítané</option><option>Čaká na vydanie</option><option>Prečítané</option></select></label>
             <label class="list-filter">Žáner<select id="list-filter-genre"><option value="">Všetky žánre</option></select></label>
-            <label class="list-filter">Vlastníctvo<select id="list-filter-ownership"><option value="">Všetko</option><option>Vlastním</option><option>Nevlastním</option><option>Požičané</option></select></label>
+            <label class="list-filter">Vlastníctvo<select id="list-filter-ownership"><option value="">Všetko</option><option>Vlastním</option><option>Nevlastním</option><option value="Požičané">Mám požičanú</option><option value="Požičaná niekomu">Požičaná niekomu</option></select></label>
             <label class="list-filter">Formát<select id="list-filter-format"><option value="">Všetky formáty</option><option>Mäkká väzba</option><option>Pevná väzba</option><option>E-kniha</option></select></label>
             <label class="list-filter">Zoradiť<select id="list-sort"><option value="activity">Posledná aktivita</option><option value="title">Názov A – Z</option><option value="author">Autor A – Z</option><option value="added">Najnovšie pridané</option><option value="completed">Naposledy dočítané</option><option value="pages">Počet strán</option></select></label>
             <button class="button quiet" id="list-filter-reset" type="button" hidden>Zrušiť filtre</button>
@@ -1876,11 +1876,11 @@
         </fieldset>
         <fieldset class="choice-field">
           <legend class="choice-field-title" id="ownership-label">Vlastníctvo</legend>
-          <select class="choice-source" id="ownership" name="ownership" hidden><option>Vlastním</option><option>Nevlastním</option><option>Požičané</option></select>
+          <select class="choice-source" id="ownership" name="ownership" hidden><option>Vlastním</option><option>Nevlastním</option><option value="Požičané">Mám požičanú</option></select>
           <div class="choice-group ownership-choices" role="radiogroup" aria-labelledby="ownership-label" data-choice-group="ownership">
             <button class="choice-button" type="button" role="radio" data-choice-value="Vlastním"><span class="choice-symbol" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11 12 4.5 19.5 11M6.5 9.5V19h11V9.5M10 19v-5h4v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="choice-label">Vlastním</span></button>
             <button class="choice-button" type="button" role="radio" data-choice-value="Nevlastním"><span class="choice-symbol" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM6 6l12 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="choice-label">Nevlastním</span></button>
-            <button class="choice-button" type="button" role="radio" data-choice-value="Požičané"><span class="choice-symbol" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="choice-label">Požičané</span></button>
+            <button class="choice-button" type="button" role="radio" data-choice-value="Požičané"><span class="choice-symbol" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="choice-label">Mám požičanú</span></button>
           </div>
         </fieldset>
       </div>
@@ -2164,7 +2164,7 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=8"></script>
+  <script src="/i18n-en.js?v=10"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
     const uiLanguage = localStorage.getItem("tycitaj-lang") === "en" ? "en" : "sk";
@@ -2841,6 +2841,7 @@
         restoreTimer();
         await syncPendingChanges(currentAccount.email);
         await loadBooks();
+        void pullTimer();
         $("#app-shell").hidden = false;
         $("#auth-screen").hidden = true;
       } catch (error) {
@@ -3036,6 +3037,18 @@
       if (book.status === "Prečítané") return 100;
       if (!book.totalPages) return 0;
       return Math.min(100, Math.round((Number(book.currentPage || 0) / book.totalPages) * 100));
+    }
+
+    // V údajoch ostáva hodnota "Požičané"; zobrazuje sa ako "Mám požičanú", aby bol jasný smer.
+    function ownershipLabel(value) {
+      return value === "Požičané" ? "Mám požičanú" : value || "";
+    }
+
+    // Filter vlastníctva pozná aj "Požičaná niekomu": vlastná kniha, ktorá je práve u niekoho.
+    function matchesOwnership(book, wanted) {
+      if (!wanted) return true;
+      if (wanted === "Požičaná niekomu") return book.ownership === "Vlastním" && book.lentOut === true;
+      return book.ownership === wanted;
     }
 
     // ---- Požičané knihy: od niekoho (vlastníctvo "Požičané") alebo niekomu (lentOut) ----
@@ -3912,7 +3925,7 @@
       const search = foldText(listFilters.search.trim());
       const filtered = books.filter((book) => {
         if (listFilters.status && book.status !== listFilters.status) return false;
-        if (listFilters.ownership && book.ownership !== listFilters.ownership) return false;
+        if (!matchesOwnership(book, listFilters.ownership)) return false;
         if (listFilters.format && book.format !== listFilters.format) return false;
         if (listFilters.genre === "__none__" ? bookGenres(book).length : listFilters.genre && !bookGenres(book).includes(listFilters.genre)) return false;
         if (!search) return true;
@@ -4314,7 +4327,7 @@
       }
       timer = { bookId: selectedId, elapsed: 0, startedAt: null };
       selectedBookId = selectedId;
-      localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
+      persistTimer();
       const book = books.find((item) => item.id === selectedId);
       $("#timer-page").value = book ? book.currentPage || "" : "";
       featuredBookId = selectedId;
@@ -4345,7 +4358,7 @@
         if (!book) return;
         timer = { bookId, elapsed: 0, startedAt: null };
         selectedBookId = bookId;
-        localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
+        persistTimer();
         $("#timer-page").value = book.currentPage || "";
         renderTimerBooks();
         updateTimerDisplay();
@@ -4765,7 +4778,7 @@
         const isbn = String(book.isbn || "").replace(/\D/g, "");
         const matchesSearch = !search || text.includes(search) || (searchIsbn.length >= 10 && isbn.includes(searchIsbn));
         return matchesSearch && (!status || book.status === status) &&
-          (!ownership || book.ownership === ownership) && (!format || book.format === format);
+          matchesOwnership(book, ownership) && (!format || book.format === format);
       });
       filtered.sort((left, right) => bookActivityTime(right) - bookActivityTime(left));
       const infoCache = readMartinusInfoCache();
@@ -4773,7 +4786,7 @@
       $("#book-grid").innerHTML = filtered.length ? filtered.map((book) => {
         const cover = book.cover ? `<img src="${book.cover}" alt="Obálka knihy ${escapeHtml(book.title)}">` :
           `<div class="cover-placeholder"><span>${escapeHtml(book.title)}</span><small>${escapeHtml(book.author || "TyCitaj")}</small></div>`;
-        const extra = book.status === "Čaká na vydanie" ? daysUntil(book.releaseDate) : loanShortLabel(book) || book.ownership;
+        const extra = book.status === "Čaká na vydanie" ? daysUntil(book.releaseDate) : loanShortLabel(book) || ownershipLabel(book.ownership);
         const pc = progress(book);
         const statusClass = bookStatusClass(book.status);
         const completed = book.status === "Prečítané";
@@ -4819,7 +4832,7 @@
         const listStatusClass = completed ? "is-read" : book.status === "Čítam" ? "is-reading" : "";
         const listProgress = book.status === "Čítam" && book.totalPages ?
           `<div class="book-list-progress" role="progressbar" aria-label="Pokrok v čítaní: ${escapeHtml(book.title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress(book)}"><span style="width:${progress(book)}%"></span></div>` : "";
-        return `<article class="book-list-card${listStatusClass ? ` ${listStatusClass}` : ""}"><div class="book-list-cover">${cover}</div><div class="book-list-copy"><h3>${escapeHtml(book.title)}</h3><p>${escapeHtml(book.author || "Neznámy autor")}</p><div class="book-list-meta">${statusBadge(book.status)}<span class="book-list-tag">${escapeHtml(book.ownership)}</span>${loanTag(book)}<span class="book-list-tag">${escapeHtml(book.format)}</span>${bookGenres(book).slice(0, 2).map((genre) => `<span class="book-list-tag is-genre">${escapeHtml(genre)}</span>`).join("")}</div>${detail ? `<small class="book-list-detail">${escapeHtml(detail)}</small>` : ""}${listProgress}</div><button class="book-list-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button><button class="book-list-edit" type="button" data-edit="${escapeHtml(book.id)}" title="Upraviť knihu" aria-label="Upraviť knihu ${escapeHtml(book.title)}">✎</button></article>`;
+        return `<article class="book-list-card${listStatusClass ? ` ${listStatusClass}` : ""}"><div class="book-list-cover">${cover}</div><div class="book-list-copy"><h3>${escapeHtml(book.title)}</h3><p>${escapeHtml(book.author || "Neznámy autor")}</p><div class="book-list-meta">${statusBadge(book.status)}<span class="book-list-tag">${escapeHtml(ownershipLabel(book.ownership))}</span>${loanTag(book)}<span class="book-list-tag">${escapeHtml(book.format)}</span>${bookGenres(book).slice(0, 2).map((genre) => `<span class="book-list-tag is-genre">${escapeHtml(genre)}</span>`).join("")}</div>${detail ? `<small class="book-list-detail">${escapeHtml(detail)}</small>` : ""}${listProgress}</div><button class="book-list-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button><button class="book-list-edit" type="button" data-edit="${escapeHtml(book.id)}" title="Upraviť knihu" aria-label="Upraviť knihu ${escapeHtml(book.title)}">✎</button></article>`;
       }).join("") : `<div class="book-list-empty"><strong>${books.length ? "Filtrom nevyhovuje žiadna kniha." : "Zatiaľ tu nie sú žiadne knihy."}</strong>${books.length ? "Skús filtre upraviť alebo zrušiť." : "Pridaj prvý príbeh a nájdeš ho tu."}</div>`;
       renderTimerBooks();
       updateTimerDisplay();
@@ -5088,7 +5101,7 @@
           <div class="book-details-cover">${cover}</div>
           <div class="book-details-copy">
             <p class="book-details-author">${escapeHtml(book.author || "Neznámy autor")}</p>
-            <div class="book-details-status">${statusBadge(book.status)}<span class="bd-chip">${escapeHtml(book.format || "Mäkká väzba")}</span><span class="bd-chip">${escapeHtml(book.ownership || "")}</span>${loanTag(book, "bd-chip")}${releaseNote}</div>
+            <div class="book-details-status">${statusBadge(book.status)}<span class="bd-chip">${escapeHtml(book.format || "Mäkká väzba")}</span><span class="bd-chip">${escapeHtml(ownershipLabel(book.ownership))}</span>${loanTag(book, "bd-chip")}${releaseNote}</div>
             <div class="bd-genres" id="book-details-genres">${genreChips(bookGenres(book))}</div>
             <div class="bd-ratings">${myRatingMarkup(book)}<div class="bd-rating" id="book-details-rating"${hasMartinusSource ? "" : " hidden"}><span class="bd-my-rating-title">Čitatelia na Martinuse</span><span class="bd-rating-note">Hľadám hodnotenie…</span></div></div>
             ${progressMarkup}
@@ -5315,6 +5328,12 @@
     }
 
     async function saveTimer() {
+      // Najprv zistiť, či čítanie medzitým neuložilo iné zariadenie, aby záznam nevznikol dvakrát.
+      if (navigator.onLine) {
+        const stamp = timer.updatedAt;
+        await pullTimer();
+        if (timer.updatedAt !== stamp) return;
+      }
       const seconds = timer.elapsed + (timer.startedAt ? Math.floor((Date.now() - timer.startedAt) / 1000) : 0);
       const book = books.find((item) => item.id === timer.bookId);
       if (!book) return showToast("Najprv vyber knihu v stave „Čítam“.");
@@ -5347,7 +5366,7 @@
         const finished = Number(book.totalPages) > 0 && page >= Number(book.totalPages) && book.status !== "Prečítané";
         const finishedFields = finished ? { status: "Prečítané", completedAt: session.date } : {};
         api(`/api/books/${encodeURIComponent(book.id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...book, sessions, currentPage: page, ...finishedFields }) })
-          .then(() => { timer = { bookId: book.id, elapsed: 0, startedAt: null }; localStorage.removeItem("tycitaj-timer"); return loadBooks(); })
+          .then(() => { timer = { bookId: book.id, elapsed: 0, startedAt: null }; persistTimer(); return loadBooks(); })
           .then(() => showToast(finished ? `Dočítané! „${book.title}“ je medzi prečítanými.` : `Uložené: ${formatReadingDuration(minutes)} · strana ${page}.`, "ok"))
           .catch((error) => showToast(error.message));
       } else {
@@ -5636,7 +5655,7 @@
         timer = { bookId: "", elapsed: 0, startedAt: null };
         selectedBookId = "";
         $("#timer-page").value = "";
-        localStorage.removeItem("tycitaj-timer");
+        persistTimer();
         importConfirmDialog.close();
         await loadBooks();
         showToast(`Import hotový · ${result.imported} kníh.`);
@@ -5830,11 +5849,115 @@
       }
     }
 
+    // ---- Stopky na viacerých zariadeniach ----
+    // Stav stopiek (kniha, čas spustenia, nazbierané sekundy) sa ukladá aj na server k účtu.
+    // Platí posledná zmena. Bez internetu stopky bežia lokálne a stav sa odošle po pripojení.
+    let timerClockOffset = 0;
+    let timerPushing = null;
+
+    function noteServerTime(serverTime) {
+      const offset = Number(serverTime) - Date.now();
+      // Malý rozdiel je len oneskorenie siete; opravujú sa iba zle nastavené hodiny zariadenia.
+      if (Number.isFinite(offset)) timerClockOffset = Math.abs(offset) < 2000 ? 0 : Math.round(offset);
+    }
+
+    function persistTimer() {
+      timer.updatedAt = Math.max(Date.now() + timerClockOffset, (Number(timer.updatedAt) || 0) + 1);
+      localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
+      localStorage.setItem("tycitaj-timer-dirty", "1");
+      void pushTimer();
+    }
+
+    async function pushTimer() {
+      if (!currentAccount || !navigator.onLine) return;
+      if (timerPushing) {
+        await timerPushing;
+        if (localStorage.getItem("tycitaj-timer-dirty") !== "1") return;
+      }
+      const sent = {
+        bookId: timer.bookId || "",
+        elapsed: Number(timer.elapsed) || 0,
+        startedAt: timer.startedAt ? timer.startedAt + timerClockOffset : null,
+        updatedAt: Number(timer.updatedAt) || Date.now() + timerClockOffset
+      };
+      if (Number.isInteger(timer.startPage)) sent.startPage = timer.startPage;
+      const running = (async () => {
+        try {
+          const response = await fetch("/api/timer", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sent) });
+          if (response.status !== 200 && response.status !== 409) return;
+          const result = await response.json();
+          noteServerTime(result.serverTime);
+          // Ak sa stopky medzitým zmenili znova, ostáva čo odoslať.
+          if ((Number(timer.updatedAt) || 0) !== sent.updatedAt) return;
+          localStorage.removeItem("tycitaj-timer-dirty");
+          if (response.status === 409) adoptRemoteTimer(result.timer);
+        } catch (error) {
+          console.warn("Stav stopiek čaká na pripojenie.", error);
+        }
+      })();
+      timerPushing = running;
+      try {
+        await running;
+      } finally {
+        if (timerPushing === running) timerPushing = null;
+      }
+    }
+
+    function adoptRemoteTimer(remote) {
+      if (!remote || typeof remote !== "object") return;
+      const before = timer;
+      const hadTime = Boolean(before.startedAt || before.elapsed);
+      timer = {
+        bookId: String(remote.bookId || ""),
+        elapsed: Number(remote.elapsed) || 0,
+        startedAt: remote.startedAt ? Number(remote.startedAt) - timerClockOffset : null,
+        updatedAt: Number(remote.updatedAt) || 0
+      };
+      if (Number.isInteger(remote.startPage)) timer.startPage = remote.startPage;
+      localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
+      localStorage.removeItem("tycitaj-timer-dirty");
+      const hasTime = Boolean(timer.startedAt || timer.elapsed);
+      const book = books.find((item) => item.id === timer.bookId);
+      if (book) selectedBookId = book.id;
+      if (!hasTime || before.bookId !== timer.bookId) $("#timer-page").value = book && hasTime ? book.currentPage || "" : "";
+      if (!hasTime && !readingScreen.hidden) closeReadingScreen();
+      renderTimerBooks();
+      updateTimerDisplay();
+      // Čítanie uložené alebo kniha pridaná na inom zariadení: treba čerstvú knižnicu.
+      if ((hadTime && !hasTime) || (timer.bookId && !book)) loadBooks().catch((error) => console.warn("Knižnicu sa nepodarilo obnoviť.", error));
+      if (hadTime !== hasTime || Boolean(before.startedAt) !== Boolean(timer.startedAt) || (hasTime && before.bookId !== timer.bookId)) {
+        showToast(!hasTime ? "Stopky boli uložené alebo vynulované na inom zariadení." :
+          timer.startedAt ? "Stopky bežia podľa iného zariadenia." : "Stopky sú pozastavené podľa iného zariadenia.", "ok");
+      }
+    }
+
+    async function pullTimer() {
+      if (!currentAccount || !navigator.onLine || timerPushing) return;
+      if (localStorage.getItem("tycitaj-timer-dirty") === "1") return pushTimer();
+      try {
+        const response = await fetch("/api/timer");
+        if (!response.ok) return;
+        const result = await response.json();
+        noteServerTime(result.serverTime);
+        if (timerPushing || localStorage.getItem("tycitaj-timer-dirty") === "1") return;
+        const remote = result.timer;
+        if (!remote) {
+          // Server ešte stav nemá: prvé zariadenie mu pošle svoje rozbehnuté stopky.
+          if (timer.startedAt || timer.elapsed) persistTimer();
+          return;
+        }
+        if (Number(remote.updatedAt) > (Number(timer.updatedAt) || 0)) adoptRemoteTimer(remote);
+      } catch (error) {
+        console.warn("Stav stopiek sa nepodarilo zistiť.", error);
+      }
+    }
+
     function restoreTimer() {
       try {
         const saved = JSON.parse(localStorage.getItem("tycitaj-timer") || "null");
         if (saved && typeof saved.bookId === "string") {
           timer = { bookId: saved.bookId, elapsed: Number(saved.elapsed) || 0, startedAt: saved.startedAt || null };
+          if (Number(saved.updatedAt) > 0) timer.updatedAt = Number(saved.updatedAt);
           if (Number.isInteger(saved.startPage)) timer.startPage = saved.startPage;
         }
       } catch (error) {
@@ -6227,7 +6350,7 @@
       }
       timer = { bookId: selectedId, elapsed: 0, startedAt: null };
       selectedBookId = selectedId;
-      localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
+      persistTimer();
       $("#timer-page").value = book.currentPage || "";
       timerChangeDialog.close();
       timerBookDialog.close();
@@ -6238,7 +6361,7 @@
       if (timer.startedAt) {
         timer.elapsed += Math.floor((Date.now() - timer.startedAt) / 1000);
         timer.startedAt = null;
-        localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
+        persistTimer();
         updateTimerDisplay();
         return;
       }
@@ -6260,7 +6383,7 @@
       button.disabled = true;
       button.setAttribute("aria-busy", "true");
       button.textContent = "Spúšťam…";
-      localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
+      persistTimer();
       try {
         if (book.status !== "Čítam") {
           await api(`/api/books/${encodeURIComponent(book.id)}`, {
@@ -6272,7 +6395,7 @@
           showToast(`„${book.title}“ je teraz označená ako „Čítam“.`);
         }
         timer.startedAt = Date.now();
-        localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
+        persistTimer();
         if (!skipReadingScreenOnStart) openReadingScreen();
       } catch (error) {
         showToast(`Stopky sa nepodarilo spustiť: ${error.message}`);
@@ -6705,6 +6828,12 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") void requestScreenWakeLock();
     });
+    // Stopky z iného zariadenia: kontrola pri návrate do aplikácie, po pripojení a každých pár sekúnd.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") void pullTimer();
+    });
+    window.addEventListener("online", () => { void pullTimer(); });
+    setInterval(() => { if (document.visibilityState === "visible") void pullTimer(); }, 5000);
     $("#timer-reset").addEventListener("click", async () => {
       if (!timer.startedAt && !timer.elapsed) return;
       const confirmed = await askConfirm({
@@ -6715,7 +6844,7 @@
       });
       if (!confirmed) return;
       timer = { bookId: timer.bookId, elapsed: 0, startedAt: null };
-      localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
+      persistTimer();
       const book = books.find((item) => item.id === timer.bookId);
       $("#timer-page").value = book ? book.currentPage || "" : "";
       renderTimerBooks();
@@ -6741,7 +6870,7 @@
       if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440) return showToast("Zadaj čas od 0 do 24 hodín.");
       timer.elapsed = minutes * 60;
       if (timer.startedAt) timer.startedAt = Date.now();
-      localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
+      persistTimer();
       timerEditDialog.close();
       updateTimerDisplay();
       showToast(`Čas čítania nastavený na ${formatReadingDuration(minutes)}.`, "ok");
