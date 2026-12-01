@@ -6,6 +6,10 @@ def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+// Set by .github/workflows/android.yml; a local build without them stays unsigned.
+def releaseKeystore = System.getenv('TYCITAJ_KEYSTORE_FILE')
+def appVersionCode = (System.getenv('TYCITAJ_VERSION_CODE') ?: '1').toInteger()
+def appVersionName = System.getenv('TYCITAJ_VERSION_NAME') ?: '1.0'
 
 android {
     namespace = "eu.tyvymysli.tycitaj"
@@ -13,8 +17,8 @@ android {
     defaultConfig {
         applicationId "eu.tyvymysli.tycitaj"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,9 +26,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (releaseKeystore) {
+            release {
+                storeFile = file(releaseKeystore)
+                storeType = 'PKCS12'
+                storePassword = System.getenv('TYCITAJ_KEYSTORE_PASSWORD')
+                keyAlias = 'tycitaj'
+                keyPassword = System.getenv('TYCITAJ_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
+            if (releaseKeystore) {
+                signingConfig = signingConfigs.release
+            }
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

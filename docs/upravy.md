@@ -57,7 +57,7 @@ Stav k 1. 12. 2026: doterajšie zmeny aplikácie sú v commitoch; aktuálny plá
 | 14 | Duplicitné „Prečítané“ | Opravené |
 | 15 | Martinus podľa ISBN | Hotové; vzorka 10 kníh: 10 nájdených |
 | 16 | Skener vo výbere knihy | Hotové |
-| 17 | APK | Odložené (pozri nižšie) |
+| 17 | APK | Rozpracované (pozri `README.md`) |
 | 18 | Hromadné doplnenie z Martinusu | Hotové: Profil → Doplniť údaje z Martinusu |
 | 19 | Nedávne čítanie: 5 | Hotové |
 | 20 | Vlastný dizajn | Prerobené; čaká na ručnú kontrolu vzhľadu |
@@ -274,15 +274,9 @@ Vlastné prvky, ktoré Bookmory nemá:
 - **Martinus** sa dá prehľadať podľa ISBN zo servera; produktová stránka obsahuje ISBN, počet strán, autora a obálku.
 - **Záloha Bookmory** má dátum dočítania pri 117 zo 155 prečítaných kníh; 38 kníh dátum nemá vôbec.
 
-## Odložené: APK pre Android
+## APK pre Android
 
-Zatiaľ sa nerobí. Prekážky:
-
-- Na pracovnom počítači nie je Java, Android SDK ani Gradle, APK sa nedá zostaviť ani otestovať.
-- Aplikácia potrebuje verejnú HTTPS adresu servera.
-- Prihlásenie cez Google nefunguje v obyčajnom WebView; widget a tikajúca notifikácia potrebujú natívnu časť s vlastným prihlásením voči serveru.
-
-Pred začatím treba rozhodnúť: inštalácia Android Studia a adresa, na ktorej aplikácia beží.
+Stav, plán a postup zostavenia sú v `README.md`.
 
 ## Otvorené
 

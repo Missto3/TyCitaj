@@ -70,6 +70,56 @@ test("native OAuth reports when Android resumes without delivering the deep link
   assert.equal(localStorage.getItem("tycitaj-native-login"), null);
 });
 
+test("native OAuth processes the launch URL only once across page reloads", async () => {
+  const source = readFileSync(path.resolve(__dirname, "..", "public", "native-android.js"), "utf8");
+  const values = new Map([["tycitaj-native-login", JSON.stringify({
+    state: "launch-state",
+    verifier: randomToken(),
+    createdAt: Date.now()
+  })]]);
+  const sessionValues = new Map();
+  const storage = (map) => ({
+    getItem: (key) => map.get(key) || null,
+    setItem: (key, value) => map.set(key, value),
+    removeItem: (key) => map.delete(key)
+  });
+  const redirects = [];
+  let exchanges = 0;
+  const appPlugin = {
+    addListener: () => Promise.resolve({ remove() {} }),
+    getLaunchUrl: () => Promise.resolve({ url: "tycitaj://auth?state=launch-state&ticket=test-ticket" })
+  };
+  const load = async () => {
+    vm.runInNewContext(source, {
+      window: {
+        Capacitor: {
+          isNativePlatform: () => true,
+          registerPlugin: (name) => name === "App" ? appPlugin : { close: () => Promise.resolve() }
+        },
+        location: { replace: (value) => redirects.push(value) }
+      },
+      document: { getElementById: () => null },
+      localStorage: storage(values),
+      sessionStorage: storage(sessionValues),
+      fetch: async () => {
+        exchanges += 1;
+        return { ok: true };
+      },
+      URL,
+      Date,
+      console,
+      setTimeout
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  };
+
+  await load();
+  await load();
+
+  assert.equal(exchanges, 1);
+  assert.deepEqual(redirects, ["/"]);
+});
+
 function cookieValue(headers, name) {
   const header = headers.get("set-cookie") || "";
   const match = header.match(new RegExp(`(?:^|,\\s*)${name}=([^;,]*)`));
@@ -147,17 +197,13 @@ test("native OAuth exchanges a one-time PKCE ticket without changing web login",
   const indexResponse = await fetch(`${baseUrl}/`);
   const index = await indexResponse.text();
   const capacitorScriptPosition = index.indexOf("/capacitor.js?v=9.0.0");
-  const nativeBridgePosition = index.indexOf("/native-android.js?v=1");
+  const nativeBridgePosition = index.indexOf("/native-android.js?v=2");
   assert.equal(indexResponse.status, 200);
   assert.ok(capacitorScriptPosition >= 0 && capacitorScriptPosition < nativeBridgePosition);
 
   const androidPage = await fetch(`${baseUrl}/android.html`);
   assert.equal(androidPage.status, 200);
-  assert.match(await androidPage.text(), /downloads\/tycitaj\.apk/);
-  const apk = await fetch(`${baseUrl}/downloads/tycitaj.apk`, { method: "HEAD" });
-  assert.equal(apk.status, 200);
-  assert.match(apk.headers.get("content-type"), /application\/vnd\.android\.package-archive/);
-  assert.ok(Number(apk.headers.get("content-length")) > 4_000_000);
+  assert.match(await androidPage.text(), /releases\/latest\/download\/tycitaj\.apk/);
 
   const capacitorResponse = await fetch(`${baseUrl}/capacitor.js`);
   assert.equal(capacitorResponse.status, 200);

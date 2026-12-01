@@ -7,6 +7,7 @@
   const Timer = capacitor.registerPlugin("TyCitajTimer");
   const pendingLoginKey = "tycitaj-native-login";
   const loginErrorKey = "tycitaj-native-login-error";
+  const handledLaunchKey = "tycitaj-native-launch-handled";
   let handlingLogin = false;
 
   function base64Url(bytes) {
@@ -156,6 +157,20 @@
     if (event && event.url) await handleAppUrl(event.url);
   }
 
+  // Android returns the same launch URL after every page reload, so each login return is processed only once.
+  async function handleLaunchUrl(launch) {
+    if (!launch || !launch.url) return;
+    let state;
+    try {
+      state = new URL(launch.url).searchParams.get("state") || "";
+    } catch {
+      return;
+    }
+    if (localStorage.getItem(handledLaunchKey) === state) return;
+    localStorage.setItem(handledLaunchKey, state);
+    await handleAppUrl(launch.url);
+  }
+
   const appUrlListener = App.addListener("appUrlOpen", handleAppUrlEvent);
   if (appUrlListener && typeof appUrlListener.catch === "function") {
     appUrlListener.catch((error) => console.error("Android prihlasovací odkaz sa nepodarilo zachytiť:", error));
@@ -168,7 +183,7 @@
   }
   const launchUrl = App.getLaunchUrl();
   if (launchUrl && typeof launchUrl.then === "function") {
-    launchUrl.then(handleAppUrlEvent)
+    launchUrl.then(handleLaunchUrl)
       .catch((error) => console.error("Android štartovací odkaz sa nepodarilo načítať:", error));
   }
 

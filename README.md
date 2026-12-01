@@ -66,7 +66,7 @@ Cieľom je Android aplikácia, ktorá sa otvorí ako samostatné APK, ale zobraz
 
 Capacitor APK, Android časovač/notifikácia a natívny OAuth návrat sú pripravené v zdrojovom kóde, ale natívny tok ešte treba otestovať na nasadenom webe a zariadení. APK načítava živú adresu `https://tycitaj.tyvymysli.eu`, preto treba pred testom nasadiť spolu `server.js` a celý obsah priečinka `public`. Webová verzia ostáva nezmenená; natívne správanie sa zapne iba v Capacitor APK. Ak sa návrat z Google nepodarí, prihlasovacia obrazovka v APK zobrazí diagnostickú správu.
 
-Prihlasovacia obrazovka obsahuje odkaz na `/android.html`, kde sa zobrazuje dostupnosť APK. Súbor sa sprístupňuje z `public/downloads/tycitaj.apk`; stránka tlačidlo sťahovania zobrazí iba vtedy, keď je APK dostupné. Momentálne je tam publikovaný testovací debug build. Pred stabilnou verejnou distribúciou treba vytvoriť a bezpečne zálohovať vlastný release podpisovací kľúč; Android potom nemusí dovoliť aktualizáciu priamo cez testovací build.
+Prihlasovacia obrazovka obsahuje odkaz na `/android.html`. Stránka ponúka najnovšie APK z GitHub Releases; odkaz sa pri novej verzii nemení. Pôvodný debug build z 1. 12. 2026 treba pred prvou inštaláciou podpísanej verzie odinštalovať.
 
 Po nasadení zavri a znovu otvor APK, prihlás sa a spusti časovač. Android si pri prvom spustení časovača vypýta povolenie oznámení. Ikona je súčasť APK, takže jej zmena vyžaduje nové zostavenie a inštaláciu APK.
 
@@ -82,7 +82,21 @@ Používateľské knižnice sa po migrácii nebudú ukladať na serveri TyCitaj.
 
 ### APK bez Google Play
 
-Prvú verziu možno ponúknuť na stiahnutie z vlastnej HTTPS stránky bez účtu Google Play Developer. APK však musí byť podpísané vlastným Android release kľúčom. Kľúč treba bezpečne zálohovať a zachovať pre všetky budúce aktualizácie; používateľ bude zatiaľ APK sťahovať a aktualizovať ručne a Android môže vyžiadať povolenie inštalácie z daného zdroja.
+APK zostavuje a podpisuje GitHub Actions (`.github/workflows/android.yml`) po pushi do `main`, ak sa zmenil priečinok `android`, konfigurácia Capacitora, npm závislosti alebo samotný workflow. Build možno spustiť aj ručne cez **Actions → Android APK → Run workflow**. Pred buildom sa spustia testy. Výsledok sa zverejní v GitHub Releases pod stálou adresou `https://github.com/Missto3/TyCitaj/releases/latest/download/tycitaj.apk` a číslo verzie sa zvýši automaticky. Web sa nasadzuje samostatne a ručne.
+
+Jednorazové nastavenie podpisu (PowerShell na počítači s JDK; heslo dlhé aspoň 6 znakov zadaj po výzve):
+
+```powershell
+keytool -genkeypair -storetype PKCS12 -keystore "$HOME\tycitaj.p12" -alias tycitaj -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=TyCitaj"
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\tycitaj.p12")) | Set-Clipboard
+```
+
+V repozitári otvor **Settings → Secrets and variables → Actions** a vytvor:
+
+- `ANDROID_KEYSTORE_BASE64` – obsah schránky,
+- `ANDROID_KEYSTORE_PASSWORD` – zadané heslo.
+
+Súbor `tycitaj.p12` aj heslo bezpečne zálohuj mimo repozitára. Bez nich sa nové verzie nedajú nainštalovať cez pôvodné. Súbor sa nesmie commitovať.
 
 ### Orientačný odhad
 

@@ -86,30 +86,30 @@
       <li>Rovnaká webová aplikácia a účet — bez druhej kópie rozhrania.</li>
     </ul>
     <p id="download-state" role="status">Overujem dostupnosť APK…</p>
-    <a class="button" id="download-apk" href="/downloads/tycitaj.apk" download hidden>Stiahnuť testovacie APK</a>
-    <p class="note">Toto je testovací APK podpísaný debug kľúčom. Pred vydaním stabilnej verzie bude potrebný vlastný release podpis; Android potom nemusí dovoliť aktualizáciu priamo cez tento testovací build.</p>
+    <a class="button" id="download-apk" href="https://github.com/Missto3/TyCitaj/releases/latest/download/tycitaj.apk" hidden>Stiahnuť APK</a>
+    <p class="note">Novú verziu nainštaluj cez pôvodnú. Iba ak máš prvé testovacie APK z 1. 12. 2026, najprv ho odinštaluj; knižnica uložená na serveri zostane zachovaná. Pred odinštalovaním nechaj odoslať neuložené zmeny.</p>
     <p class="note">Po stiahnutí otvor APK a potvrď inštaláciu. Android môže vyžiadať povolenie inštalácie z tohto zdroja.</p>
     <a class="back" href="/">Späť na prihlasovanie</a>
   </main>
   <script>
     const downloadLink = document.querySelector("#download-apk");
     const downloadState = document.querySelector("#download-state");
-    fetch("/downloads/tycitaj.apk", { method: "HEAD", cache: "no-store" })
-      .then((response) => {
-        if (response.ok) {
-          downloadLink.hidden = false;
-          downloadState.textContent = "Testovacie APK je pripravené na stiahnutie.";
-          return;
-        }
+    fetch("https://api.github.com/repos/Missto3/TyCitaj/releases/latest", { cache: "no-store" })
+      .then(async (response) => {
         if (response.status === 404) {
           downloadState.textContent = "APK ešte nie je zverejnené. Zatiaľ môžeš používať webovú verziu TyCitaj.";
           return;
         }
-        throw new Error(`Kontrola APK zlyhala (${response.status}).`);
+        if (!response.ok) throw new Error(`Kontrola APK zlyhala (${response.status}).`);
+        const release = await response.json();
+        downloadLink.hidden = false;
+        downloadState.textContent = `Najnovšia verzia ${String(release.tag_name || "").replace(/^v/, "")} je pripravená na stiahnutie.`;
       })
       .catch((error) => {
-        console.error("Dostupnosť Android APK sa nepodarilo overiť.", error);
-        downloadState.textContent = "Dostupnosť APK sa teraz nepodarilo overiť. Skús to znova neskôr.";
+        // The download address never changes, so it stays usable when the version check fails.
+        console.error("Verziu Android APK sa nepodarilo overiť.", error);
+        downloadLink.hidden = false;
+        downloadState.textContent = "Číslo najnovšej verzie sa teraz nepodarilo overiť. APK môžeš skúsiť stiahnuť.";
       });
   </script>
 </body>
