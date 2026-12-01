@@ -754,7 +754,10 @@
     .reading-screen.is-dim.is-paused { --rs-accent: #d9b46a; }
     body.reading-open { overflow: hidden; }
     /* Pevné krajné stĺpce: názov ostane v strede aj vtedy, keď je pravé tlačidlo skryté. */
-    .rs-top { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 18px 6px; }
+    /* Android appka odsadzuje obsah od stavového riadku natívne, preto sa tu výrez nepripočíta druhýkrát. */
+    html { --safe-top: env(safe-area-inset-top, 0px); }
+    html.is-native-app { --safe-top: 0px; }
+    .rs-top { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 12px; padding: calc(14px + var(--safe-top)) 18px 6px; }
     .rs-icon { display: grid; width: 46px; height: 46px; flex: 0 0 46px; place-items: center; border: 1px solid var(--rs-line); border-radius: 50%; background: var(--rs-card); color: inherit; font-size: 20px; }
     .rs-icon[aria-pressed="true"] { border-color: var(--rs-accent); background: var(--rs-accent); color: var(--rs-on-accent); }
     .rs-top-title { min-width: 0; flex: 1; text-align: center; }
@@ -1484,7 +1487,7 @@
     .auth-card .auth-lang button { width: auto; min-height: 36px; margin-top: 0; }
     html[data-mode="dark"] .cover img, html[data-mode="dark"] .book-list-cover img { filter: brightness(.92); }
     /* ---- Oznámenie: hore a výraznejšie ---- */
-    .toast, .toast[popover] { inset: calc(14px + env(safe-area-inset-top)) auto auto 50%; bottom: auto; }
+    .toast, .toast[popover] { inset: calc(14px + var(--safe-top)) auto auto 50%; bottom: auto; }
     .toast { padding: 13px 20px 13px 13px; border: 1px solid var(--l-a4b49f); border-left: 5px solid var(--l-49624d); box-shadow: 0 18px 44px var(--s-24282238), 0 0 0 4px var(--s-a4b49f35); font-size: 15px; transform: translate(-50%, -16px); }
     .toast.show { transform: translate(-50%, 0); }
     .toast-icon { width: 34px; height: 34px; flex: 0 0 34px; background: var(--b-49624d); color: var(--t-ffffff); }
@@ -4766,6 +4769,7 @@
     function appIsNative() {
       return Boolean(window.TycitajAndroid && window.TycitajAndroid.isNative);
     }
+    document.documentElement.classList.toggle("is-native-app", appIsNative());
 
     // Okamih splnenia cieľa pre natívny budík; nezávisí od alerted, aby ho stránka na pozadí nezrušila.
     function readingGoalAt() {
