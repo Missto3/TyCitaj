@@ -1,7 +1,11 @@
 package eu.tyvymysli.tycitaj;
 
 import android.os.Bundle;
+import android.view.View;
 import androidx.activity.EdgeToEdge;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -11,5 +15,13 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TyCitajTimerPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+
+        View content = findViewById(android.R.id.content);
+        ViewCompat.setOnApplyWindowInsetsListener(content, (view, windowInsets) -> {
+            Insets statusBarInsets = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars());
+            view.setPadding(view.getPaddingLeft(), statusBarInsets.top, view.getPaddingRight(), view.getPaddingBottom());
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(content);
     }
 }

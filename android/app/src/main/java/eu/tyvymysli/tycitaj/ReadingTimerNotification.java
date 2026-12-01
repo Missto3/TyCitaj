@@ -98,6 +98,7 @@ final class ReadingTimerNotification {
             NotificationManager.IMPORTANCE_LOW
         );
         channel.setDescription("Priebežný čas čítania na notifikačnej a zamknutej obrazovke.");
+        channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         channel.setShowBadge(false);
         context.getSystemService(NotificationManager.class).createNotificationChannel(channel);
     }
