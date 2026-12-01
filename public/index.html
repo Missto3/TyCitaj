@@ -86,6 +86,11 @@
     .auth-card #auth-message { margin: 11px 0 0; color: var(--t-656a60); font-size: 13px; line-height: 1.5; }
     .auth-card #auth-help { margin: 12px 0 0; color: var(--t-81847b); font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
     .auth-card .button { width: 100%; min-height: 46px; margin-top: 20px; text-decoration: none; }
+    .auth-app-offer { margin-top: 18px; padding: 14px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-f5f3ed); text-align: left; }
+    .auth-app-offer strong { display: block; color: var(--t-49624d); font-size: 12px; }
+    .auth-app-offer p { margin: 5px 0 0; color: var(--t-81847b); font-size: 11px; line-height: 1.45; }
+    .auth-app-offer a { display: inline-block; margin-top: 8px; color: var(--t-49624d); font-size: 11px; font-weight: 700; text-decoration: none; }
+    .auth-app-offer a:hover { text-decoration: underline; }
     .google-mark { font: 700 17px Arial, sans-serif; }
     .welcome { margin-bottom: 24px; }
     .welcome h2 { margin: 0; font: 600 27px "Playfair Display", serif; }
@@ -1570,6 +1575,11 @@
       <p id="auth-message" aria-live="polite">Overujem prihlásenie…</p>
       <a class="button primary" id="google-login" href="/auth/google" hidden><span class="google-mark" aria-hidden="true">G</span> Prihlásiť sa cez Google</a>
       <button class="button primary" id="google-login-disabled" type="button" disabled hidden><span class="google-mark" aria-hidden="true">G</span> Prihlásiť sa cez Google</button>
+      <div class="auth-app-offer" id="android-app-offer">
+        <strong>TyCitaj pre Android</strong>
+        <p>Samostatná aplikácia s čítacím časovačom a oznámeniami.</p>
+        <a href="/android.html">Pozrieť aplikáciu a dostupnosť APK</a>
+      </div>
       <p id="auth-help"></p>
       <div class="segmented auth-lang" role="radiogroup" aria-label="Jazyk / Language">
         <button type="button" role="radio" data-lang="sk" aria-checked="true">Slovenčina</button>
@@ -2865,6 +2875,7 @@
     async function initializeAuth() {
       const params = new URLSearchParams(window.location.search);
       const authError = params.get("auth");
+      const nativeAuthError = sessionStorage.getItem("tycitaj-native-login-error");
       if (authError) history.replaceState(null, "", window.location.pathname);
       const messages = {
         cancelled: "Prihlásenie cez Google bolo zrušené.",
@@ -2887,13 +2898,15 @@
           );
           return;
         }
+        if (status.authenticated) sessionStorage.removeItem("tycitaj-native-login-error");
         if (!status.authenticated) {
           currentAccount = null;
           showAuthScreen(
             messages[authError] || "Prihlás sa Google účtom, ktorý má prístup do tejto knižnice.",
-            "Prístup je obmedzený na Gmail nastavený v konfigurácii aplikácie.",
+            nativeAuthError || "Prístup je obmedzený na Gmail nastavený v konfigurácii aplikácie.",
             true
           );
+          if (nativeAuthError) sessionStorage.removeItem("tycitaj-native-login-error");
           return;
         }
 

@@ -64,9 +64,11 @@ Cieľom je Android aplikácia, ktorá sa otvorí ako samostatné APK, ale zobraz
 
 ### Stav testovacej verzie
 
-Capacitor APK, Android časovač/notifikácia a natívny OAuth návrat sú pripravené v zdrojovom kóde, ale natívny tok ešte treba otestovať na nasadenom webe a zariadení. APK načítava živú adresu `https://tycitaj.tyvymysli.eu`, preto treba pred testom nasadiť spolu `server.js`, `public/index.html`, `public/native-android.js` a `public/service-worker.js`. Webová verzia ostáva nezmenená; natívne správanie sa zapne iba v Capacitor APK.
+Capacitor APK, Android časovač/notifikácia a natívny OAuth návrat sú pripravené v zdrojovom kóde, ale natívny tok ešte treba otestovať na nasadenom webe a zariadení. APK načítava živú adresu `https://tycitaj.tyvymysli.eu`, preto treba pred testom nasadiť spolu `server.js` a celý obsah priečinka `public`. Webová verzia ostáva nezmenená; natívne správanie sa zapne iba v Capacitor APK. Ak sa návrat z Google nepodarí, prihlasovacia obrazovka v APK zobrazí diagnostickú správu.
 
-Po nasadení zavri a znovu otvor APK, prihlás sa a spusti časovač. Android si pri prvom spustení časovača vypýta povolenie oznámení. Ikona je súčasť APK, takže jej zmena vyžaduje nové zostavenie a inštaláciu APK. Aktuálne zostavenie je debug verzia určená na testovanie; APK zatiaľ nie je zverejnené na stiahnutie z webu. Pred verejnou distribúciou treba vytvoriť a bezpečne zálohovať vlastný release podpisovací kľúč.
+Prihlasovacia obrazovka obsahuje odkaz na `/android.html`, kde sa zobrazuje dostupnosť APK. Súbor sa sprístupní po jeho nahratí na `public/downloads/tycitaj.apk`; kým tam nie je, stránka jasne oznámi, že APK ešte nie je zverejnené a tlačidlo sťahovania skryje. Aktuálne zostavenie je debug verzia určená na testovanie; na verejnú distribúciu treba vytvoriť a bezpečne zálohovať vlastný release podpisovací kľúč.
+
+Po nasadení zavri a znovu otvor APK, prihlás sa a spusti časovač. Android si pri prvom spustení časovača vypýta povolenie oznámení. Ikona je súčasť APK, takže jej zmena vyžaduje nové zostavenie a inštaláciu APK.
 
 ### Postup realizácie
 

@@ -1,11 +1,12 @@
 (() => {
   const capacitor = window.Capacitor;
-  if (!capacitor || !capacitor.isNativePlatform()) return;
+  if (!capacitor || typeof capacitor.isNativePlatform !== "function" || !capacitor.isNativePlatform()) return;
 
   const App = capacitor.registerPlugin("App");
   const Browser = capacitor.registerPlugin("Browser");
   const Timer = capacitor.registerPlugin("TyCitajTimer");
   const pendingLoginKey = "tycitaj-native-login";
+  const loginErrorKey = "tycitaj-native-login-error";
   let handlingLogin = false;
 
   function base64Url(bytes) {
@@ -20,6 +21,7 @@
 
   async function beginLogin() {
     if (!crypto.subtle) throw new Error("Bezpečné Google prihlásenie vyžaduje HTTPS.");
+    sessionStorage.removeItem(loginErrorKey);
     const verifier = randomToken();
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
     const state = randomToken(24);
@@ -60,10 +62,14 @@
       pending = null;
     }
     const state = url.searchParams.get("state") || "";
-    if (!pending || pending.state !== state || Date.now() - pending.createdAt > 10 * 60 * 1000 || handlingLogin) {
+    if (handlingLogin) return;
+    if (!pending || pending.state !== state || Date.now() - pending.createdAt > 10 * 60 * 1000) {
       if (pending && Date.now() - pending.createdAt > 10 * 60 * 1000) {
         localStorage.removeItem(pendingLoginKey);
       }
+      sessionStorage.setItem(loginErrorKey, "Návrat z Google sa nepodarilo priradiť k prihláseniu v APK. Spusti prihlasovanie znova priamo v APK.");
+      await closeBrowser();
+      window.location.replace("/?auth=failed");
       return;
     }
     handlingLogin = true;
@@ -71,6 +77,7 @@
       const authError = url.searchParams.get("error");
       if (authError) {
         localStorage.removeItem(pendingLoginKey);
+        sessionStorage.removeItem(loginErrorKey);
         await closeBrowser();
         window.location.replace(`/?auth=${encodeURIComponent(authError)}`);
         return;
@@ -79,6 +86,7 @@
       const ticket = url.searchParams.get("ticket") || "";
       if (!ticket) {
         localStorage.removeItem(pendingLoginKey);
+        sessionStorage.setItem(loginErrorKey, "Google návrat neobsahoval prihlasovací ticket. Skús prihlásenie v APK znova.");
         await closeBrowser();
         window.location.replace("/?auth=failed");
         return;
@@ -87,6 +95,7 @@
       const response = await fetch("/api/auth/native/exchange", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ ticket, verifier: pending.verifier })
       });
       if (!response.ok) {
@@ -94,10 +103,18 @@
         throw new Error(result.error || `Prihlásenie zlyhalo (${response.status}).`);
       }
       localStorage.removeItem(pendingLoginKey);
+      sessionStorage.setItem(
+        loginErrorKey,
+        "Prihlasovací server prijal návrat, ale aplikácia ešte neoverila reláciu. Ak sa táto správa zobrazí, relácia sa neuložila do APK."
+      );
       await closeBrowser();
       window.location.replace("/");
     } catch (error) {
       console.error("Android prihlásenie sa nepodarilo dokončiť:", error);
+      sessionStorage.setItem(
+        loginErrorKey,
+        error instanceof Error ? error.message.slice(0, 300) : "Prihlásenie v APK sa nepodarilo dokončiť."
+      );
       localStorage.removeItem(pendingLoginKey);
       await closeBrowser();
       window.location.replace("/?auth=failed");
@@ -119,6 +136,9 @@
     launchUrl.then(handleAppUrlEvent)
       .catch((error) => console.error("Android štartovací odkaz sa nepodarilo načítať:", error));
   }
+
+  const androidAppOffer = document.getElementById("android-app-offer");
+  if (androidAppOffer) androidAppOffer.hidden = true;
 
   window.TycitajAndroid = {
     isNative: true,

@@ -90,6 +90,11 @@ test("native OAuth exchanges a one-time PKCE ticket without changing web login",
   assert.equal(indexResponse.status, 200);
   assert.ok(capacitorScriptPosition >= 0 && capacitorScriptPosition < nativeBridgePosition);
 
+  const androidPage = await fetch(`${baseUrl}/android.html`);
+  assert.equal(androidPage.status, 200);
+  assert.match(await androidPage.text(), /downloads\/tycitaj\.apk/);
+  assert.equal((await fetch(`${baseUrl}/downloads/tycitaj.apk`)).status, 404);
+
   const capacitorResponse = await fetch(`${baseUrl}/capacitor.js`);
   assert.equal(capacitorResponse.status, 200);
   assert.match(await capacitorResponse.text(), /isNativePlatform/);
