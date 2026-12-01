@@ -93,7 +93,10 @@ test("native OAuth exchanges a one-time PKCE ticket without changing web login",
   const androidPage = await fetch(`${baseUrl}/android.html`);
   assert.equal(androidPage.status, 200);
   assert.match(await androidPage.text(), /downloads\/tycitaj\.apk/);
-  assert.equal((await fetch(`${baseUrl}/downloads/tycitaj.apk`)).status, 404);
+  const apk = await fetch(`${baseUrl}/downloads/tycitaj.apk`, { method: "HEAD" });
+  assert.equal(apk.status, 200);
+  assert.match(apk.headers.get("content-type"), /application\/vnd\.android\.package-archive/);
+  assert.ok(Number(apk.headers.get("content-length")) > 4_000_000);
 
   const capacitorResponse = await fetch(`${baseUrl}/capacitor.js`);
   assert.equal(capacitorResponse.status, 200);

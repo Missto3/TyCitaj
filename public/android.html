@@ -5,31 +5,71 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5f2eb">
   <title>TyCitaj pre Android</title>
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem("tycitaj-mode") || "auto";
+        var dark = mode === "dark" || (mode !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var theme = localStorage.getItem("tycitaj-theme") || "forest";
+        document.documentElement.dataset.mode = dark ? "dark" : "light";
+        var cached = JSON.parse(localStorage.getItem("tycitaj-theme-css") || "null");
+        if (cached && cached.css && String(cached.key).indexOf(theme + "|" + (dark ? "dark" : "light") + "|") === 0) {
+          var style = document.createElement("style");
+          style.id = "theme-override";
+          style.textContent = cached.css;
+          document.head.appendChild(style);
+        }
+      } catch {
+        document.documentElement.dataset.mode = "light";
+      }
+    })();
+  </script>
   <style>
     :root {
       color-scheme: light;
       font-family: "DM Sans", system-ui, sans-serif;
-      color: #242822;
-      background: #f5f2eb;
+      --page-bg: var(--b-f5f2eb, #f5f2eb);
+      --surface: var(--b-fffefa, #fffefa);
+      --border: var(--l-e9e6de, #e9e6de);
+      --text: var(--t-242822, #242822);
+      --muted: var(--t-656a60, #656a60);
+      --panel: var(--b-f5f3ed, #f5f3ed);
+      --accent: var(--t-49624d, #49624d);
+      color: var(--text);
+      background: var(--page-bg);
+    }
+    html[data-mode="dark"] {
+      color-scheme: dark;
+      --page-bg: var(--b-f5f2eb, #1d211c);
+      --surface: var(--b-fffefa, #242822);
+      --border: var(--l-e9e6de, #414940);
+      --text: var(--t-242822, #f5f2eb);
+      --muted: var(--t-656a60, #c1c6bc);
+      --panel: var(--b-f5f3ed, #2f342c);
+      --accent: var(--t-49624d, #a3bd9c);
     }
     * { box-sizing: border-box; }
-    body { display: grid; min-height: 100vh; place-items: center; margin: 0; padding: 24px; }
-    main { width: min(460px, 100%); padding: 30px; border: 1px solid #e9e6de; border-radius: 20px; background: #fffefa; box-shadow: 0 16px 40px #363c3012; }
+    body { display: grid; min-height: 100vh; place-items: center; margin: 0; padding: 24px; background: var(--page-bg); }
+    main { width: min(460px, 100%); padding: 30px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: 0 16px 40px #363c3012; }
     .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
     .brand img { width: 48px; height: 48px; border-radius: 14px; }
     .brand strong { font: 600 22px Georgia, serif; }
-    .eyebrow { margin: 0 0 8px; color: #49624d; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .eyebrow { margin: 0 0 8px; color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
     h1 { margin: 0; font: 600 28px Georgia, serif; }
-    .intro { margin: 12px 0 20px; color: #656a60; line-height: 1.55; }
-    ul { display: grid; gap: 10px; margin: 0 0 22px; padding-left: 20px; color: #39352e; line-height: 1.45; }
-    #download-state { padding: 13px; border-radius: 10px; background: #f5f3ed; color: #656a60; font-size: 13px; line-height: 1.5; }
-    .button { display: flex; min-height: 48px; align-items: center; justify-content: center; margin: 16px 0; padding: 0 18px; border: 1px solid #49624d; border-radius: 10px; background: #49624d; color: white; font-weight: 700; text-decoration: none; }
+    .intro { margin: 12px 0 20px; color: var(--muted); line-height: 1.55; }
+    ul { display: grid; gap: 10px; margin: 0 0 22px; padding-left: 20px; color: var(--text); line-height: 1.45; }
+    #download-state { padding: 13px; border-radius: 10px; background: var(--panel); color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .button { display: flex; min-height: 48px; align-items: center; justify-content: center; margin: 16px 0; padding: 0 18px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent); color: white; font-weight: 700; text-decoration: none; }
     .button[hidden] { display: none; }
-    .note { color: #81847b; font-size: 12px; line-height: 1.5; }
-    .back { display: inline-block; margin-top: 14px; color: #49624d; font-size: 13px; font-weight: 700; text-decoration: none; }
+    .note { color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .back { display: inline-block; margin-top: 14px; color: var(--accent); font-size: 13px; font-weight: 700; text-decoration: none; }
     .back:hover { text-decoration: underline; }
     @media (max-width: 420px) { main { padding: 24px 20px; } h1 { font-size: 25px; } }
   </style>
+  <script>
+    const pageColor = getComputedStyle(document.documentElement).getPropertyValue("--page-bg").trim();
+    if (pageColor) document.querySelector('meta[name="theme-color"]').content = pageColor;
+  </script>
 </head>
 <body>
   <main>
@@ -46,8 +86,9 @@
       <li>Rovnaká webová aplikácia a účet — bez druhej kópie rozhrania.</li>
     </ul>
     <p id="download-state" role="status">Overujem dostupnosť APK…</p>
-    <a class="button" id="download-apk" href="/downloads/tycitaj.apk" download hidden>Stiahnuť Android APK</a>
-    <p class="note">Po stiahnutí otvor súbor APK a potvrď inštaláciu. Android môže vyžiadať povolenie inštalácie z tohto zdroja.</p>
+    <a class="button" id="download-apk" href="/downloads/tycitaj.apk" download hidden>Stiahnuť testovacie APK</a>
+    <p class="note">Toto je testovací APK podpísaný debug kľúčom. Pred vydaním stabilnej verzie bude potrebný vlastný release podpis; Android potom nemusí dovoliť aktualizáciu priamo cez tento testovací build.</p>
+    <p class="note">Po stiahnutí otvor APK a potvrď inštaláciu. Android môže vyžiadať povolenie inštalácie z tohto zdroja.</p>
     <a class="back" href="/">Späť na prihlasovanie</a>
   </main>
   <script>
@@ -57,7 +98,7 @@
       .then((response) => {
         if (response.ok) {
           downloadLink.hidden = false;
-          downloadState.textContent = "APK je pripravené na stiahnutie.";
+          downloadState.textContent = "Testovacie APK je pripravené na stiahnutie.";
           return;
         }
         if (response.status === 404) {

@@ -66,7 +66,7 @@ Cieľom je Android aplikácia, ktorá sa otvorí ako samostatné APK, ale zobraz
 
 Capacitor APK, Android časovač/notifikácia a natívny OAuth návrat sú pripravené v zdrojovom kóde, ale natívny tok ešte treba otestovať na nasadenom webe a zariadení. APK načítava živú adresu `https://tycitaj.tyvymysli.eu`, preto treba pred testom nasadiť spolu `server.js` a celý obsah priečinka `public`. Webová verzia ostáva nezmenená; natívne správanie sa zapne iba v Capacitor APK. Ak sa návrat z Google nepodarí, prihlasovacia obrazovka v APK zobrazí diagnostickú správu.
 
-Prihlasovacia obrazovka obsahuje odkaz na `/android.html`, kde sa zobrazuje dostupnosť APK. Súbor sa sprístupní po jeho nahratí na `public/downloads/tycitaj.apk`; kým tam nie je, stránka jasne oznámi, že APK ešte nie je zverejnené a tlačidlo sťahovania skryje. Aktuálne zostavenie je debug verzia určená na testovanie; na verejnú distribúciu treba vytvoriť a bezpečne zálohovať vlastný release podpisovací kľúč.
+Prihlasovacia obrazovka obsahuje odkaz na `/android.html`, kde sa zobrazuje dostupnosť APK. Súbor sa sprístupňuje z `public/downloads/tycitaj.apk`; stránka tlačidlo sťahovania zobrazí iba vtedy, keď je APK dostupné. Momentálne je tam publikovaný testovací debug build. Pred stabilnou verejnou distribúciou treba vytvoriť a bezpečne zálohovať vlastný release podpisovací kľúč; Android potom nemusí dovoliť aktualizáciu priamo cez testovací build.
 
 Po nasadení zavri a znovu otvor APK, prihlás sa a spusti časovač. Android si pri prvom spustení časovača vypýta povolenie oznámení. Ikona je súčasť APK, takže jej zmena vyžaduje nové zostavenie a inštaláciu APK.
 

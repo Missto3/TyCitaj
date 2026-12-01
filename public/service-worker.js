@@ -1,4 +1,4 @@
-const CACHE_NAME = "tycitaj-shell-v20";
+const CACHE_NAME = "tycitaj-shell-v21";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -45,7 +45,12 @@ self.addEventListener("notificationclick", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  if (
+    request.method !== "GET" ||
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/downloads/")
+  ) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
