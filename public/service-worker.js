@@ -1,4 +1,4 @@
-const CACHE_NAME = "tycitaj-shell-v21";
+const CACHE_NAME = "tycitaj-shell-v22";
 const APP_SHELL = [
   "/",
   "/index.html",

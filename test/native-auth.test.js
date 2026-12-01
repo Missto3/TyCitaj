@@ -1,13 +1,74 @@
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const { createHash, randomBytes } = require("node:crypto");
+const { readFileSync } = require("node:fs");
 const net = require("node:net");
 const path = require("node:path");
+const vm = require("node:vm");
 const { test } = require("node:test");
 
 function randomToken(size = 32) {
   return randomBytes(size).toString("base64url");
 }
+
+test("native OAuth reports when Android resumes without delivering the deep link", async () => {
+  const source = readFileSync(path.resolve(__dirname, "..", "public", "native-android.js"), "utf8");
+  const listeners = new Map();
+  const localValues = new Map([["tycitaj-native-login", JSON.stringify({
+    state: "pending-state",
+    verifier: randomToken(),
+    createdAt: Date.now()
+  })]]);
+  const sessionValues = new Map();
+  let redirect = "";
+  const localStorage = {
+    getItem: (key) => localValues.get(key) || null,
+    setItem: (key, value) => localValues.set(key, value),
+    removeItem: (key) => localValues.delete(key)
+  };
+  const sessionStorage = {
+    getItem: (key) => sessionValues.get(key) || null,
+    setItem: (key, value) => sessionValues.set(key, value),
+    removeItem: (key) => sessionValues.delete(key)
+  };
+  const appPlugin = {
+    addListener: (name, listener) => {
+      listeners.set(name, listener);
+      return Promise.resolve({ remove() {} });
+    },
+    getLaunchUrl: () => Promise.resolve()
+  };
+  const browserPlugin = { close: () => Promise.resolve() };
+  const window = {
+    Capacitor: {
+      isNativePlatform: () => true,
+      registerPlugin: (name) => name === "App" ? appPlugin :
+        name === "Browser" ? browserPlugin : {}
+    },
+    location: { replace: (value) => { redirect = value; } }
+  };
+  const context = {
+    window,
+    document: { getElementById: () => null },
+    localStorage,
+    sessionStorage,
+    URL,
+    Date,
+    console,
+    setTimeout: (callback) => {
+      callback();
+      return 1;
+    }
+  };
+  vm.runInNewContext(source, context);
+
+  listeners.get("appStateChange")({ isActive: true });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(redirect, "/?auth=failed");
+  assert.match(sessionStorage.getItem("tycitaj-native-login-error"), /nedostalo prihlasovací odkaz/);
+  assert.equal(localStorage.getItem("tycitaj-native-login"), null);
+});
 
 function cookieValue(headers, name) {
   const header = headers.get("set-cookie") || "";

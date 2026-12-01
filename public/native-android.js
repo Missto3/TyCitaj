@@ -46,6 +46,35 @@
     }
   }
 
+  function checkPendingLoginAfterResume() {
+    let pending;
+    try {
+      pending = JSON.parse(localStorage.getItem(pendingLoginKey) || "null");
+    } catch {
+      pending = null;
+    }
+    if (!pending || Date.now() - pending.createdAt > 10 * 60 * 1000) return;
+
+    const expectedState = pending.state;
+    setTimeout(() => {
+      if (handlingLogin) return;
+      let current;
+      try {
+        current = JSON.parse(localStorage.getItem(pendingLoginKey) || "null");
+      } catch {
+        current = null;
+      }
+      if (!current || current.state !== expectedState) return;
+
+      sessionStorage.setItem(
+        loginErrorKey,
+        "APK sa vrátilo z prihlasovacieho prehliadača, ale nedostalo prihlasovací odkaz. Skús znova a potvrď otvorenie aplikácie."
+      );
+      localStorage.removeItem(pendingLoginKey);
+      void closeBrowser().finally(() => window.location.replace("/?auth=failed"));
+    }, 5000);
+  }
+
   async function handleAppUrl(rawUrl) {
     let url;
     try {
@@ -130,6 +159,12 @@
   const appUrlListener = App.addListener("appUrlOpen", handleAppUrlEvent);
   if (appUrlListener && typeof appUrlListener.catch === "function") {
     appUrlListener.catch((error) => console.error("Android prihlasovací odkaz sa nepodarilo zachytiť:", error));
+  }
+  const appStateListener = App.addListener("appStateChange", (state) => {
+    if (state && state.isActive) checkPendingLoginAfterResume();
+  });
+  if (appStateListener && typeof appStateListener.catch === "function") {
+    appStateListener.catch((error) => console.error("Android návrat do aplikácie sa nepodarilo zachytiť:", error));
   }
   const launchUrl = App.getLaunchUrl();
   if (launchUrl && typeof launchUrl.then === "function") {
