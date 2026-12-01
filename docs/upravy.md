@@ -232,7 +232,12 @@ V TyCitaj preto: dva samostatné stavy, pri Nedočítané ostáva pokrok, zázna
 | 25 | Rok v štatistikách: kalendár po mesiacoch | hotové | 12 dlaždíc mesiacov vybraného roka, odtieň podľa času čítania; ťuknutie otvorí daný mesiac. |
 | 26 | Celé obdobie bez kalendára | hotové | Kalendár aj jeho šípka sú pri celom období skryté. |
 | 27 | Načítanie údajov: ktoré knihy sa nenašli | hotové | V profile rozbaľovací zoznam „Nenájdené knihy“ s názvom a autorom; ťuknutie otvorí knihu. |
-| 28 | Uloženie čítania bez koncovej strany | hotové | Ak strana chýba alebo je rovnaká ako začiatočná, aplikácia sa opýta: „Doplniť stranu“ alebo „Uložiť bez strán“. Platí pre stopky aj ručný zápis. |
+| 28 | Uloženie čítania bez koncovej strany | hotové | Ak strana chýba alebo je rovnaká ako začiatočná, aplikácia sa opýta na stranu. Voľby upravené v bode 32. |
+| 29 | Režim čítania vo farbe témy | hotové | Nočný režim čítania (v tmavom vzhľade zapnutý vždy) mal farby napevno zelené, teraz sa počítajú z témy. Pozastavené stopky ostávajú zlaté. |
+| 30 | Výrazná prvá voľba pri ukladaní čítania | hotové | Výrazné tlačidlo je „Uložiť stranu“; ukladanie bez strán už v dialógu nie je (bod 32). |
+| 31 | Názov knihy v režime čítania v strede | hotové | Názov je v strede aj vtedy, keď je ikona mesiaca vpravo skrytá (tmavý vzhľad). |
+| 32 | Uloženie čítania: strana alebo celá kniha | hotové | Dialóg má pole s predvyplnenou začiatočnou stranou, posuvník (od začiatočnej po poslednú stranu), „Uložiť stranu“ a „Celá je prečítaná“ (posledná strana a stav „Prečítané“). Platí pre stopky aj ručný zápis. |
+| 33 | Slovenské texty v angličtine | hotové | Doplnené preklady: titulok okna, počet rozčítaných kníh, popis výberu knihy, hlásenia servera, importu a offline úložiska, názvy žánrov (prekladá sa len zobrazenie, v údajoch ostávajú slovenské). |
 
 Doplnené ten istý deň:
 

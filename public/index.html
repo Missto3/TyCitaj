@@ -745,10 +745,11 @@
     /* Režim čítania */
     .reading-screen { --rs-accent: var(--t-49624d); --rs-on-accent: var(--t-ffffff); --rs-track: var(--b-e3ded0); --rs-card: var(--b-fffefa); --rs-line: var(--l-e7dfcf); --rs-muted: var(--t-777a70); --rs-soft: var(--b-2428220a); position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; overflow-y: auto; background: radial-gradient(ellipse at 0 100%, var(--b-f4dfd1) 0, transparent 40%), radial-gradient(ellipse at 100% 0, var(--b-dfe9da) 0, transparent 44%), var(--b-f5f2eb); color: var(--t-242822); transition: background-color .3s, color .3s; }
     .reading-screen.is-paused { --rs-accent: var(--t-b0822a); }
-    .reading-screen.is-dim { --rs-accent: #9dbb98; --rs-on-accent: #1d211c; --rs-track: #353b32; --rs-card: #262b24; --rs-line: #3b4137; --rs-muted: #a7a899; --rs-soft: #ffffff0d; background: #1d211c; color: #ece6d8; }
+    .reading-screen.is-dim { --rs-accent: var(--dim-9dbb98, #9dbb98); --rs-on-accent: var(--dim-1d211c, #1d211c); --rs-track: var(--dim-353b32, #353b32); --rs-card: var(--dim-262b24, #262b24); --rs-line: var(--dim-3b4137, #3b4137); --rs-muted: var(--dim-a5a99b, #a5a99b); --rs-soft: #ffffff0d; background: var(--dim-1d211c, #1d211c); color: #ece6d8; }
     .reading-screen.is-dim.is-paused { --rs-accent: #d9b46a; }
     body.reading-open { overflow: hidden; }
-    .rs-top { display: flex; align-items: center; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 18px 6px; }
+    /* Pevné krajné stĺpce: názov ostane v strede aj vtedy, keď je pravé tlačidlo skryté. */
+    .rs-top { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 18px 6px; }
     .rs-icon { display: grid; width: 46px; height: 46px; flex: 0 0 46px; place-items: center; border: 1px solid var(--rs-line); border-radius: 50%; background: var(--rs-card); color: inherit; font-size: 20px; }
     .rs-icon[aria-pressed="true"] { border-color: var(--rs-accent); background: var(--rs-accent); color: var(--rs-on-accent); }
     .rs-top-title { min-width: 0; flex: 1; text-align: center; }
@@ -945,6 +946,11 @@
     .confirm-body p { margin: 10px 0 0; color: var(--t-5d6257); font-size: 14px; line-height: 1.55; }
     .confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 20px 22px 22px; }
     .confirm-actions .button { min-height: 50px; border-radius: 14px; font-size: 14px; }
+    .end-page-field { justify-content: center; padding: 18px 26px 0; }
+    .end-page-field input { width: 130px; height: 56px; flex: 0 0 130px; font-size: 22px; font-weight: 700; text-align: center; }
+    .end-page-slider { padding: 12px 26px 0; }
+    .end-page-slider input { width: 100%; height: 30px; margin: 0; accent-color: var(--t-49624d); }
+    .end-page-error { margin: 10px 26px 0; color: var(--t-a04c3f); font-size: 13px; line-height: 1.45; text-align: center; }
     /* Pridať knihu: plus */
     .add-plus { display: grid; width: 52px; height: 52px; flex: 0 0 52px; order: 2; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--b-49624d); color: var(--t-ffffff); box-shadow: 0 8px 18px var(--s-30483440); font: 300 32px/1 Arial, sans-serif; transition: transform .12s, background .15s; }
     .add-plus:hover { background: var(--b-3c5440); transform: rotate(90deg); }
@@ -2109,6 +2115,26 @@
       <button class="button danger-fill" id="confirm-accept" type="button">Potvrdiť</button>
     </div>
   </dialog>
+  <dialog class="confirm-dialog" id="end-page-dialog" data-tone="primary" aria-labelledby="end-page-title" aria-describedby="end-page-message">
+    <form id="end-page-form" novalidate>
+      <div class="confirm-body">
+        <button class="modal-close confirm-close" id="end-page-close" type="button" aria-label="Zavrieť">×</button>
+        <span class="confirm-icon" aria-hidden="true"></span>
+        <h2 id="end-page-title">Na ktorej strane sa skončilo?</h2>
+        <p id="end-page-message"></p>
+      </div>
+      <div class="session-page end-page-field">
+        <input class="form-control" id="end-page-input" type="number" min="1" step="1" inputmode="numeric" aria-labelledby="end-page-title" aria-describedby="end-page-error" autofocus>
+        <span id="end-page-total"></span>
+      </div>
+      <div class="end-page-slider" id="end-page-slider-row"><input id="end-page-slider" type="range" min="0" max="100" step="1" value="0" aria-label="Posunúť koncovú stranu"></div>
+      <p class="end-page-error" id="end-page-error" role="alert" hidden></p>
+      <div class="confirm-actions">
+        <button class="button" id="end-page-all" type="button">Celá je prečítaná</button>
+        <button class="button primary" type="submit">Uložiť stranu</button>
+      </div>
+    </form>
+  </dialog>
   <section class="reading-screen" id="reading-screen" aria-label="Režim čítania" hidden>
     <header class="rs-top">
       <button class="rs-icon" id="reading-screen-close" type="button" aria-label="Späť do knižnice, stopky ostanú bežať" title="Späť do knižnice"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
@@ -2164,7 +2190,7 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=10"></script>
+  <script src="/i18n-en.js?v=12"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
     const uiLanguage = localStorage.getItem("tycitaj-lang") === "en" ? "en" : "sk";
@@ -2257,7 +2283,8 @@
     const timerChangeDialog = $("#timer-change-dialog");
     const timerEditDialog = $("#timer-edit-dialog");
     const statsDetailDialog = $("#stats-detail-dialog");
-    const baseDocumentTitle = document.title;
+    const baseDocumentTitle = translateUi(document.title);
+    document.title = baseDocumentTitle;
     let statsDetailData = null;
     const confirmDialog = $("#confirm-dialog");
     const readingScreen = $("#reading-screen");
@@ -2896,6 +2923,8 @@
       { id: "lavender", name: "Levanduľa", hue: 266, sat: 1.8 },
       { id: "terracotta", name: "Terakota", hue: 16, sat: 2.6 }
     ];
+    // Farby nočného režimu čítania; prechádzajú tou istou zmenou odtieňa ako zvyšok témy.
+    const DIM_COLORS = ["9dbb98", "1d211c", "353b32", "262b24", "3b4137", "a5a99b"];
     const themeTokens = [...new Set($("#theme-defaults").textContent.match(/--[btlsg]-[0-9a-f]{6,8}/g) || [])];
 
     function hexToHsl(hex) {
@@ -2960,7 +2989,7 @@
       const mode = localStorage.getItem("tycitaj-mode") || "auto";
       const theme = THEMES.find((item) => item.id === localStorage.getItem("tycitaj-theme")) || THEMES[0];
       const css = dark || theme.hue !== null ?
-        `:root{color-scheme:${dark ? "dark" : "light"};${themeTokens.map((token) => `${token}:${themeColor(token, dark, theme)}`).join(";")}}` : "";
+        `:root{color-scheme:${dark ? "dark" : "light"};${themeTokens.map((token) => `${token}:${themeColor(token, dark, theme)}`).join(";")};${DIM_COLORS.map((hex) => `--dim-${hex}:${themeColor(`--b-${hex}`, false, theme)}`).join(";")}}` : "";
       let style = $("#theme-override");
       if (!style) {
         style = document.createElement("style");
@@ -3773,7 +3802,7 @@
       $("#stats-detail-period").textContent = `${kind === "genre" ? "Žáner" : "Autor"} · ${periodLabel}`;
       $("#stats-detail-title").textContent = key;
       const rows = matches.map((book) =>
-        `<button class="stats-detail-row" type="button" data-stats-book="${escapeHtml(book.id)}"><span class="stats-detail-row-copy"><strong>${escapeHtml(book.title)}</strong><small>${escapeHtml(kind === "genre" ? book.author || "Neznámy autor" : bookGenres(book).join(", ") || "Bez žánru")}</small></span><span class="stats-detail-row-value">${escapeHtml(book.status)}</span></button>`
+        `<button class="stats-detail-row" type="button" data-stats-book="${escapeHtml(book.id)}"><span class="stats-detail-row-copy"><strong>${escapeHtml(book.title)}</strong><small>${escapeHtml(kind === "genre" ? book.author || "Neznámy autor" : bookGenres(book).map(translateUi).join(", ") || "Bez žánru")}</small></span><span class="stats-detail-row-value">${escapeHtml(book.status)}</span></button>`
       ).join("");
       $("#stats-detail-content").innerHTML =
         `<p class="stats-detail-summary">Čítané alebo dočítané v období <strong>${escapeHtml(periodLabel)}</strong>: ${escapeHtml(formatBookCount(matches.length))}.</p><div class="stats-detail-list">${rows}</div><button class="button stats-detail-all" type="button" data-rank-all="${kind}" data-rank-key="${escapeHtml(key)}">Zobraziť všetky v knižnici (${inLibrary})</button>`;
@@ -4217,6 +4246,61 @@
       });
     }
 
+    // Čítanie sa neukladá bez strany: buď sa zapíše, kde sa skončilo, alebo že je kniha celá prečítaná.
+    let endPageResolve = null;
+    let endPageContext = null;
+
+    function closeEndPageDialog(result) {
+      const resolve = endPageResolve;
+      endPageResolve = null;
+      endPageContext = null;
+      if ($("#end-page-dialog").open) $("#end-page-dialog").close();
+      if (resolve) resolve(result);
+    }
+
+    // Vráti { page, finished }, alebo null, keď sa dialóg zavrel bez voľby.
+    function askEndPage({ book, start, allowLower = false }) {
+      const total = Number(book.totalPages) > 0 ? Number(book.totalPages) : 0;
+      endPageContext = { start, total, allowLower };
+      $("#end-page-message").textContent = `Čítanie sa začalo na strane ${start}.`;
+      $("#end-page-input").value = String(start);
+      // Posuvník ide od začiatočnej strany po koniec; bez počtu strán nemá kam ísť.
+      const slider = $("#end-page-slider");
+      $("#end-page-slider-row").hidden = !total || start >= total;
+      slider.min = String(Math.min(start, total));
+      slider.max = String(total || start);
+      slider.value = String(start);
+      if (total) $("#end-page-input").max = String(total);
+      else $("#end-page-input").removeAttribute("max");
+      $("#end-page-total").textContent = total ? `/ ${total}` : "";
+      $("#end-page-error").hidden = true;
+      return new Promise((resolve) => {
+        endPageResolve = resolve;
+        $("#end-page-dialog").showModal();
+        $("#end-page-input").focus();
+        $("#end-page-input").select();
+      });
+    }
+
+    function submitEndPage(event) {
+      event.preventDefault();
+      if (!endPageContext) return;
+      const { start, total, allowLower } = endPageContext;
+      const page = Number($("#end-page-input").value);
+      const error = !$("#end-page-input").value || !Number.isInteger(page) || page < 1 ? "Zadaj číslo strany." :
+        total && page > total ? `Kniha má iba ${total} strán.` :
+          page === start || (page < start && !allowLower) ? `Zadaj vyššiu stranu než ${start}.` : "";
+      $("#end-page-error").textContent = error;
+      $("#end-page-error").hidden = !error;
+      if (error) return $("#end-page-input").focus();
+      closeEndPageDialog({ page, finished: Boolean(total) && page >= total });
+    }
+
+    function finishWholeBook() {
+      if (!endPageContext) return;
+      closeEndPageDialog({ page: endPageContext.total || endPageContext.start, finished: true });
+    }
+
     // ---- Nedočítaná kniha: dôvody, strana a poznámka ----
     const DNF_REASONS = ["Nezaujala ma", "Pomalé tempo", "Štýl písania", "Postavy", "Príliš náročná", "Ťažká téma", "Nie je na ňu nálada", "Iný formát by sadol viac", "Iné"];
     let dnfBookId = "";
@@ -4578,7 +4662,7 @@
         }
         if (Notification.permission !== "granted") return;
         const since = new Date(timer.startedAt - timer.elapsed * 1000)
-          .toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" });
+          .toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" });
         await registration.showNotification(translateUi(`Čítaš: ${book ? book.title : "kniha"}`), {
           body: translateUi(`Stopky bežia od ${since}. Ťukni a vráť sa do TyCitaj.`),
           tag: "tycitaj-timer",
@@ -5339,31 +5423,25 @@
       if (!book) return showToast("Najprv vyber knihu v stave „Čítam“.");
       const minutes = Math.floor(seconds / 60);
       const pageText = $("#timer-page").value.trim();
-      const page = Math.max(0, Number.parseInt(pageText, 10) || Number(book.currentPage) || 0);
+      let page = Math.max(0, Number.parseInt(pageText, 10) || Number(book.currentPage) || 0);
+      let wholeBook = false;
       const startedOn = Number.isInteger(timer.startPage) ? timer.startPage : Number(book.currentPage) || 0;
-      // Bez novej strany sa pokrok neposunie: radšej sa opýtať, než uložiť čítanie bez strán.
+      // Bez novej strany sa pokrok neposunie: čítanie sa uloží až so stranou alebo ako dočítaná kniha.
       if (minutes > 0 && (!pageText || page === startedOn)) {
-        const saveAnyway = await askConfirm({
-          title: "Na ktorej strane sa skončilo?",
-          message: pageText ? `Strana je rovnaká ako na začiatku čítania (${startedOn}), takže sa neuložia žiadne prečítané strany.` :
-            "Strana nie je vyplnená, takže sa pokrok v knihe neposunie.",
-          confirmLabel: "Uložiť bez strán",
-          cancelLabel: "Doplniť stranu",
-          tone: "primary"
-        });
-        if (!saveAnyway) {
-          const field = readingScreen.hidden ? $("#timer-page") : $("#reading-screen-page");
-          field.focus();
-          field.select();
-          return;
-        }
+        const stamp = timer.updatedAt;
+        const answer = await askEndPage({ book, start: startedOn, allowLower: true });
+        if (!answer) return;
+        // Kým bol dialóg otvorený, čítanie mohlo uložiť iné zariadenie.
+        if (timer.updatedAt !== stamp || timer.bookId !== book.id) return;
+        page = answer.page;
+        wholeBook = answer.finished;
       }
       if (minutes > 0) {
         const session = { date: new Date().toISOString(), minutes, page };
         if (Number.isInteger(timer.startPage) && page >= timer.startPage) session.startPage = timer.startPage;
         const sessions = [...(book.sessions || []), session];
         // Posledná strana knihy znamená dočítané: stav sa prepne sám.
-        const finished = Number(book.totalPages) > 0 && page >= Number(book.totalPages) && book.status !== "Prečítané";
+        const finished = (wholeBook || Number(book.totalPages) > 0 && page >= Number(book.totalPages)) && book.status !== "Prečítané";
         const finishedFields = finished ? { status: "Prečítané", completedAt: session.date } : {};
         api(`/api/books/${encodeURIComponent(book.id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...book, sessions, currentPage: page, ...finishedFields }) })
           .then(() => { timer = { bookId: book.id, elapsed: 0, startedAt: null }; persistTimer(); return loadBooks(); })
@@ -5454,9 +5532,10 @@
       if (!Number.isInteger(minutes) || minutes < 1) return showToast("Zadaj, ako dlho sa čítalo.");
       const startValue = $("#reading-session-start-page").value;
       const endValue = $("#reading-session-end-page").value;
-      const hasPageRange = Boolean(endValue) && startValue !== "";
-      const startPage = hasPageRange ? Number.parseInt(startValue, 10) : null;
-      const endPage = endValue ? Number.parseInt(endValue, 10) : null;
+      let hasPageRange = Boolean(endValue) && startValue !== "";
+      let startPage = hasPageRange ? Number.parseInt(startValue, 10) : null;
+      let endPage = endValue ? Number.parseInt(endValue, 10) : null;
+      let wholeBook = false;
       if (endValue && (!Number.isInteger(endPage) || endPage < 0) ||
           hasPageRange && (!Number.isInteger(startPage) || endPage < startPage)) {
         return showToast("Koncová strana musí byť rovnaká alebo vyššia než začiatočná.");
@@ -5464,9 +5543,9 @@
       if (endValue && Number(book.totalPages) > 0 && endPage > Number(book.totalPages)) {
         return showToast(`Kniha má iba ${book.totalPages} strán.`);
       }
-      if (hasPageRange && !editingSession) {
+      if (startValue !== "" && !editingSession) {
         const recordedPage = getRecordedReadingPage(book);
-        if (startPage < recordedPage) {
+        if (Number.parseInt(startValue, 10) < recordedPage) {
           return showToast(
             `Pokrok v tejto knihe je už zaznamenaný po strane ${recordedPage}. Začni od tejto strany alebo uprav predchádzajúci záznam.`
           );
@@ -5475,25 +5554,20 @@
 
       const selectedDate = new Date(`${$("#reading-session-date").value}T12:00:00`);
       if (!Number.isFinite(selectedDate.getTime())) return showToast("Zadaj platný dátum čítania.");
-      // Bez koncovej strany alebo s rovnakou stranou sa pokrok neposunie: radšej sa opýtať.
+      // Bez koncovej strany alebo s rovnakou stranou sa pokrok neposunie: strana alebo dočítaná kniha sú povinné.
       if (!editingSession && (!endValue || (hasPageRange && endPage === startPage))) {
-        const saveAnyway = await askConfirm({
-          title: "Na ktorej strane sa skončilo?",
-          message: endValue ? `Koncová strana je rovnaká ako začiatočná (${startPage}), takže sa neuložia žiadne prečítané strany.` :
-            "Koncová strana nie je vyplnená, takže sa pokrok v knihe neposunie.",
-          confirmLabel: "Uložiť bez strán",
-          cancelLabel: "Doplniť stranu",
-          tone: "primary"
-        });
-        if (!saveAnyway) {
-          $("#reading-session-end-page").focus();
-          return;
-        }
+        const start = startValue === "" ? getRecordedReadingPage(book) : Number.parseInt(startValue, 10) || 0;
+        const answer = await askEndPage({ book, start });
+        if (!answer) return;
+        startPage = start;
+        endPage = answer.page;
+        hasPageRange = true;
+        wholeBook = answer.finished;
       }
       const session = {
         date: selectedDate.toISOString(),
         minutes,
-        page: endValue ? endPage : Number(book.currentPage) || 0
+        page: endPage === null ? Number(book.currentPage) || 0 : endPage
       };
       if (hasPageRange) session.startPage = startPage;
 
@@ -5508,7 +5582,7 @@
       }
       const currentPage = hasPageRange ? Math.max(Number(book.currentPage) || 0, endPage) : Number(book.currentPage) || 0;
       // Posledná strana knihy znamená dočítané: stav sa prepne sám.
-      const finished = hasPageRange && Number(book.totalPages) > 0 && endPage >= Number(book.totalPages) && book.status !== "Prečítané";
+      const finished = (wholeBook || hasPageRange && Number(book.totalPages) > 0 && endPage >= Number(book.totalPages)) && book.status !== "Prečítané";
       const finishedFields = finished ? { status: "Prečítané", completedAt: session.date } : {};
       const submit = $("#reading-session-form button[type='submit']");
       const isEditing = Boolean(editingSession);
@@ -6406,6 +6480,21 @@
       }
     });
     $("#timer-save").addEventListener("click", saveTimer);
+    $("#end-page-form").addEventListener("submit", submitEndPage);
+    $("#end-page-all").addEventListener("click", finishWholeBook);
+    $("#end-page-close").addEventListener("click", () => closeEndPageDialog(null));
+    $("#end-page-input").addEventListener("input", () => {
+      $("#end-page-error").hidden = true;
+      $("#end-page-slider").value = $("#end-page-input").value || $("#end-page-slider").min;
+    });
+    $("#end-page-slider").addEventListener("input", () => {
+      $("#end-page-error").hidden = true;
+      $("#end-page-input").value = $("#end-page-slider").value;
+    });
+    $("#end-page-dialog").addEventListener("close", () => closeEndPageDialog(null));
+    $("#end-page-dialog").addEventListener("click", (event) => {
+      if (event.target === $("#end-page-dialog")) closeEndPageDialog(null);
+    });
     $("#confirm-accept").addEventListener("click", () => confirmDialog.close("yes"));
     $("#confirm-cancel").addEventListener("click", () => confirmDialog.close("no"));
     $("#confirm-close").addEventListener("click", () => confirmDialog.close("no"));
