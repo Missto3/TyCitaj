@@ -52,6 +52,9 @@ try {
 
 app.disable("x-powered-by");
 app.use(express.json({ limit: "12mb" }));
+app.get("/capacitor.js", (req, res) => {
+  res.sendFile(path.join(__dirname, "node_modules", "@capacitor", "core", "dist", "capacitor.js"));
+});
 app.use(express.static(path.join(__dirname, "public")));
 
 let writeQueue = Promise.resolve();
