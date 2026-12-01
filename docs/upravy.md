@@ -236,8 +236,9 @@ V TyCitaj preto: dva samostatné stavy, pri Nedočítané ostáva pokrok, zázna
 | 29 | Režim čítania vo farbe témy | hotové | Nočný režim čítania (v tmavom vzhľade zapnutý vždy) mal farby napevno zelené, teraz sa počítajú z témy. Pozastavené stopky ostávajú zlaté. |
 | 30 | Výrazná prvá voľba pri ukladaní čítania | hotové | Výrazné tlačidlo je „Uložiť stranu“; ukladanie bez strán už v dialógu nie je (bod 32). |
 | 31 | Názov knihy v režime čítania v strede | hotové | Názov je v strede aj vtedy, keď je ikona mesiaca vpravo skrytá (tmavý vzhľad). |
-| 32 | Uloženie čítania: strana alebo celá kniha | hotové | Dialóg má pole s predvyplnenou začiatočnou stranou, posuvník (od začiatočnej po poslednú stranu), „Uložiť stranu“ a „Celá je prečítaná“ (posledná strana a stav „Prečítané“). Platí pre stopky aj ručný zápis. |
+| 32 | Uloženie čítania: strana alebo celá kniha | hotové | Dialóg má pole s predvyplnenou začiatočnou stranou, posuvník (od začiatočnej po poslednú stranu), „Uložiť stranu“ a „Kniha je dočítaná“ (posledná strana a stav „Prečítané“). Platí pre stopky aj ručný zápis. |
 | 33 | Slovenské texty v angličtine | hotové | Doplnené preklady: titulok okna, počet rozčítaných kníh, popis výberu knihy, hlásenia servera, importu a offline úložiska, názvy žánrov (prekladá sa len zobrazenie, v údajoch ostávajú slovenské). |
+| 34 | Cieľ čítania sa ozve | hotové | Cieľ sa kontroluje na každej obrazovke. Po splnení zaznie zvuk (dá sa vypnúť zvončekom), telefón zavibruje a okno ostane otvorené: „Uložiť čítanie“, „Ešte 10 minút“, „Čítať ďalej“. Na pozadí príde oznámenie, ak je povolené a appka nie je uspaná; po návrate okno povie, pred koľkými minútami bol cieľ splnený. Pribudol vlastný počet minút (1 – 600). Pri zamknutom telefóne sa web nemusí ozvať, to by riešili push správy. |
 
 Doplnené ten istý deň:
 

@@ -946,6 +946,11 @@
     .confirm-body p { margin: 10px 0 0; color: var(--t-5d6257); font-size: 14px; line-height: 1.55; }
     .confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 20px 22px 22px; }
     .confirm-actions .button { min-height: 50px; border-radius: 14px; font-size: 14px; }
+    .goal-done-dialog .confirm-icon::before { content: "✓"; }
+    .goal-done-actions .button.primary { grid-column: 1 / -1; }
+    .confirm-actions.goal-done-actions .button:last-child { order: 0; }
+    .rs-goals .rs-goal-sound { display: inline-grid; min-width: 44px; place-items: center; padding: 0; }
+    .rs-goal-sound .ui-icon { width: 18px; height: 18px; }
     .end-page-field { justify-content: center; padding: 18px 26px 0; }
     .end-page-field input { width: 130px; height: 56px; flex: 0 0 130px; font-size: 22px; font-weight: 700; text-align: center; }
     .end-page-slider { padding: 12px 26px 0; }
@@ -2115,6 +2120,36 @@
       <button class="button danger-fill" id="confirm-accept" type="button">Potvrdiť</button>
     </div>
   </dialog>
+  <dialog class="confirm-dialog goal-done-dialog" id="goal-done-dialog" data-tone="primary" aria-labelledby="goal-done-title" aria-describedby="goal-done-message">
+    <div class="confirm-body">
+      <span class="confirm-icon" aria-hidden="true"></span>
+      <h2 id="goal-done-title"></h2>
+      <p id="goal-done-message"></p>
+    </div>
+    <div class="confirm-actions goal-done-actions">
+      <button class="button primary" id="goal-done-save" type="button">Uložiť čítanie</button>
+      <button class="button" id="goal-done-extend" type="button">Ešte 10 minút</button>
+      <button class="button" id="goal-done-continue" type="button">Čítať ďalej</button>
+    </div>
+  </dialog>
+  <dialog class="timer-change-dialog" id="goal-minutes-dialog" aria-labelledby="goal-minutes-title">
+    <div class="modal-head">
+      <h2 id="goal-minutes-title">Cieľ tohto čítania</h2>
+      <button class="modal-close" id="goal-minutes-close" type="button" aria-label="Zavrieť">×</button>
+    </div>
+    <form class="timer-edit-form" id="goal-minutes-form">
+      <label for="goal-minutes-input">Počet minút</label>
+      <div class="timer-edit-row">
+        <button class="button" type="button" data-goal-minutes-adjust="-5" aria-label="O 5 minút menej">−5</button>
+        <input class="form-control" id="goal-minutes-input" type="number" min="1" max="600" step="1" inputmode="numeric" required>
+        <button class="button" type="button" data-goal-minutes-adjust="5" aria-label="O 5 minút viac">+5</button>
+      </div>
+      <div class="timer-change-actions">
+        <button class="button" id="goal-minutes-cancel" type="button">Zrušiť</button>
+        <button class="button primary" type="submit">Nastaviť cieľ</button>
+      </div>
+    </form>
+  </dialog>
   <dialog class="confirm-dialog" id="end-page-dialog" data-tone="primary" aria-labelledby="end-page-title" aria-describedby="end-page-message">
     <form id="end-page-form" novalidate>
       <div class="confirm-body">
@@ -2130,7 +2165,7 @@
       <div class="end-page-slider" id="end-page-slider-row"><input id="end-page-slider" type="range" min="0" max="100" step="1" value="0" aria-label="Posunúť koncovú stranu"></div>
       <p class="end-page-error" id="end-page-error" role="alert" hidden></p>
       <div class="confirm-actions">
-        <button class="button" id="end-page-all" type="button">Celá je prečítaná</button>
+        <button class="button" id="end-page-all" type="button">Kniha je dočítaná</button>
         <button class="button primary" type="submit">Uložiť stranu</button>
       </div>
     </form>
@@ -2155,6 +2190,8 @@
           <button type="button" data-reading-goal="15" aria-pressed="false">15 min</button>
           <button type="button" data-reading-goal="30" aria-pressed="false">30 min</button>
           <button type="button" data-reading-goal="60" aria-pressed="false">60 min</button>
+          <button type="button" id="reading-goal-custom" aria-pressed="false" title="Zadať vlastný počet minút">Vlastný</button>
+          <button class="rs-goal-sound" type="button" id="reading-goal-sound" aria-pressed="true" aria-label="Zvuk pri splnení cieľa" title="Zvuk pri splnení cieľa"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
         </div>
       </div>
       <div class="rs-panel">
@@ -2190,7 +2227,7 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=12"></script>
+  <script src="/i18n-en.js?v=13"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
     const uiLanguage = localStorage.getItem("tycitaj-lang") === "en" ? "en" : "sk";
@@ -4451,9 +4488,14 @@
     }
 
     let featuredBookId = "";
-    let readingGoalMinutes = [15, 30, 60].includes(Number(localStorage.getItem("tycitaj-reading-goal"))) ?
-      Number(localStorage.getItem("tycitaj-reading-goal")) : 0;
-    let goalCelebratedKey = "";
+    let readingGoalMinutes = Math.min(600, Math.max(0, Math.floor(Number(localStorage.getItem("tycitaj-reading-goal")) || 0)));
+    // Stav cieľa pre rozbehnuté čítanie: posunutý cieľ („Ešte 10 minút“), či už zaznel a či naň prišla odpoveď.
+    let goalState = emptyGoalState();
+    try {
+      const savedGoal = JSON.parse(localStorage.getItem("tycitaj-goal-state") || "null");
+      if (savedGoal && typeof savedGoal === "object") goalState = { ...goalState, ...savedGoal };
+    } catch { /* poškodený stav cieľa: začne sa odznova */ }
+    let goalAudio = null;
     let screenWakeLock = null;
 
     function relativeDayLabel(time) {
@@ -4591,9 +4633,162 @@
     }
 
     function syncReadingGoalChips() {
+      let preset = false;
       document.querySelectorAll("[data-reading-goal]").forEach((chip) => {
-        chip.setAttribute("aria-pressed", String(Number(chip.dataset.readingGoal) === readingGoalMinutes));
+        const active = Number(chip.dataset.readingGoal) === readingGoalMinutes;
+        if (active) preset = true;
+        chip.setAttribute("aria-pressed", String(active));
       });
+      $("#reading-goal-custom").setAttribute("aria-pressed", String(!preset));
+      $("#reading-goal-custom").textContent = preset ? "Vlastný" : `${readingGoalMinutes} min`;
+      $("#reading-goal-sound").setAttribute("aria-pressed", String(goalSoundOn()));
+    }
+
+    // ---- Cieľ čítania: kontroluje sa na každej obrazovke, kým bežia stopky ----
+    function emptyGoalState() {
+      return { bookId: "", target: 0, alerted: false, answered: false };
+    }
+
+    function timerSeconds() {
+      return timer.elapsed + (timer.startedAt ? Math.floor((Date.now() - timer.startedAt) / 1000) : 0);
+    }
+
+    function goalSoundOn() {
+      return localStorage.getItem("tycitaj-goal-sound") !== "0";
+    }
+
+    function setGoalState(next) {
+      goalState = next;
+      localStorage.setItem("tycitaj-goal-state", JSON.stringify(goalState));
+    }
+
+    function readingGoalSeconds() {
+      if (!readingGoalMinutes) return 0;
+      return goalState.bookId === timer.bookId && goalState.target > 0 ? goalState.target : readingGoalMinutes * 60;
+    }
+
+    function setReadingGoal(minutes) {
+      readingGoalMinutes = minutes;
+      localStorage.setItem("tycitaj-reading-goal", String(minutes));
+      // Cieľ, ktorý je už teraz prekročený, nezvoní.
+      const passed = minutes > 0 && timerSeconds() >= minutes * 60;
+      setGoalState({ bookId: timer.bookId, target: 0, alerted: passed, answered: passed });
+      syncReadingGoalChips();
+      unlockGoalAudio();
+      updateTimerDisplay();
+    }
+
+    // Po uložení alebo vynulovaní stopiek začína ďalšie čítanie s čistým cieľom.
+    function clearGoalWithoutTime() {
+      if (timer.startedAt || timer.elapsed) return;
+      setGoalState(emptyGoalState());
+      if ($("#goal-done-dialog").open) $("#goal-done-dialog").close();
+      void closeGoalNotification();
+    }
+
+    // Prehliadač dovolí zvuk až po dotyku, preto sa pripraví pri ňom.
+    function unlockGoalAudio() {
+      const AudioApi = window.AudioContext || window.webkitAudioContext;
+      if (!AudioApi || !readingGoalMinutes || !goalSoundOn() || !timer.startedAt || goalState.alerted) return;
+      try {
+        if (!goalAudio) goalAudio = new AudioApi();
+        if (goalAudio.state !== "running") goalAudio.resume().catch(() => {});
+      } catch {
+        goalAudio = null;
+      }
+    }
+
+    async function playGoalSound() {
+      if (!goalSoundOn() || !goalAudio) return;
+      try {
+        if (goalAudio.state !== "running") await goalAudio.resume();
+        const start = goalAudio.currentTime + 0.05;
+        [0, 1.5].forEach((round) => [523.25, 659.25, 783.99].forEach((pitch, index) => {
+          const at = start + round + index * 0.24;
+          const tone = goalAudio.createOscillator();
+          const volume = goalAudio.createGain();
+          tone.frequency.value = pitch;
+          volume.gain.setValueAtTime(0.0001, at);
+          volume.gain.exponentialRampToValueAtTime(0.35, at + 0.03);
+          volume.gain.exponentialRampToValueAtTime(0.0001, at + 0.9);
+          tone.connect(volume).connect(goalAudio.destination);
+          tone.start(at);
+          tone.stop(at + 1);
+        }));
+      } catch (error) {
+        console.warn("Goal sound could not be played:", error);
+      }
+    }
+
+    async function showGoalNotification(minutes, book) {
+      if (!document.hidden || !("serviceWorker" in navigator) || !("Notification" in window) || Notification.permission !== "granted") return;
+      try {
+        const registration = await navigator.serviceWorker.getRegistration();
+        if (!registration) return;
+        await registration.showNotification(translateUi(`Cieľ ${minutes} min splnený`), {
+          body: translateUi(`Čítaš: ${book.title}`),
+          tag: "tycitaj-goal",
+          icon: "/icon-192.png",
+          badge: "/icon-192.png",
+          renotify: true,
+          requireInteraction: true,
+          vibrate: [200, 100, 200, 100, 400]
+        });
+      } catch (error) {
+        console.warn("Goal notification could not be shown:", error);
+      }
+    }
+
+    async function closeGoalNotification() {
+      if (!("serviceWorker" in navigator)) return;
+      try {
+        const registration = await navigator.serviceWorker.getRegistration();
+        const shown = registration ? await registration.getNotifications({ tag: "tycitaj-goal" }) : [];
+        shown.forEach((notification) => notification.close());
+      } catch { /* oznámenie zavrie používateľ */ }
+    }
+
+    function checkReadingGoal(total, book) {
+      const goal = readingGoalSeconds();
+      if (!goal || !book || !timer.startedAt) return;
+      if (total < goal) {
+        // Čas sa mohol upraviť späť pod cieľ: cieľ zaznie znova.
+        if (goalState.bookId === timer.bookId && (goalState.alerted || goalState.answered)) {
+          setGoalState({ ...goalState, alerted: false, answered: false });
+        }
+        return;
+      }
+      if (goalState.bookId !== timer.bookId) setGoalState({ ...emptyGoalState(), bookId: timer.bookId });
+      const minutes = Math.round(goal / 60);
+      if (!goalState.alerted) {
+        setGoalState({ ...goalState, alerted: true });
+        void playGoalSound();
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
+        void showGoalNotification(minutes, book);
+      }
+      if (goalState.answered) return;
+      const late = Math.floor((total - goal) / 60);
+      const title = `Cieľ ${minutes} min splnený`;
+      const message = late < 1 ? "Pekná čitateľská chvíľa! Stopky bežia ďalej." : `Cieľ bol splnený pred ${late} min. Stopky bežia ďalej.`;
+      const goalDialogElement = $("#goal-done-dialog");
+      if (goalDialogElement.dataset.message !== title + message) {
+        goalDialogElement.dataset.message = title + message;
+        $("#goal-done-title").textContent = title;
+        $("#goal-done-message").textContent = message;
+      }
+      // Rozrobené ukladanie alebo potvrdenie sa neprekrýva, okno počká.
+      if (["#end-page-dialog", "#confirm-dialog", "#timer-edit-dialog", "#goal-minutes-dialog"].some((selector) => $(selector).open)) return;
+      if (!goalDialogElement.open) goalDialogElement.showModal();
+    }
+
+    function answerReadingGoal(extraSeconds = 0) {
+      setGoalState(extraSeconds ?
+        { bookId: timer.bookId, target: timerSeconds() + extraSeconds, alerted: false, answered: false } :
+        { ...goalState, answered: true });
+      if ($("#goal-done-dialog").open) $("#goal-done-dialog").close();
+      void closeGoalNotification();
+      if (extraSeconds) unlockGoalAudio();
+      updateTimerDisplay();
     }
 
     async function requestScreenWakeLock() {
@@ -5366,14 +5561,14 @@
         paused ? `Ⅱ ${$("#timer-display").textContent} · ${baseDocumentTitle}` : baseDocumentTitle;
       updateTimerBookTrigger(book);
       if (!running && !paused) closeReadingScreen();
-      if (!running && !paused) goalCelebratedKey = "";
+      checkReadingGoal(total, book);
       if (!readingScreen.hidden) {
         readingScreen.classList.toggle("is-running", running);
         readingScreen.classList.toggle("is-paused", paused);
         $("#reading-screen-time").textContent = formatClock(total);
-        const goalSeconds = readingGoalMinutes * 60;
+        const goalSeconds = readingGoalSeconds();
         const goalDone = goalSeconds > 0 && total >= goalSeconds;
-        const screenState = goalDone ? `Cieľ ${readingGoalMinutes} min splnený` :
+        const screenState = goalDone ? `Cieľ ${Math.round(goalSeconds / 60)} min splnený` :
           running ? (goalSeconds ? `Čítaš… ešte ${Math.max(1, Math.ceil((goalSeconds - total) / 60))} min do cieľa` : "Čítaš…") : "Pozastavené";
         if ($("#reading-screen-state").textContent !== screenState) $("#reading-screen-state").textContent = screenState;
         const ringFill = $("#reading-screen-ring-fill");
@@ -5382,12 +5577,7 @@
         ringFill.dataset.share = String(ringShare);
         ringFill.style.strokeDashoffset = String(339.292 * (1 - ringShare));
         $("#reading-screen-ring").classList.toggle("is-done", goalDone);
-        const goalKey = `${timer.bookId}:${readingGoalMinutes}`;
-        if (goalDone && running && goalCelebratedKey !== goalKey) {
-          goalCelebratedKey = goalKey;
-          showToast(`Cieľ ${readingGoalMinutes} min splnený. Pekná čitateľská chvíľa!`);
-          if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
-        }
+
         const toggle = $("#reading-screen-toggle");
         if (toggle.dataset.mode !== String(running)) {
           toggle.dataset.mode = String(running);
@@ -5939,6 +6129,7 @@
       timer.updatedAt = Math.max(Date.now() + timerClockOffset, (Number(timer.updatedAt) || 0) + 1);
       localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
       localStorage.setItem("tycitaj-timer-dirty", "1");
+      clearGoalWithoutTime();
       void pushTimer();
     }
 
@@ -5994,6 +6185,7 @@
       const book = books.find((item) => item.id === timer.bookId);
       if (book) selectedBookId = book.id;
       if (!hasTime || before.bookId !== timer.bookId) $("#timer-page").value = book && hasTime ? book.currentPage || "" : "";
+      clearGoalWithoutTime();
       if (!hasTime && !readingScreen.hidden) closeReadingScreen();
       renderTimerBooks();
       updateTimerDisplay();
@@ -6893,12 +7085,43 @@
     $("#reading-screen-goals").addEventListener("click", (event) => {
       const chip = event.target.closest("[data-reading-goal]");
       if (!chip) return;
-      readingGoalMinutes = Number(chip.dataset.readingGoal) || 0;
-      localStorage.setItem("tycitaj-reading-goal", String(readingGoalMinutes));
-      goalCelebratedKey = "";
-      syncReadingGoalChips();
-      updateTimerDisplay();
+      setReadingGoal(Number(chip.dataset.readingGoal) || 0);
     });
+    $("#reading-goal-custom").addEventListener("click", () => {
+      $("#goal-minutes-input").value = String(readingGoalMinutes || 45);
+      $("#goal-minutes-dialog").showModal();
+      $("#goal-minutes-input").focus();
+      $("#goal-minutes-input").select();
+    });
+    document.querySelectorAll("[data-goal-minutes-adjust]").forEach((button) => button.addEventListener("click", () => {
+      const current = Number.parseInt($("#goal-minutes-input").value, 10) || 0;
+      $("#goal-minutes-input").value = String(Math.min(600, Math.max(1, current + Number(button.dataset.goalMinutesAdjust))));
+    }));
+    $("#goal-minutes-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const minutes = Number($("#goal-minutes-input").value);
+      if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) return showToast("Zadaj počet minút od 1 do 600.");
+      $("#goal-minutes-dialog").close();
+      setReadingGoal(minutes);
+    });
+    $("#goal-minutes-close").addEventListener("click", () => $("#goal-minutes-dialog").close());
+    $("#goal-minutes-cancel").addEventListener("click", () => $("#goal-minutes-dialog").close());
+    $("#reading-goal-sound").addEventListener("click", () => {
+      localStorage.setItem("tycitaj-goal-sound", goalSoundOn() ? "0" : "1");
+      syncReadingGoalChips();
+      unlockGoalAudio();
+    });
+    $("#goal-done-save").addEventListener("click", () => {
+      answerReadingGoal();
+      void saveTimer();
+    });
+    $("#goal-done-extend").addEventListener("click", () => answerReadingGoal(600));
+    $("#goal-done-continue").addEventListener("click", () => answerReadingGoal());
+    $("#goal-done-dialog").addEventListener("cancel", (event) => {
+      event.preventDefault();
+      answerReadingGoal();
+    });
+    document.addEventListener("click", unlockGoalAudio);
     $("#reading-screen-dim").addEventListener("click", () => {
       const dim = !readingScreen.classList.contains("is-dim");
       readingScreen.classList.toggle("is-dim", dim);
@@ -6919,7 +7142,10 @@
     });
     // Stopky z iného zariadenia: kontrola pri návrate do aplikácie, po pripojení a každých pár sekúnd.
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") void pullTimer();
+      if (document.visibilityState !== "visible") return;
+      void closeGoalNotification();
+      // Najprv stav z iného zariadenia, potom prípadné okno so splneným cieľom.
+      void pullTimer().finally(() => { if (timer.startedAt) updateTimerDisplay(); });
     });
     window.addEventListener("online", () => { void pullTimer(); });
     setInterval(() => { if (document.visibilityState === "visible") void pullTimer(); }, 5000);

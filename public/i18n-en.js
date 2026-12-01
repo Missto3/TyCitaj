@@ -827,8 +827,22 @@ window.TYCITAJ_EN = {
   "Čítanie sa začalo na strane {n}.": "The reading started on page {n}.",
   "Zadaj číslo strany.": "Enter a page number.",
   "Zadaj vyššiu stranu než {n}.": "Enter a page higher than {n}.",
-  "Celá je prečítaná": "I've read it all",
+  "Kniha je dočítaná": "Finished the book",
   "Uložiť stranu": "Save page",
+
+  // ---- reading goal ----
+  "Vlastný": "Custom",
+  "Zadať vlastný počet minút": "Enter your own number of minutes",
+  "Zvuk pri splnení cieľa": "Sound when the goal is reached",
+  "Počet minút": "Number of minutes",
+  "O 5 minút menej": "5 minutes less",
+  "O 5 minút viac": "5 minutes more",
+  "Nastaviť cieľ": "Set goal",
+  "Zadaj počet minút od 1 do 600.": "Enter a number of minutes from 1 to 600.",
+  "Ešte 10 minút": "10 more minutes",
+  "Čítať ďalej": "Keep reading",
+  "Pekná čitateľská chvíľa! Stopky bežia ďalej.": "A lovely reading moment! The timer keeps running.",
+  "Cieľ bol splnený pred {n} min. Stopky bežia ďalej.": "The goal was reached {n} min ago. The timer keeps running.",
 
   // ---- page title and composed texts ----
   "TyCitaj — tvoja knižnica": "TyCitaj — your library",
