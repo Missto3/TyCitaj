@@ -1,0 +1,153 @@
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const { createHash, randomBytes } = require("node:crypto");
+const net = require("node:net");
+const path = require("node:path");
+const { test } = require("node:test");
+
+function randomToken(size = 32) {
+  return randomBytes(size).toString("base64url");
+}
+
+function cookieValue(headers, name) {
+  const header = headers.get("set-cookie") || "";
+  const match = header.match(new RegExp(`(?:^|,\\s*)${name}=([^;,]*)`));
+  assert.ok(match, `Expected ${name} cookie`);
+  return match[1];
+}
+
+async function availablePort() {
+  const server = net.createServer();
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const { port } = server.address();
+  await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  return port;
+}
+
+test("native OAuth exchanges a one-time PKCE ticket without changing web login", async (t) => {
+  const port = await availablePort();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const serverPath = path.resolve(__dirname, "..", "server.js");
+  const childScript = `
+    global.fetch = async (input) => {
+      const url = String(input);
+      if (url === "https://oauth2.googleapis.com/token") {
+        return new Response(JSON.stringify({ access_token: "test-access-token" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+      if (url === "https://openidconnect.googleapis.com/v1/userinfo") {
+        return new Response(JSON.stringify({
+          email: "reader@example.com",
+          email_verified: true,
+          name: "Test Reader",
+          picture: "https://example.com/avatar.png"
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      throw new Error("Unexpected test network request: " + url);
+    };
+    require(process.env.TYCITAJ_TEST_SERVER);
+  `;
+  const child = spawn(process.execPath, ["-e", childScript], {
+    cwd: path.resolve(__dirname, ".."),
+    env: {
+      ...process.env,
+      PORT: String(port),
+      APP_BASE_URL: baseUrl,
+      GOOGLE_CLIENT_ID: "test-client-id",
+      GOOGLE_CLIENT_SECRET: "test-client-secret",
+      GOOGLE_ALLOWED_EMAIL: "reader@example.com",
+      TYCITAJ_TEST_SERVER: serverPath
+    },
+    stdio: "ignore"
+  });
+  t.after(() => {
+    if (child.exitCode === null) child.kill();
+  });
+
+  let ready = false;
+  let startupError;
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    try {
+      const response = await fetch(`${baseUrl}/api/auth/status`);
+      ready = response.ok;
+      if (ready) break;
+    } catch (error) {
+      startupError = error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.equal(ready, true, `test server did not start: ${startupError && startupError.message}`);
+
+  const verifier = randomToken();
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
+  const appState = randomToken(24);
+  const authStart = await fetch(
+    `${baseUrl}/auth/google?native=1&state=${appState}&code_challenge=${challenge}`,
+    { redirect: "manual" }
+  );
+  assert.equal(authStart.status, 302);
+  const oauthState = new URL(authStart.headers.get("location")).searchParams.get("state");
+  const nativeCookie = cookieValue(authStart.headers, "tycitaj_oauth_native_state");
+  const stateCookie = cookieValue(authStart.headers, "tycitaj_oauth_state");
+  assert.equal(nativeCookie, appState);
+
+  const callback = await fetch(
+    `${baseUrl}/auth/google/callback?state=${oauthState}&code=test-code`,
+    {
+      redirect: "manual",
+      headers: { Cookie: `tycitaj_oauth_native_state=${nativeCookie}; tycitaj_oauth_state=${stateCookie}` }
+    }
+  );
+  assert.equal(callback.status, 302);
+  const nativeRedirect = new URL(callback.headers.get("location"));
+  assert.equal(nativeRedirect.protocol, "tycitaj:");
+  assert.equal(nativeRedirect.hostname, "auth");
+  assert.equal(nativeRedirect.searchParams.get("state"), appState);
+  const ticket = nativeRedirect.searchParams.get("ticket");
+  assert.ok(ticket);
+
+  const exchangeUrl = `${baseUrl}/api/auth/native/exchange`;
+  const badExchange = await fetch(exchangeUrl, {
+    method: "POST",
+    headers: { Origin: baseUrl, "Content-Type": "application/json" },
+    body: JSON.stringify({ ticket, verifier: randomToken() })
+  });
+  assert.equal(badExchange.status, 401);
+
+  const exchange = await fetch(exchangeUrl, {
+    method: "POST",
+    headers: { Origin: baseUrl, "Content-Type": "application/json" },
+    body: JSON.stringify({ ticket, verifier })
+  });
+  assert.equal(exchange.status, 200);
+  const sessionCookie = cookieValue(exchange.headers, "tycitaj_session");
+  const status = await fetch(`${baseUrl}/api/auth/status`, {
+    headers: { Cookie: `tycitaj_session=${sessionCookie}` }
+  });
+  const account = await status.json();
+  assert.equal(account.authenticated, true);
+  assert.equal(account.user.email, "reader@example.com");
+
+  const replay = await fetch(exchangeUrl, {
+    method: "POST",
+    headers: { Origin: baseUrl, "Content-Type": "application/json" },
+    body: JSON.stringify({ ticket, verifier })
+  });
+  assert.equal(replay.status, 401);
+
+  const webStart = await fetch(`${baseUrl}/auth/google`, { redirect: "manual" });
+  const webState = new URL(webStart.headers.get("location")).searchParams.get("state");
+  const webStateCookie = cookieValue(webStart.headers, "tycitaj_oauth_state");
+  const webCallback = await fetch(
+    `${baseUrl}/auth/google/callback?state=${webState}&code=test-code`,
+    { redirect: "manual", headers: { Cookie: `tycitaj_oauth_state=${webStateCookie}` } }
+  );
+  assert.equal(webCallback.status, 302);
+  assert.equal(webCallback.headers.get("location"), "/");
+  assert.ok(cookieValue(webCallback.headers, "tycitaj_session"));
+});

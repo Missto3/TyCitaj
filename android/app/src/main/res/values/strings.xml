@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">TyCitaj</string>
+    <string name="title_activity_main">TyCitaj</string>
+    <string name="package_name">eu.tyvymysli.tycitaj</string>
+    <string name="custom_url_scheme">eu.tyvymysli.tycitaj</string>
+</resources>

@@ -2,7 +2,7 @@
 
 Pracovné poznámky k úpravám aplikácie. Zdroj požiadaviek: dokument `upravy tycitaj.docx`, screenshoty z aplikácie Bookmory a správy z 28. 11. 2026.
 
-Stav: všetky úpravy sú zatiaľ len v pracovnom adresári, nič nie je commitnuté. Testuje sa ručne v prehliadači na `http://localhost:3000`.
+Stav k 1. 12. 2026: doterajšie zmeny aplikácie sú v commitoch; aktuálny plán Android APK, natívnej notifikácie, lokálnej databázy, migrácie dát, Google Drive synchronizácie a widgetu je v `README.md`.
 
 ## Pravidlá práce
 

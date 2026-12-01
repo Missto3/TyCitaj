@@ -1,7 +1,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const express = require("express");
-const { createHash, randomBytes, randomUUID } = require("node:crypto");
+const { createHash, randomBytes, randomUUID, timingSafeEqual } = require("node:crypto");
 const dns = require("node:dns/promises");
 const net = require("node:net");
 const { BookmoryFormatError, exportBookmory, importBookmory, safeRemoteImage } = require("./bookmory");
@@ -19,6 +19,8 @@ const allowedFormats = new Set(["Pevná väzba", "Mäkká väzba", "E-kniha"]);
 const legacyFormats = new Map([["Papierová", "Mäkká väzba"]]);
 const allowedMartinusHosts = new Set(["martinus.sk", "www.martinus.sk"]);
 const sessions = new Map();
+const nativeOAuthFlows = new Map();
+const nativeAuthTickets = new Map();
 const googleClientId = (process.env.GOOGLE_CLIENT_ID || "").trim();
 const googleClientSecret = (process.env.GOOGLE_CLIENT_SECRET || "").trim();
 const allowedGoogleEmails = [...new Set((process.env.GOOGLE_ALLOWED_EMAIL || "")
@@ -83,6 +85,33 @@ function getSession(req) {
   return { id, ...session };
 }
 
+function cleanupNativeAuth() {
+  const now = Date.now();
+  for (const [state, flow] of nativeOAuthFlows) {
+    if (flow.expiresAt <= now) nativeOAuthFlows.delete(state);
+  }
+  for (const [ticket, pending] of nativeAuthTickets) {
+    if (pending.expiresAt <= now) {
+      nativeAuthTickets.delete(ticket);
+      sessions.delete(pending.sessionId);
+    }
+  }
+}
+
+function isBase64Url(value, minLength, maxLength) {
+  return typeof value === "string" &&
+    value.length >= minLength &&
+    value.length <= maxLength &&
+    /^[A-Za-z0-9_-]+$/.test(value);
+}
+
+function redirectNativeAuth(res, state, values = {}) {
+  const target = new URL("tycitaj://auth");
+  target.searchParams.set("state", state);
+  for (const [key, value] of Object.entries(values)) target.searchParams.set(key, value);
+  return res.redirect(target.toString());
+}
+
 app.get("/api/auth/status", (req, res) => {
   const session = getSession(req);
   res.json({
@@ -97,7 +126,24 @@ app.get("/auth/google", (req, res) => {
   if (!googleAuthConfig) {
     return res.status(503).send("Google OAuth nie je nastavený. Pozri README.md.");
   }
+  cleanupNativeAuth();
+  const isNative = req.query.native === "1";
+  const appState = String(req.query.state || "");
+  const codeChallenge = String(req.query.code_challenge || "");
+  if (isNative && (!isBase64Url(appState, 20, 128) || !isBase64Url(codeChallenge, 43, 43))) {
+    return res.status(400).send("Android prihlásenie nemá platný bezpečnostný kód.");
+  }
   const state = randomBytes(32).toString("base64url");
+  if (isNative) {
+    nativeOAuthFlows.set(state, {
+      appState,
+      codeChallenge,
+      expiresAt: Date.now() + 10 * 60 * 1000
+    });
+    setCookie(res, "tycitaj_oauth_native_state", appState, 600);
+  } else {
+    setCookie(res, "tycitaj_oauth_native_state", "", 0);
+  }
   setCookie(res, "tycitaj_oauth_state", state, 600);
   const params = new URLSearchParams({
     client_id: googleAuthConfig.clientId,
@@ -111,13 +157,35 @@ app.get("/auth/google", (req, res) => {
 });
 
 app.get("/auth/google/callback", async (req, res) => {
+  cleanupNativeAuth();
+  const appStateCookie = cookieValue(req, "tycitaj_oauth_native_state");
+  const oauthState = String(req.query.state || "");
+  const nativeFlow = nativeOAuthFlows.get(oauthState) || null;
   const stateCookie = cookieValue(req, "tycitaj_oauth_state");
+  setCookie(res, "tycitaj_oauth_native_state", "", 0);
   setCookie(res, "tycitaj_oauth_state", "", 0);
-  if (!googleAuthConfig || !req.query.state || req.query.state !== stateCookie) {
+  if (!googleAuthConfig || !oauthState || oauthState !== stateCookie) {
+    if (isBase64Url(appStateCookie, 20, 128)) {
+      return redirectNativeAuth(res, appStateCookie, { error: "failed" });
+    }
     return res.redirect("/?auth=failed");
   }
-  if (req.query.error) return res.redirect("/?auth=cancelled");
-  if (!req.query.code) return res.redirect("/?auth=failed");
+  if (appStateCookie) {
+    nativeOAuthFlows.delete(oauthState);
+    if (!nativeFlow || nativeFlow.appState !== appStateCookie || nativeFlow.expiresAt <= Date.now()) {
+      return redirectNativeAuth(res, appStateCookie, { error: "failed" });
+    }
+  }
+  if (req.query.error) {
+    return nativeFlow ?
+      redirectNativeAuth(res, nativeFlow.appState, { error: "cancelled" }) :
+      res.redirect("/?auth=cancelled");
+  }
+  if (!req.query.code) {
+    return nativeFlow ?
+      redirectNativeAuth(res, nativeFlow.appState, { error: "failed" }) :
+      res.redirect("/?auth=failed");
+  }
 
   try {
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
@@ -144,6 +212,7 @@ app.get("/auth/google/callback", async (req, res) => {
     const user = await userResponse.json();
     const email = String(user.email || "").trim().toLowerCase();
     if (user.email_verified !== true || !googleAuthConfig.allowedEmails.includes(email)) {
+      if (nativeFlow) return redirectNativeAuth(res, nativeFlow.appState, { error: "not-allowed" });
       return res.redirect("/?auth=not-allowed");
     }
 
@@ -157,12 +226,62 @@ app.get("/auth/google/callback", async (req, res) => {
       picture: typeof user.picture === "string" && user.picture.startsWith("https://") ? user.picture : "",
       expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
     });
+    if (nativeFlow) {
+      const ticket = randomBytes(32).toString("base64url");
+      nativeAuthTickets.set(ticket, {
+        sessionId,
+        codeChallenge: nativeFlow.codeChallenge,
+        expiresAt: Date.now() + 2 * 60 * 1000
+      });
+      return redirectNativeAuth(res, nativeFlow.appState, { ticket });
+    }
     setCookie(res, "tycitaj_session", sessionId, 7 * 24 * 60 * 60);
     res.redirect("/");
   } catch (error) {
     console.error("Google OAuth callback failed:", error.message);
+    if (nativeFlow) return redirectNativeAuth(res, nativeFlow.appState, { error: "failed" });
     res.redirect("/?auth=failed");
   }
+});
+
+app.post("/api/auth/native/exchange", (req, res) => {
+  if (!googleAuthConfig) {
+    return res.status(503).json({ error: "Google OAuth nie je nastavený. Postup nájdeš v README.md." });
+  }
+  let origin;
+  try {
+    origin = new URL(req.get("origin") || "").origin;
+  } catch {
+    return res.status(403).json({ error: "Požiadavka nemá platný pôvod." });
+  }
+  if (origin !== googleAuthConfig.baseUrl) {
+    return res.status(403).json({ error: "Požiadavka prišla z nepovolenej stránky." });
+  }
+
+  const ticket = String(req.body && req.body.ticket || "");
+  const verifier = String(req.body && req.body.verifier || "");
+  if (!isBase64Url(ticket, 43, 43) || !isBase64Url(verifier, 43, 128)) {
+    return res.status(400).json({ error: "Android prihlásenie nemá platný bezpečnostný kód." });
+  }
+  const pending = nativeAuthTickets.get(ticket);
+  if (!pending || pending.expiresAt <= Date.now()) {
+    nativeAuthTickets.delete(ticket);
+    return res.status(401).json({ error: "Platnosť Android prihlásenia vypršala. Prihlás sa znova." });
+  }
+  const actualChallenge = createHash("sha256").update(verifier).digest("base64url");
+  const actualBytes = Buffer.from(actualChallenge);
+  const expectedBytes = Buffer.from(pending.codeChallenge);
+  if (actualBytes.length !== expectedBytes.length || !timingSafeEqual(actualBytes, expectedBytes)) {
+    return res.status(401).json({ error: "Android prihlásenie sa nepodarilo overiť." });
+  }
+
+  const session = sessions.get(pending.sessionId);
+  nativeAuthTickets.delete(ticket);
+  if (!session || session.expiresAt <= Date.now()) {
+    return res.status(401).json({ error: "Platnosť prihlásenia vypršala. Prihlás sa znova." });
+  }
+  setCookie(res, "tycitaj_session", pending.sessionId, 7 * 24 * 60 * 60);
+  res.json({ authenticated: true });
 });
 
 app.use("/api", (req, res, next) => {

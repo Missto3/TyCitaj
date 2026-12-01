@@ -1,0 +1,79 @@
+package eu.tyvymysli.tycitaj;
+
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import androidx.core.content.ContextCompat;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+
+@CapacitorPlugin(
+    name = "TyCitajTimer",
+    permissions = {
+        @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
+    }
+)
+public class TyCitajTimerPlugin extends Plugin {
+
+    @PluginMethod
+    public void requestNotificationPermission(PluginCall call) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            getPermissionState("notifications") == PermissionState.GRANTED) {
+            resolvePermission(call, true);
+            return;
+        }
+        requestPermissionForAlias("notifications", call, "notificationPermissionCallback");
+    }
+
+    @PermissionCallback
+    private void notificationPermissionCallback(PluginCall call) {
+        resolvePermission(call, getPermissionState("notifications") == PermissionState.GRANTED);
+    }
+
+    @PluginMethod
+    public void syncTimer(PluginCall call) {
+        Boolean runningValue = call.getBoolean("running");
+        boolean running = Boolean.TRUE.equals(runningValue);
+        if (!running) {
+            ReadingTimerNotification.cancel(getContext());
+            resolvePermission(call, true);
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            resolvePermission(call, false);
+            return;
+        }
+
+        String title = call.getString("title", "TyCitaj").trim();
+        long startedAt = call.getLong("startedAt", 0L);
+        int page = call.getInt("page", 0);
+        int totalPages = call.getInt("totalPages", 0);
+        if (startedAt <= 0L) {
+            call.reject("Časovaču chýba platný čas spustenia.");
+            return;
+        }
+        if (title.isEmpty()) title = "TyCitaj";
+        String content = page > 0 ?
+            (totalPages > 0 ? "Strana " + page + " / " + totalPages : "Strana " + page) :
+            "Čítanie práve prebieha";
+        try {
+            ReadingTimerNotification.show(getContext(), title, content, startedAt);
+            resolvePermission(call, true);
+        } catch (SecurityException error) {
+            call.reject("Android nepovolil zobrazenie notifikácie časovača.", error);
+        }
+    }
+
+    private void resolvePermission(PluginCall call, boolean granted) {
+        JSObject result = new JSObject();
+        result.put("granted", granted);
+        call.resolve(result);
+    }
+}

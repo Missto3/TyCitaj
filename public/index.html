@@ -2228,6 +2228,7 @@
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
   <script src="/i18n-en.js?v=13"></script>
+  <script src="/native-android.js?v=1"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
     const uiLanguage = localStorage.getItem("tycitaj-lang") === "en" ? "en" : "sk";
@@ -4846,6 +4847,20 @@
       const state = running ? `${timer.bookId}:${timer.startedAt}:${timer.elapsed}` : "";
       if (state === timerNotificationState) return;
       timerNotificationState = state;
+      if (window.TycitajAndroid && window.TycitajAndroid.isNative) {
+        try {
+          await window.TycitajAndroid.syncTimer({
+            running,
+            title: book ? book.title : "TyCitaj",
+            page: book ? Number(book.currentPage) || 0 : 0,
+            totalPages: book ? Number(book.totalPages) || 0 : 0,
+            startedAt: running ? timer.startedAt - (Number(timer.elapsed) || 0) * 1000 : 0
+          });
+        } catch (error) {
+          console.warn("Natívnu notifikáciu stopiek sa nepodarilo aktualizovať.", error);
+        }
+        return;
+      }
       if (!("serviceWorker" in navigator) || !("Notification" in window)) return;
       try {
         const registration = await navigator.serviceWorker.getRegistration();
@@ -6639,7 +6654,15 @@
       if (timer.bookId !== book.id) timer = { bookId: book.id, elapsed: 0, startedAt: null, startPage: currentPage };
       else if (!Number.isInteger(timer.startPage)) timer.startPage = currentPage;
 
-      if ("Notification" in window && Notification.permission === "default") {
+      if (window.TycitajAndroid && window.TycitajAndroid.isNative) {
+        try {
+          const permission = await window.TycitajAndroid.requestNotificationPermission();
+          if (!permission.granted) showToast("Povoľ notifikácie TyCitaj, aby sa časovač zobrazoval na zamknutej obrazovke.", "warn");
+        } catch (error) {
+          console.warn("Povolenie Android notifikácií sa nepodarilo získať.", error);
+          showToast("Notifikáciu časovača sa nepodarilo povoliť.", "warn");
+        }
+      } else if ("Notification" in window && Notification.permission === "default") {
         Notification.requestPermission().then(() => {
           timerNotificationState = "";
           void syncTimerNotification();
@@ -7203,6 +7226,14 @@
       if (!book) return;
       statsDetailDialog.close();
       openBookDetails(book);
+    });
+    $("#google-login").addEventListener("click", (event) => {
+      if (!window.TycitajAndroid || !window.TycitajAndroid.isNative) return;
+      event.preventDefault();
+      window.TycitajAndroid.beginLogin().catch((error) => {
+        console.error("Google prihlásenie v Android aplikácii sa nepodarilo spustiť:", error);
+        showToast("Google prihlásenie sa nepodarilo spustiť. Skús to znova.", "warn");
+      });
     });
     $("#auth-retry").addEventListener("click", initializeAuth);
     $("#sync-retry").addEventListener("click", async () => {

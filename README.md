@@ -58,6 +58,40 @@ Na inštaláciu ako aplikácie otvor HTTPS adresu v Chrome a v menu zvoľ **Inš
 
 Pre inštaláciu a opätovné otvorenie appky bez internetu je potrebný HTTPS alebo `localhost`, pretože prehliadače povoľujú Service Worker iba v zabezpečenom kontexte. Cez HTTP adresu domácej siete môže už otvorená stránka ďalej používať lokálne uloženú knižnicu, ale appku po zatvorení bez internetu znovu nenačítaš. Prvé prihlásenie a načítanie knižnice musí prebehnúť online.
 
+## Plán Android APK, lokálnych dát a widgetu
+
+Cieľom je Android aplikácia, ktorá sa otvorí ako samostatné APK, ale zobrazí existujúcu TyCitaj stránku na celej obrazovke cez Capacitor. Web a APK preto používajú to isté nasadené používateľské rozhranie a aplikačnú logiku: bežné zmeny na webe sa prejavia aj v APK bez druhej kópie rozhrania. APK potrebuje internet pri prvom načítaní; offline správanie závisí od Service Workera a predchádzajúceho načítania stránky. Zmeny natívnych Android funkcií si vyžadujú novú verziu APK.
+
+### Stav testovacej verzie
+
+Capacitor APK, Android časovač/notifikácia a natívny OAuth návrat sú pripravené v zdrojovom kóde, ale natívny tok ešte treba otestovať na nasadenom webe a zariadení. APK načítava živú adresu `https://tycitaj.tyvymysli.eu`, preto treba pred testom nasadiť spolu `server.js`, `public/index.html`, `public/native-android.js` a `public/service-worker.js`. Webová verzia ostáva nezmenená; natívne správanie sa zapne iba v Capacitor APK.
+
+Po nasadení zavri a znovu otvor APK, prihlás sa a spusti časovač. Android si pri prvom spustení časovača vypýta povolenie oznámení. Ikona je súčasť APK, takže jej zmena vyžaduje nové zostavenie a inštaláciu APK. Aktuálne zostavenie je debug verzia určená na testovanie; APK zatiaľ nie je zverejnené na stiahnutie z webu. Pred verejnou distribúciou treba vytvoriť a bezpečne zálohovať vlastný release podpisovací kľúč.
+
+### Postup realizácie
+
+1. **APK a natívna notifikácia s časovačom.** Otvoriť existujúcu HTTPS stránku v Capacitor WebView, zachovať súčasné API a prihlásenie a pridať bezpečný návrat z Google OAuth cez systémový prehliadač. Natívna Android notifikácia má zobrazovať bežiaci čas aj v notifikačnej lište a na zamknutej obrazovke podľa nastavení telefónu. V tejto fáze ponechať súčasné serverové ukladanie knižníc, aby sa vývoj notifikácie nekombinoval s migráciou dát. Otestovať spustenie, pauzu, obnovenie aplikácie, zamknutú obrazovku a správanie po strate spojenia.
+2. **Lokálna databáza a Google Drive.** Presunúť osobnú knižnicu a čítacie záznamy do úložiska používateľa. Aplikácia najprv uloží zmenu lokálne a následne automaticky synchronizuje dáta s Google Drive používateľa pri otvorení alebo návrate do aplikácie a po zmenách. Pri výpadku siete sa zmeny bezpečne podržia a odošlú neskôr. Pred migráciou vytvoriť zálohy existujúcich serverových knižníc, migrovať knihy aj čítacie záznamy, overiť výsledok a pôvodné serverové dáta neodstrániť, kým migrácia nebude potvrdená.
+3. **Widget na plochu.** Až po dokončení lokálnej databázy a synchronizácie pridať natívny Android widget, ktorý zobrazuje stav čítania a otvorí príslušnú časť aplikácie. Widget má čítať stav z tej istej lokálnej databázy, nie udržiavať druhú kópiu logiky knižnice.
+
+Používateľské knižnice sa po migrácii nebudú ukladať na serveri TyCitaj. Server zostane potrebný pre web a API aplikácie, napríklad prihlásenie a vyhľadávanie v katalógoch. Synchronizácia s Drive nebude okamžitá, keď je druhé zariadenie vypnuté alebo aplikácia zatvorená; zariadenie načíta najnovšie dáta pri ďalšom otvorení alebo obnovení aplikácie.
+
+**Umiestnenie súboru v Drive ešte treba vybrať.** Odporúčaný je používateľovi viditeľný súbor v priečinku `TyCitaj`, aby si ho mohol stiahnuť a ponechať aj po odinštalovaní aplikácie. Alternatívou je skrytý aplikačný priečinok, ktorý používateľ v Drive nevidí. Pred implementáciou synchronizácie treba potvrdiť jednu z možností.
+
+### APK bez Google Play
+
+Prvú verziu možno ponúknuť na stiahnutie z vlastnej HTTPS stránky bez účtu Google Play Developer. APK však musí byť podpísané vlastným Android release kľúčom. Kľúč treba bezpečne zálohovať a zachovať pre všetky budúce aktualizácie; používateľ bude zatiaľ APK sťahovať a aktualizovať ručne a Android môže vyžiadať povolenie inštalácie z daného zdroja.
+
+### Orientačný odhad
+
+Pri práci jedného vývojára a testovaní na reálnom Android zariadení:
+
+- APK a natívna notifikácia s časovačom: približne **1–2 týždne**.
+- Lokálna databáza, Google Drive synchronizácia a bezpečný presun existujúcich dát: približne **2–3 týždne**.
+- Widget a jeho testovanie: približne **3–6 pracovných dní**.
+
+Celý postup je orientačne **4–6 týždňov**. Odhad nezahŕňa prípadné čakanie na schválenie OAuth aplikácie ani publikovanie v obchode. Pred migráciou sa musí navrhnúť a otestovať obnova dát a riešenie súbežných zmien na viacerých zariadeniach.
+
 ## Nasadenie a prístup
 
 Mapovanie portu je určené na domácu sieť. Pred vystavením cez Cloudflare Tunnel nastav HTTPS `APP_BASE_URL` a zodpovedajúce autorizované Google OAuth URL. Mobilný skener kamery vyžaduje HTTPS a povolený prístup ku kamere; cez obyčajnú HTTP adresu lokálnej siete nemusí byť dostupný. Gemini API integrácia zatiaľ nie je súčasťou projektu.

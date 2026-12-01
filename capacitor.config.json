@@ -1,0 +1,9 @@
+{
+  "appId": "eu.tyvymysli.tycitaj",
+  "appName": "TyCitaj",
+  "webDir": "public",
+  "server": {
+    "url": "https://tycitaj.tyvymysli.eu",
+    "cleartext": false
+  }
+}
