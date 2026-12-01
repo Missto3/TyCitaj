@@ -4763,6 +4763,17 @@
       } catch { /* oznámenie zavrie používateľ */ }
     }
 
+    function appIsNative() {
+      return Boolean(window.TycitajAndroid && window.TycitajAndroid.isNative);
+    }
+
+    // Okamih splnenia cieľa pre natívny budík; nezávisí od alerted, aby ho stránka na pozadí nezrušila.
+    function readingGoalAt() {
+      const goal = readingGoalSeconds();
+      if (!goal || !timer.startedAt || (goalState.bookId === timer.bookId && goalState.answered)) return 0;
+      return Math.round(timer.startedAt + (goal - (Number(timer.elapsed) || 0)) * 1000);
+    }
+
     function checkReadingGoal(total, book) {
       const goal = readingGoalSeconds();
       if (!goal || !book || !timer.startedAt) return;
@@ -4777,7 +4788,8 @@
       const minutes = Math.round(goal / 60);
       if (!goalState.alerted) {
         setGoalState({ ...goalState, alerted: true });
-        void playGoalSound();
+        // V appke na pozadí upozorní natívna notifikácia.
+        if (!appIsNative() || !document.hidden) void playGoalSound();
         if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
         void showGoalNotification(minutes, book);
       }
@@ -4858,7 +4870,8 @@
     async function syncTimerNotification() {
       const running = Boolean(timer.startedAt);
       const book = running ? books.find((item) => item.id === timer.bookId) : null;
-      const state = running ? `${timer.bookId}:${timer.startedAt}:${timer.elapsed}` : "";
+      const goalAt = running ? readingGoalAt() : 0;
+      const state = running ? `${timer.bookId}:${timer.startedAt}:${timer.elapsed}${appIsNative() ? `:${goalAt}:${goalSoundOn()}` : ""}` : "";
       if (state === timerNotificationState) return;
       timerNotificationState = state;
       if (window.TycitajAndroid && window.TycitajAndroid.isNative) {
@@ -4868,7 +4881,11 @@
             title: book ? book.title : "TyCitaj",
             page: book ? Number(book.currentPage) || 0 : 0,
             totalPages: book ? Number(book.totalPages) || 0 : 0,
-            startedAt: running ? timer.startedAt - (Number(timer.elapsed) || 0) * 1000 : 0
+            startedAt: running ? timer.startedAt - (Number(timer.elapsed) || 0) * 1000 : 0,
+            goalAt,
+            goalSound: goalSoundOn(),
+            goalTitle: translateUi(`Cieľ ${Math.round(readingGoalSeconds() / 60)} min splnený`),
+            goalText: translateUi(`Čítaš: ${book ? book.title : "kniha"}`)
           });
         } catch (error) {
           console.warn("Natívnu notifikáciu stopiek sa nepodarilo aktualizovať.", error);

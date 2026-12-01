@@ -42,6 +42,7 @@ public class TyCitajTimerPlugin extends Plugin {
         boolean running = Boolean.TRUE.equals(runningValue);
         if (!running) {
             ReadingTimerNotification.cancel(getContext());
+            ReadingGoalAlarm.cancel(getContext());
             resolvePermission(call, true);
             return;
         }
@@ -65,6 +66,13 @@ public class TyCitajTimerPlugin extends Plugin {
             "Čítanie práve prebieha";
         try {
             ReadingTimerNotification.show(getContext(), title, content, startedAt);
+            ReadingGoalAlarm.sync(
+                getContext(),
+                call.getLong("goalAt", 0L),
+                Boolean.TRUE.equals(call.getBoolean("goalSound", true)),
+                call.getString("goalTitle", "TyCitaj"),
+                call.getString("goalText", "")
+            );
             resolvePermission(call, true);
         } catch (SecurityException error) {
             call.reject("Android nepovolil zobrazenie notifikácie časovača.", error);

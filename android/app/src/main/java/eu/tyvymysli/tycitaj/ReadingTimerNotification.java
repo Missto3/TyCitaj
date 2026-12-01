@@ -12,9 +12,12 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
+import java.time.Instant;
 
 final class ReadingTimerNotification {
-    private static final String CHANNEL_ID = "reading_timer";
+    // Android does not let an app raise the importance of an existing channel, hence a new ID.
+    private static final String CHANNEL_ID = "reading_timer_live";
+    private static final String OLD_CHANNEL_ID = "reading_timer";
     private static final int NOTIFICATION_ID = 7431;
     private static final String PREFERENCES = "tycitaj_reading_timer";
     private static final String ACTIVE = "active";
@@ -32,6 +35,7 @@ final class ReadingTimerNotification {
     static void show(Context context, String title, String content, long startedAt) {
         if (!hasPermission(context)) return;
         createChannel(context);
+        long start = Math.min(startedAt, System.currentTimeMillis());
         Intent launchIntent = new Intent(context, MainActivity.class);
         launchIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent contentIntent = PendingIntent.getActivity(
@@ -40,28 +44,39 @@ final class ReadingTimerNotification {
             launchIntent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
-        Notification notification = new NotificationCompat.Builder(context, CHANNEL_ID)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setContentText(content)
-            .setStyle(new NotificationCompat.BigTextStyle().bigText(content))
+            .setSubText(content)
             .setContentIntent(contentIntent)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setWhen(startedAt)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setWhen(start)
             .setUsesChronometer(true)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setShowWhen(true)
-            .build();
+            .setRequestPromotedOngoing(true);
+        // Android 17 and newer can show the stopwatch itself as the main value.
+        if (Build.VERSION.SDK_INT >= 37) {
+            builder.setStyle(new NotificationCompat.MetricStyle()
+                .addMetric(new NotificationCompat.Metric(
+                    NotificationCompat.Metric.TimeDifference.forStopwatch(
+                        Instant.ofEpochMilli(start),
+                        NotificationCompat.Metric.TimeDifference.FORMAT_CHRONOMETER
+                    ),
+                    "Čítanie"
+                )));
+        }
+        Notification notification = builder.build();
 
         SharedPreferences preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
         preferences.edit()
             .putBoolean(ACTIVE, true)
             .putString(TITLE, title)
             .putString(CONTENT, content)
-            .putLong(STARTED_AT, startedAt)
+            .putLong(STARTED_AT, start)
             .apply();
         context.getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, notification);
     }
@@ -95,11 +110,16 @@ final class ReadingTimerNotification {
         NotificationChannel channel = new NotificationChannel(
             CHANNEL_ID,
             "Čítací časovač",
-            NotificationManager.IMPORTANCE_LOW
+            NotificationManager.IMPORTANCE_DEFAULT
         );
         channel.setDescription("Priebežný čas čítania na notifikačnej a zamknutej obrazovke.");
+        // Default importance keeps the status bar icon visible; the timer itself stays silent.
+        channel.setSound(null, null);
+        channel.enableVibration(false);
         channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         channel.setShowBadge(false);
-        context.getSystemService(NotificationManager.class).createNotificationChannel(channel);
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        manager.deleteNotificationChannel(OLD_CHANNEL_ID);
+        manager.createNotificationChannel(channel);
     }
 }

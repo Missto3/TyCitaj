@@ -10,6 +10,25 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
+    private static boolean visible = false;
+
+    static boolean isVisible() {
+        return visible;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        visible = true;
+        ReadingGoalAlarm.dismiss(this);
+    }
+
+    @Override
+    public void onPause() {
+        visible = false;
+        super.onPause();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(TyCitajTimerPlugin.class);
