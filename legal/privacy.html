@@ -2,26 +2,90 @@
 <html lang="sk">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f2eb">
   <title>Ochrana súkromia · TyCitaj</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem("tycitaj-mode") || "auto";
+        var dark = mode === "dark" || (mode !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var theme = localStorage.getItem("tycitaj-theme") || "forest";
+        document.documentElement.dataset.mode = dark ? "dark" : "light";
+        var cached = JSON.parse(localStorage.getItem("tycitaj-theme-css") || "null");
+        if (cached && cached.css && String(cached.key).indexOf(theme + "|" + (dark ? "dark" : "light") + "|") === 0) {
+          var style = document.createElement("style");
+          style.id = "theme-override";
+          style.textContent = cached.css;
+          document.head.appendChild(style);
+        }
+      } catch (error) {
+        document.documentElement.dataset.mode = "light";
+      }
+    })();
+  </script>
   <style>
-    :root { color-scheme: light dark; --bg: #f5f2eb; --card: #fffefa; --text: #242822; --muted: #656a60; --accent: #49624d; --line: #e9e6de; }
-    @media (prefers-color-scheme: dark) { :root { --bg: #1b1e1a; --card: #242822; --text: #ece9e2; --muted: #b7b9b0; --accent: #a3bd9c; --line: #3a3f37; } }
-    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
-    main { width: min(760px, calc(100% - 32px)); margin: 32px auto 56px; padding: 28px clamp(18px, 4vw, 40px); border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
-    h1 { margin: 0 0 4px; font: 600 28px Georgia, serif; }
-    h2 { margin: 28px 0 8px; font-size: 18px; color: var(--accent); }
+    @font-face { font-family: "DM Sans"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("/fonts/dm-sans-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: "DM Sans"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("/fonts/dm-sans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: "Playfair Display"; font-style: normal; font-weight: 500 700; font-display: swap; src: url("/fonts/playfair-display-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: "Playfair Display"; font-style: normal; font-weight: 500 700; font-display: swap; src: url("/fonts/playfair-display-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    :root {
+      color-scheme: light;
+      --page-bg: var(--b-f5f2eb, #f5f2eb);
+      --surface: var(--b-fffefa, #fffefa);
+      --border: var(--l-e9e6de, #e9e6de);
+      --text: var(--t-242822, #242822);
+      --muted: var(--t-656a60, #656a60);
+      --soft: var(--t-81847b, #81847b);
+      --panel: var(--b-f3f1eb, #f3f1eb);
+      --accent: var(--t-49624d, #49624d);
+      --brand: var(--b-49624d, #49624d);
+    }
+    html[data-mode="dark"] {
+      color-scheme: dark;
+      --page-bg: var(--b-f5f2eb, #1d211c);
+      --surface: var(--b-fffefa, #242822);
+      --border: var(--l-e9e6de, #414940);
+      --text: var(--t-242822, #f5f2eb);
+      --muted: var(--t-656a60, #c1c6bc);
+      --soft: var(--t-81847b, #a9ada3);
+      --panel: var(--b-f3f1eb, #2f342c);
+      --accent: var(--t-49624d, #a3bd9c);
+      --brand: var(--b-49624d, #49624d);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 22px; background: var(--page-bg); color: var(--text); font: 15px/1.65 "DM Sans", system-ui, sans-serif; }
+    main { width: min(680px, 100%); margin: 18px auto 40px; padding: 26px 30px 32px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: 0 16px 40px #363c3012; }
+    .page-head { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .back { display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; border-radius: 50%; background: var(--panel); color: var(--text); text-decoration: none; }
+    .back:hover { color: var(--accent); }
+    .back svg { width: 22px; height: 22px; }
+    .page-brand { display: flex; align-items: center; gap: 10px; margin-left: auto; color: var(--soft); font-size: 13px; font-weight: 700; }
+    .page-brand span { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 10px; background: var(--brand); color: #fff; }
+    .page-brand svg { width: 20px; height: 20px; }
+    .eyebrow { margin: 0 0 6px; color: var(--soft); font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
+    h1 { margin: 0 0 4px; font: 600 28px "Playfair Display", Georgia, serif; }
+    h2 { margin: 26px 0 6px; color: var(--accent); font-size: 16px; }
     p, li { color: var(--text); }
-    .muted { color: var(--muted); font-size: 13px; }
-    a { color: var(--accent); font-weight: 600; }
-    nav { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 18px; font-size: 13px; }
-    hr { margin: 40px 0; border: 0; border-top: 1px solid var(--line); }
+    ul { padding-left: 20px; }
+    .muted { color: var(--soft); font-size: 13px; }
+    a { color: var(--accent); font-weight: 700; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { padding: 1px 5px; border-radius: 6px; background: var(--panel); font-size: 13px; }
+    .lang-switch { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 13px; }
+    @media (max-width: 520px) { body { padding: 10px; } main { margin-top: 6px; padding: 18px 18px 24px; } h1 { font-size: 24px; } }
   </style>
 </head>
 <body>
 <main>
-  <nav><a href="/">← TyCitaj</a><a href="#en">English</a><a href="/terms">Podmienky používania</a></nav>
+  <div class="page-head">
+    <a class="back" href="/" data-back aria-label="Späť"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+    <div class="page-brand"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5c2.8-1 5.3-.5 7.5 1.5 2.2-2 4.7-2.5 7.5-1.5v12c-2.8-1-5.3-.5-7.5 1.5-2.2-2-4.7-2.5-7.5-1.5zM12 7v12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>TyCitaj</div>
+  </div>
+
+  <section lang="sk" data-lang-section>
+  <p class="eyebrow">TyCitaj</p>
 
   <h1>Ochrana súkromia</h1>
   <p class="muted">Platné od 3. 12. 2026</p>
@@ -72,11 +136,12 @@
 
   <h2>Zmeny</h2>
   <p>Pri podstatnej zmene (napríklad presune údajov na Google Drive) zásady aktualizujeme a v aplikácii na to upozorníme.</p>
+  <p class="lang-switch"><a href="#" data-show-lang="en">Read in English</a></p>
+  </section>
 
-  <hr>
-
-  <h1 id="en" lang="en">Privacy Policy</h1>
-  <div lang="en">
+  <section lang="en" data-lang-section hidden>
+  <p class="eyebrow">TyCitaj</p>
+  <h1>Privacy Policy</h1>
   <p class="muted">Effective 3 December 2026</p>
 
   <p>TyCitaj is a private library and reading journal. This policy explains what data the app processes, why, and what your rights are. The operator and data controller is {{OPERATOR}}, contact: {{CONTACT}}.</p>
@@ -125,7 +190,38 @@
 
   <h2>Changes</h2>
   <p>If anything important changes (for example the move to Google Drive), we will update this policy and tell you in the app.</p>
-  </div>
+  <p class="lang-switch"><a href="#" data-show-lang="sk">Čítať po slovensky</a></p>
+  </section>
 </main>
+<script>
+  (function () {
+    var titles = { sk: "Ochrana súkromia · TyCitaj", en: "Privacy Policy · TyCitaj" };
+    function show(lang) {
+      document.querySelectorAll("[data-lang-section]").forEach(function (section) { section.hidden = section.lang !== lang; });
+      document.documentElement.lang = lang;
+      document.title = titles[lang];
+      document.querySelector("[data-back]").setAttribute("aria-label", lang === "en" ? "Back" : "Späť");
+    }
+    var stored = "";
+    try { stored = localStorage.getItem("tycitaj-lang") || ""; } catch (error) {}
+    show(location.hash === "#en" ? "en" : stored === "en" ? "en" : "sk");
+    document.addEventListener("click", function (event) {
+      var link = event.target.closest("[data-show-lang]");
+      if (!link) return;
+      event.preventDefault();
+      show(link.getAttribute("data-show-lang"));
+      window.scrollTo(0, 0);
+    });
+    // Späť tam, odkiaľ používateľ prišiel (login, profil); inak na úvod.
+    document.querySelector("[data-back]").addEventListener("click", function (event) {
+      if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
+        event.preventDefault();
+        history.back();
+      }
+    });
+    var color = getComputedStyle(document.documentElement).getPropertyValue("--page-bg").trim();
+    if (color) document.querySelector('meta[name="theme-color"]').content = color;
+  })();
+</script>
 </body>
 </html>

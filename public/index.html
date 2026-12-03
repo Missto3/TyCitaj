@@ -79,17 +79,7 @@
     .add-book-button { flex: 0 0 auto; }
     .auth-screen { position: fixed; inset: 0; z-index: 30; display: grid; align-content: center; justify-items: center; gap: 26px; overflow-y: auto; padding: 22px; background: var(--b-f5f2eb); }
     /* Úvodná stránka pre neprihlásených: karta s prihlásením, pod ňou čo appka vie. */
-    .auth-screen.is-landing { align-content: start; padding-top: max(40px, 6vh); padding-bottom: 40px; }
-    .landing { display: none; width: min(860px, 100%); }
-    .auth-screen.is-landing .landing { display: block; }
-    .landing h2 { margin: 0 0 6px; font: 600 24px "Playfair Display", serif; text-align: center; }
-    .landing-lead { margin: 0 auto 20px; max-width: 560px; color: var(--t-656a60); font-size: 14px; line-height: 1.6; text-align: center; }
-    .landing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-    .landing-grid li { padding: 16px; border: 1px solid var(--l-e9e6de); border-radius: 16px; background: var(--b-fffefa); }
-    .landing-grid strong { display: block; margin-bottom: 4px; color: var(--t-49624d); font-size: 14px; }
-    .landing-grid span { color: var(--t-656a60); font-size: 13px; line-height: 1.5; }
-    .landing-legal { margin: 22px 0 0; color: var(--t-81847b); font-size: 12px; text-align: center; }
-    .landing-legal a, .auth-legal a { color: var(--t-49624d); font-weight: 700; text-decoration: none; }
+    .auth-legal a { color: var(--t-49624d); font-weight: 700; text-decoration: none; }
     .auth-legal { margin: 14px 0 0; color: var(--t-81847b); font-size: 11px; }
     .auth-card .button.auth-demo { margin-top: 10px; }
     .demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 0 0 16px; padding: 11px 14px; border: 1px solid var(--l-ecd9ae); border-radius: 14px; background: var(--b-faf0dc); color: var(--t-8a6420); font-size: 13px; }
@@ -1681,19 +1671,6 @@
       <button class="button" id="auth-retry" type="button" hidden>Skúsiť znova</button>
       <p class="auth-legal"><a href="/privacy">Ochrana súkromia</a> · <a href="/terms">Podmienky používania</a></p>
     </div>
-    <section class="landing" aria-labelledby="landing-title">
-      <h2 id="landing-title">Čo TyCitaj vie</h2>
-      <p class="landing-lead">Súkromná knižnica a denník čítania. Bez reklám a bez sledovania: vidíš len svoje knihy a svoje čítanie.</p>
-      <ul class="landing-grid">
-        <li><strong>Polička kníh</strong><span>Pridaj knihu podľa ISBN, skenerom čiarového kódu alebo podľa názvu. Stav čítania, formát, vlastníctvo a poznámky.</span></li>
-        <li><strong>Stopky čítania</strong><span>Spusti čítanie jedným ťuknutím, nastav si cieľ v minútach a zapíš stranu, na ktorej si skončil.</span></li>
-        <li><strong>Štatistiky</strong><span>Séria dní, ročná výzva, kalendár čítania, žánre a autori. Vidíš, kam ťa príbehy zaviedli.</span></li>
-        <li><strong>Požičané knihy</strong><span>Komu si knihu požičal a dokedy ju máš vrátiť. Aplikácia ti termín pripomenie.</span></li>
-        <li><strong>Android aj web</strong><span>Aplikácia pre Android so stopkami na zamknutej obrazovke a webová verzia, ktorá funguje aj offline.</span></li>
-        <li><strong>Tvoje dáta sú tvoje</strong><span>Export do JSON a CSV kedykoľvek, import z Goodreads, StoryGraph aj Bookmory.</span></li>
-      </ul>
-      <p class="landing-legal"><a href="/android.html">Aplikácia pre Android</a> · <a href="/privacy">Ochrana súkromia</a> · <a href="/terms">Podmienky používania</a></p>
-    </section>
   </section>
   <div class="app reading-view-active" id="app-shell" hidden>
     <aside>
@@ -2573,7 +2550,7 @@
     }
 
     async function updateSyncStatus() {
-      if (!currentAccount) {
+      if (!currentAccount || demoMode) {
         renderSyncBanner("", "", false, false);
         return;
       }
@@ -8069,17 +8046,22 @@
         rating: 0, totalPages: 0, currentPage: 0, sessions: [], createdAt: iso(60), updatedAt: iso(1), ...fields
       });
       const reading = sessions(13, 0, 18);
-      const finished = sessions(40, 22, 20);
+      const finished = sessions(40, 22, 16);
       const trip = sessions(20, 16, 16);
+      // Knihy z knižnice TyCitaj (len bibliografické údaje); čítanie a výpožičky sú vymyslené.
       return [
-        book("frankenstein", { title: "Frankenstein", author: "Mary Shelley", status: "Čítam", totalPages: 280, currentPage: reading[reading.length - 1].page, sessions: reading, genres: ["Klasika", "Horor"], format: "Pevná väzba" }),
-        book("cesta-okolo-sveta", { title: "Cesta okolo sveta za 80 dní", author: "Jules Verne", status: "Čítam", totalPages: 240, currentPage: trip[trip.length - 1].page, sessions: trip, genres: ["Dobrodružstvo"], ownership: "Požičané", loanFrom: "Zuzka", loanDate: dueIn(-21), loanDue: dueIn(2) }),
-        book("pycha", { title: "Pýcha a predsudok", author: "Jane Austen", status: "Prečítané", totalPages: 352, currentPage: 352, sessions: finished.map((entry, index, list) => index === list.length - 1 ? { ...entry, page: 352 } : entry), completedAt: iso(22), rating: 5, genres: ["Klasika", "Romantika"] }),
-        book("dom-v-strani", { title: "Dom v stráni", author: "Martin Kukučín", status: "Prečítané", totalPages: 310, currentPage: 310, completedAt: iso(75), rating: 4, genres: ["Slovenská literatúra"], createdAt: iso(120) }),
-        book("proces", { title: "Proces", author: "Franz Kafka", status: "Pozastavené", totalPages: 256, currentPage: 91, genres: ["Klasika"], format: "E-kniha" }),
-        book("zlocin", { title: "Zločin a trest", author: "Fiodor Michajlovič Dostojevskij", status: "Chcem čítať", totalPages: 560, genres: ["Klasika"], lentOut: true, lentTo: "Peter", lentDate: dueIn(-10), lentDue: dueIn(12) }),
-        book("hajnikova", { title: "Hájnikova žena", author: "Pavol Országh Hviezdoslav", status: "Chcem čítať", totalPages: 220, genres: ["Slovenská literatúra", "Poézia"] }),
-        book("anna", { title: "Anna Kareninová", author: "Lev Nikolajevič Tolstoj", status: "Chcem čítať", totalPages: 864, genres: ["Klasika"], format: "Pevná väzba", ownership: "Nevlastním" })
+        book("duna", { title: "Duna", author: "Frank Herbert", isbn: "9788026917434", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1633968969i/59317367.jpg", status: "Čítam", totalPages: 640, currentPage: reading[reading.length - 1].page, sessions: reading, genres: ["Beletria", "Sci-fi a fantasy"], format: "Pevná väzba" }),
+        book("do-polnoci-doma", { title: "Do polnoci doma", author: "T.M. Logan", isbn: "9788022213844", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1675426312i/96269617.jpg", status: "Čítam", totalPages: 416, currentPage: trip[trip.length - 1].page, sessions: trip, genres: ["Beletria", "Detektívky, trilery a horory"], format: "Pevná väzba", ownership: "Požičané", loanFrom: "Zuzka", loanDate: dueIn(-21), loanDue: dueIn(2) }),
+        book("harry-potter", { title: "Harry Potter a Kameň mudrcov", author: "J.K. Rowling", isbn: "9788071189718", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1306825456i/11502420.jpg", status: "Prečítané", totalPages: 320, currentPage: 320, sessions: finished.map((entry, index, list) => index === list.length - 1 ? { ...entry, page: 320 } : entry), completedAt: iso(22), rating: 5, genres: ["Pre deti a mládež", "Sci-fi, fantasy a komiksy"], format: "Pevná väzba" }),
+        book("stvrte-kridlo", { title: "Štvrté krídlo", author: "Rebecca Yarros", isbn: "9788055194288", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1719227587i/215173496.jpg", status: "Prečítané", totalPages: 560, currentPage: 560, completedAt: iso(75), rating: 5, genres: ["Beletria", "Sci-fi a fantasy"], format: "Pevná väzba", createdAt: iso(120) }),
+        book("volanie-kukucky", { title: "Volanie kukučky", author: "Robert Galbraith", isbn: "9788025902592", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1389979595i/20565610.jpg", status: "Prečítané", totalPages: 448, currentPage: 448, completedAt: iso(95), rating: 4, genres: ["Beletria", "Detektívky, trilery a horory"], format: "Pevná väzba", createdAt: iso(150), lentOut: true, lentTo: "Peter", lentDate: dueIn(-10), lentDue: dueIn(12) }),
+        book("mucha", { title: "Mucha", author: "Dominik Dán", isbn: "9788080858650", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1425031071i/8497650.jpg", status: "Prečítané", totalPages: 312, currentPage: 312, completedAt: iso(130), rating: 4, genres: ["Beletria", "Detektívky, trilery a horory"], format: "Pevná väzba", createdAt: iso(180) }),
+        book("traja-kamarati", { title: "Traja kamaráti", author: "Erich Maria Remarque", isbn: "9788022019101", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1349089003i/16058072.jpg", status: "Pozastavené", totalPages: 490, currentPage: 142, genres: ["Beletria", "Spoločenská beletria"], format: "Pevná väzba" }),
+        book("zelezny-plamen", { title: "Železný plameň", author: "Rebecca Yarros", isbn: "9788055193922", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1719227332i/215173424.jpg", status: "Chcem čítať", totalPages: 784, genres: ["Beletria", "Sci-fi a fantasy"], format: "Pevná väzba" }),
+        book("hra-o-trony", { title: "Hra o tróny", author: "George R.R. Martin", isbn: "9788022207010", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1405080121i/22708493.jpg", status: "Chcem čítať", totalPages: 656, genres: ["Beletria", "Sci-fi a fantasy"], format: "Pevná väzba" }),
+        book("krstny-otec", { title: "Krstný otec", author: "Mario Puzo", isbn: "9788055153490", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1495749979i/35225116.jpg", status: "Chcem čítať", totalPages: 472, genres: ["Beletria", "Detektívky, trilery a horory"] }),
+        book("dievca-vo-vlaku", { title: "Dievča vo vlaku", author: "Paula Hawkins", isbn: "9788055624549", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1473444569i/31930223.jpg", status: "Chcem čítať", totalPages: 320, genres: ["Beletria", "Detektívky, trilery a horory"], format: "E-kniha", ownership: "Nevlastním" }),
+        book("mlcanie-jahniat", { title: "Mlčanie jahniat", author: "Thomas Harris", isbn: "9788055153506", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1495750738i/35225161.jpg", status: "Chcem čítať", totalPages: 312, genres: ["Beletria", "Detektívky, trilery a horory"] })
       ];
     }
 
