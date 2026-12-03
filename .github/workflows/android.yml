@@ -100,9 +100,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: v${{ env.VERSION_NAME }}
+        # tycitaj.apk keeps the permanent "latest" download address working; the versioned copy
+        # is what the download page and the in-app update offer, so downloaded files are distinguishable.
         run: |
+          cp tycitaj.apk "tycitaj-$VERSION_NAME.apk"
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" tycitaj.apk --clobber
+            gh release upload "$TAG" tycitaj.apk "tycitaj-$VERSION_NAME.apk" --clobber
           else
-            gh release create "$TAG" tycitaj.apk --target "$GITHUB_SHA" --title "TyCitaj $VERSION_NAME" --generate-notes --latest
+            gh release create "$TAG" tycitaj.apk "tycitaj-$VERSION_NAME.apk" --target "$GITHUB_SHA" --title "TyCitaj $VERSION_NAME" --generate-notes --latest
           fi

@@ -195,6 +195,8 @@
     beginLogin,
     requestNotificationPermission: () => Timer.requestNotificationPermission(),
     syncTimer: (state) => Timer.syncTimer(state),
-    openAppSettings: () => Timer.openAppSettings()
+    openAppSettings: () => Timer.openAppSettings(),
+    getAppInfo: () => App.getInfo(),
+    openExternal: (url) => Browser.open({ url })
   };
 })();

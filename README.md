@@ -96,7 +96,7 @@ Používateľské knižnice sa po migrácii nebudú ukladať na serveri TyCitaj.
 
 ### APK bez Google Play
 
-APK zostavuje a podpisuje GitHub Actions (`.github/workflows/android.yml`) po pushi do `main`, ak sa zmenil priečinok `android`, konfigurácia Capacitora, npm závislosti alebo samotný workflow. Build možno spustiť aj ručne cez **Actions → Android APK → Run workflow**. Pred buildom sa spustia testy. Výsledok sa zverejní v GitHub Releases pod stálou adresou `https://github.com/Missto3/TyCitaj/releases/latest/download/tycitaj.apk` a číslo verzie sa zvýši automaticky. Web sa nasadzuje samostatne a ručne.
+APK zostavuje a podpisuje GitHub Actions (`.github/workflows/android.yml`) po pushi do `main`, ak sa zmenil priečinok `android`, konfigurácia Capacitora, npm závislosti alebo samotný workflow. Build možno spustiť aj ručne cez **Actions → Android APK → Run workflow**. Pred buildom sa spustia testy. Výsledok sa zverejní v GitHub Releases dvakrát: ako `tycitaj-<verzia>.apk` (ten ponúka stránka `/android.html` aj appka pri novej verzii, aby sa stiahnuté súbory dali rozlíšiť) a ako `tycitaj.apk` pod stálou adresou `https://github.com/Missto3/TyCitaj/releases/latest/download/tycitaj.apk`. Číslo verzie sa zvýši automaticky. Appka po spustení porovná svoju verziu s najnovším vydaním a ponúkne stiahnutie; nainštalovaná verzia je na prihlasovacej stránke aj v profile. Web sa nasadzuje samostatne a ručne.
 
 Jednorazové nastavenie podpisu (PowerShell na počítači s JDK; heslo dlhé aspoň 6 znakov zadaj po výzve):
 

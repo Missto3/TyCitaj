@@ -102,6 +102,10 @@
         }
         if (!response.ok) throw new Error(`Kontrola APK zlyhala (${response.status}).`);
         const release = await response.json();
+        // Prefer the file with the version in its name, so every download is distinguishable on the phone.
+        const assets = Array.isArray(release.assets) ? release.assets : [];
+        const versioned = assets.find((asset) => /^tycitaj-[\d.]+\.apk$/.test(asset.name));
+        if (versioned) downloadLink.href = versioned.browser_download_url;
         downloadLink.hidden = false;
         downloadState.textContent = `Najnovšia verzia ${String(release.tag_name || "").replace(/^v/, "")} je pripravená na stiahnutie.`;
       })

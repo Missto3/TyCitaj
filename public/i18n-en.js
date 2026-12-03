@@ -566,6 +566,13 @@ window.TYCITAJ_EN = {
   "Kameru sa nepodarilo spustiť. Skús to znova alebo zadaj ISBN ručne.": "The camera could not be started. Try again or enter the ISBN manually.",
   "Nastavenia sa nepodarilo otvoriť. Otvor ich ručne: Nastavenia → Aplikácie → TyCitaj → Povolenia.": "The settings could not be opened. Open them manually: Settings → Apps → TyCitaj → Permissions.",
   "Otvoriť nastavenia": "Open settings",
+  "Android appka": "Android app",
+  "verzia {}": "version {}",
+  "Stiahnuť verziu {}": "Download version {}",
+  "Nová verzia aplikácie": "New app version",
+  "Je dostupná verzia {}, máš {}. Nainštaluj ju cez pôvodnú appku; knižnica ostane zachovaná.": "Version {} is available, you have {}. Install it over the current app; your library stays as it is.",
+  "Stiahnuť": "Download",
+  "Neskôr": "Later",
   "Náhľad kamery sa nepodarilo spustiť: {}": "The camera preview could not be started: {}",
 
   // ---- timer and reading mode ----

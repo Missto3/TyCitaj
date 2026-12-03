@@ -258,6 +258,14 @@ Doplnené ten istý deň:
 | Skenovanie ISBN: chyba povolenia kamery v appke | hotové, treba nové APK | Manifest nežiadal povolenie `CAMERA`, takže WebView kameru zamietol bez opýtania. Teraz sa Android opýta systémovým dialógom. Ak je prístup zamietnutý, skener namiesto červenej chyby vysvetlí, čo treba povoliť, a ponúkne „Otvoriť nastavenia“ (len v appke) a „Skúsiť znova“. Po návrate z nastavení sa kamera spustí sama. |
 | Import: hláška o duplicitných ID | hotové, čaká na test | Server import s rovnakým ID viac kníh už neodmietne: tú istú knihu zlúči (ostane novšia verzia, záznamy čítania sa spoja), inej knihe dá nové ID. Hláška po importe uvedie, koľko duplicít sa vyriešilo. Tlačidlo importu sa po prvom ťuknutí hneď zablokuje, aby sa import nespustil dvakrát. |
 
+Druhé kolo z Trella (3. 12. 2026):
+
+| Karta | Stav | Riešenie |
+|---|---|---|
+| Skener ISBN: ikona prehrávania namiesto kamery | hotové, čaká na test | Kým kamera nebeží, video je skryté a má priehľadný plagát (WebView inak kreslí sivú ikonu prehrávania). Namiesto neho je ikona fotoaparátu, ktorá pri spúšťaní pulzuje a pri zamietnutej alebo chýbajúcej kamere je prečiarknutá. |
+| Android appka: upozorniť na novšiu verziu | hotové, čaká na test | Appka po spustení zistí svoju verziu (`App.getInfo`) a najnovšie vydanie na GitHube. Pri novšej verzii ponúkne „Stiahnuť“ alebo „Neskôr“ (znova o 3 dni). Verzia appky a prípadné tlačidlo „Stiahnuť verziu X“ sú na prihlasovacej stránke aj v profile. Funguje aj v APK 1.0.4, je to zmena webu. |
+| APK: verzia v názve súboru | hotové, prejaví sa pri ďalšom builde | Release obsahuje `tycitaj-<verzia>.apk` aj `tycitaj.apk` (stála adresa). Stránka `/android.html` aj appka ponúkajú súbor s verziou. |
+
 ## Dizajn: z čoho vychádza
 
 Použité pravidlá zo súčasnej praxe UI/UX:

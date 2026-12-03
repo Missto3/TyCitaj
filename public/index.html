@@ -86,6 +86,9 @@
     .auth-card #auth-message { margin: 11px 0 0; color: var(--t-656a60); font-size: 13px; line-height: 1.5; }
     .auth-card #auth-help { margin: 12px 0 0; color: var(--t-81847b); font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
     .auth-card .button { width: 100%; min-height: 46px; margin-top: 20px; text-decoration: none; }
+    .app-version { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; color: var(--t-81847b); font-size: 11px; text-align: center; }
+    .app-version[hidden], .app-version .button[hidden] { display: none; }
+    .app-version .button { min-height: 34px; padding: 6px 14px; font-size: 12px; }
     .auth-app-offer { margin-top: 18px; padding: 14px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-f5f3ed); text-align: left; }
     .auth-app-offer strong { display: block; color: var(--t-49624d); font-size: 12px; }
     .auth-app-offer p { margin: 5px 0 0; color: var(--t-81847b); font-size: 11px; line-height: 1.45; }
@@ -441,7 +444,17 @@
     .scanner-dialog { width: min(440px, calc(100vw - 24px)); }
     .scanner-panel { padding: 16px 20px 20px; }
     .scanner-view { position: relative; overflow: hidden; border-radius: 12px; background: var(--b-242822); }
-    #barcode-video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+    #barcode-video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; opacity: 0; transition: opacity .2s ease; }
+    /* Kým kamera nebeží, video sa neukazuje (WebView by kreslil sivú ikonu prehrávania); namiesto neho je ikona fotoaparátu. */
+    .scanner-view[data-state="live"] #barcode-video { opacity: 1; }
+    .scanner-idle { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--t-d6d0c1); pointer-events: none; }
+    .scanner-view[data-state="live"] .scanner-idle { display: none; }
+    .scanner-idle svg { width: 56px; height: 56px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .scanner-view[data-state="loading"] .scanner-idle svg { animation: scanner-pulse 1.4s ease-in-out infinite; }
+    .scanner-idle .scanner-off { display: none; }
+    .scanner-view[data-state="off"] .scanner-idle .scanner-off { display: inline; }
+    .scanner-view:not([data-state="live"]) .scanner-frame { box-shadow: none; opacity: .3; }
+    @keyframes scanner-pulse { 50% { opacity: .4; } }
     .scanner-frame { position: absolute; top: 50%; left: 50%; width: 82%; height: 72px; border: 2px solid var(--l-ffffff); border-radius: 9px; box-shadow: 0 0 0 999px var(--s-00000055); transform: translate(-50%, -50%); pointer-events: none; }
     #barcode-status { margin-top: 12px; }
     .barcode-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -1580,6 +1593,7 @@
       <p id="auth-message" aria-live="polite">Overujem prihlásenie…</p>
       <a class="button primary" id="google-login" href="/auth/google" hidden><span class="google-mark" aria-hidden="true">G</span> Prihlásiť sa cez Google</a>
       <button class="button primary" id="google-login-disabled" type="button" disabled hidden><span class="google-mark" aria-hidden="true">G</span> Prihlásiť sa cez Google</button>
+      <div class="app-version" id="auth-app-version" hidden><span class="app-version-text"></span><button class="button primary" type="button" data-app-update hidden></button></div>
       <div class="auth-app-offer" id="android-app-offer">
         <strong>TyCitaj pre Android</strong>
         <p>Samostatná aplikácia s čítacím časovačom a oznámeniami.</p>
@@ -1844,6 +1858,7 @@
           <div class="profile-row-actions profile-row-select"><select id="rating-source" aria-label="Stránka s hodnoteniami"></select></div>
         </div>
       </section>
+      <div class="app-version" id="profile-app-version" hidden><span class="app-version-text"></span><button class="button primary" type="button" data-app-update hidden></button></div>
     </div>
     <div class="profile-dialog-footer"><button class="button" id="logout-button" type="button">Odhlásiť sa</button></div>
   </dialog>
@@ -1948,7 +1963,7 @@
   <dialog class="scanner-dialog" id="barcode-dialog" aria-labelledby="barcode-dialog-title">
     <div class="modal-head"><h2 id="barcode-dialog-title">Naskenuj ISBN knihy</h2><button class="modal-close" id="barcode-close" type="button" aria-label="Zavrieť skener">×</button></div>
     <div class="scanner-panel">
-      <div class="scanner-view"><video id="barcode-video" autoplay muted playsinline></video><span class="scanner-frame" aria-hidden="true"></span></div>
+      <div class="scanner-view" id="scanner-view" data-state="loading"><video id="barcode-video" autoplay muted playsinline poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video><span class="scanner-idle" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"></path><circle cx="12" cy="13" r="3.5"></circle><path class="scanner-off" d="M3 3l18 18"></path></svg></span><span class="scanner-frame" aria-hidden="true"></span></div>
       <p class="lookup-status" id="barcode-status" role="status" aria-live="polite">Namier zadný čiarový kód knihy do rámčeka.</p>
       <div class="barcode-actions" id="barcode-actions" hidden>
         <button class="button primary" id="barcode-settings" type="button" hidden>Otvoriť nastavenia</button>
@@ -2246,9 +2261,9 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=14"></script>
+  <script src="/i18n-en.js?v=15"></script>
   <script src="/capacitor.js?v=9.0.0"></script>
-  <script src="/native-android.js?v=3"></script>
+  <script src="/native-android.js?v=4"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
     const uiLanguage = localStorage.getItem("tycitaj-lang") === "en" ? "en" : "sk";
@@ -4293,6 +4308,88 @@
       }
     }
 
+    // Android appka: verzia na prihlasovacej stránke a v profile, upozornenie na novšie APK z GitHub Releases.
+    const appUpdateLaterKey = "tycitaj-app-update-later";
+    const appReleaseApi = "https://api.github.com/repos/Missto3/TyCitaj/releases/latest";
+    const appFallbackDownload = "https://github.com/Missto3/TyCitaj/releases/latest/download/tycitaj.apk";
+    let appUpdate = null;
+
+    function compareVersions(left, right) {
+      const a = String(left).split(".").map((part) => Number.parseInt(part, 10) || 0);
+      const b = String(right).split(".").map((part) => Number.parseInt(part, 10) || 0);
+      for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
+        const diff = (a[index] || 0) - (b[index] || 0);
+        if (diff) return diff;
+      }
+      return 0;
+    }
+
+    function showAppVersion(current) {
+      document.querySelectorAll(".app-version").forEach((box) => {
+        box.hidden = false;
+        box.querySelector(".app-version-text").textContent = `Android appka · verzia ${current}`;
+        const button = box.querySelector("[data-app-update]");
+        button.hidden = !appUpdate;
+        if (appUpdate) button.textContent = `Stiahnuť verziu ${appUpdate.latest}`;
+      });
+    }
+
+    function downloadAppUpdate() {
+      const url = appUpdate ? appUpdate.url : appFallbackDownload;
+      const bridge = window.TycitajAndroid;
+      const opened = bridge && typeof bridge.openExternal === "function" ? bridge.openExternal(url) : null;
+      Promise.resolve(opened).then((result) => { if (result === null) window.location.href = url; })
+        .catch(() => { window.location.href = url; });
+    }
+
+    async function checkAppUpdate() {
+      const bridge = window.TycitajAndroid;
+      if (!bridge || !bridge.isNative || typeof bridge.getAppInfo !== "function") return;
+      let current = "";
+      try {
+        current = String((await bridge.getAppInfo()).version || "");
+      } catch {
+        return;
+      }
+      if (!current) return;
+      showAppVersion(current);
+      if (!navigator.onLine) return;
+      let release;
+      try {
+        const response = await fetch(appReleaseApi, { cache: "no-store" });
+        if (!response.ok) return;
+        release = await response.json();
+      } catch {
+        return;
+      }
+      const latest = String(release.tag_name || "").replace(/^v/, "");
+      if (!latest || compareVersions(latest, current) <= 0) return;
+      const assets = Array.isArray(release.assets) ? release.assets : [];
+      const asset = assets.find((item) => /^tycitaj-[\d.]+\.apk$/.test(item.name)) || assets.find((item) => item.name === "tycitaj.apk");
+      appUpdate = { latest, current, url: asset ? asset.browser_download_url : appFallbackDownload };
+      showAppVersion(current);
+      let later = {};
+      try {
+        later = JSON.parse(localStorage.getItem(appUpdateLaterKey) || "{}") || {};
+      } catch {
+        later = {};
+      }
+      // „Neskôr“ platí pre túto verziu 3 dni; tlačidlo v profile a na prihlasovacej stránke ostáva.
+      if (later.version === latest && Date.now() - Number(later.at) < 3 * 24 * 60 * 60 * 1000) return;
+      if (confirmDialog.open) return;
+      const download = await askConfirm({
+        title: "Nová verzia aplikácie",
+        message: `Je dostupná verzia ${latest}, máš ${current}. Nainštaluj ju cez pôvodnú appku; knižnica ostane zachovaná.`,
+        confirmLabel: "Stiahnuť",
+        cancelLabel: "Neskôr",
+        tone: "primary"
+      });
+      if (download) downloadAppUpdate();
+      else localStorage.setItem(appUpdateLaterKey, JSON.stringify({ version: latest, at: Date.now() }));
+    }
+
+    document.querySelectorAll("[data-app-update]").forEach((button) => button.addEventListener("click", downloadAppUpdate));
+
     function askConfirm({ title, message, confirmLabel = "Potvrdiť", cancelLabel = "Zrušiť", tone = "danger" }) {
       confirmDialog.dataset.tone = tone;
       $("#confirm-accept").className = tone === "primary" ? "button primary" : "button danger-fill";
@@ -6010,7 +6107,12 @@
       status.hidden = !message;
     }
 
+    function setScannerView(state) {
+      $("#scanner-view").dataset.state = state;
+    }
+
     function setBarcodeStatus(message, state = "") {
+      if (state === "is-error") setScannerView("off");
       const status = $("#barcode-status");
       status.textContent = message;
       status.classList.remove("is-loading", "is-error", "is-success");
@@ -6024,6 +6126,7 @@
       if (scannerStream) scannerStream.getTracks().forEach((track) => track.stop());
       scannerStream = null;
       $("#barcode-video").srcObject = null;
+      setScannerView("off");
     }
 
     function setBarcodeActions({ retry = false, settings = false } = {}) {
@@ -6097,6 +6200,7 @@
 
     async function startBarcodeScanner() {
       setBarcodeActions();
+      setScannerView("loading");
       setBarcodeStatus("Pripravujem kameru…", "is-loading");
       if (!window.isSecureContext) {
         setBarcodeStatus("Kamera vyžaduje HTTPS. Otvor aplikáciu cez Cloudflare Tunnel.", "is-error");
@@ -6152,6 +6256,7 @@
         return;
       }
       scannerActive = true;
+      setScannerView("live");
       setBarcodeStatus("Namier zadný čiarový kód knihy do rámčeka.");
       scannerFrame = requestAnimationFrame(() => { void scanBarcodeFrame(detector); });
     }
@@ -7410,6 +7515,7 @@
       render();
     });
     void registerServiceWorker();
+    setTimeout(() => { void checkAppUpdate(); }, 1500);
     initializeAuth();
     setInterval(() => { if (timer.startedAt) updateTimerDisplay(); }, 1000);
   </script>
