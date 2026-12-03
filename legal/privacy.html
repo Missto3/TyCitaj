@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ochrana súkromia · TyCitaj</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light dark; --bg: #f5f2eb; --card: #fffefa; --text: #242822; --muted: #656a60; --accent: #49624d; --line: #e9e6de; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #1b1e1a; --card: #242822; --text: #ece9e2; --muted: #b7b9b0; --accent: #a3bd9c; --line: #3a3f37; } }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { width: min(760px, calc(100% - 32px)); margin: 32px auto 56px; padding: 28px clamp(18px, 4vw, 40px); border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+    h1 { margin: 0 0 4px; font: 600 28px Georgia, serif; }
+    h2 { margin: 28px 0 8px; font-size: 18px; color: var(--accent); }
+    p, li { color: var(--text); }
+    .muted { color: var(--muted); font-size: 13px; }
+    a { color: var(--accent); font-weight: 600; }
+    nav { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 18px; font-size: 13px; }
+    hr { margin: 40px 0; border: 0; border-top: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+<main>
+  <nav><a href="/">← TyCitaj</a><a href="#en">English</a><a href="/terms">Podmienky používania</a></nav>
+
+  <h1>Ochrana súkromia</h1>
+  <p class="muted">Platné od 3. 12. 2026</p>
+
+  <p>TyCitaj je súkromná knižnica a denník čítania. Tieto zásady vysvetľujú, aké údaje aplikácia spracúva, prečo a aké máš práva. Prevádzkovateľom a správcom údajov je {{OPERATOR}}, kontakt: {{CONTACT}}.</p>
+
+  <h2>Aké údaje spracúvame</h2>
+  <ul>
+    <li><strong>Údaje z Google prihlásenia:</strong> meno, e‑mailová adresa a profilová fotka. Heslo k Google účtu aplikácia nikdy nevidí.</li>
+    <li><strong>Tvoja knižnica:</strong> knihy, ktoré pridáš (názov, autor, ISBN, obálka, strany, žánre, hodnotenie, poznámky), stav čítania, záznamy čítania (dátum, minúty, strany), požičané knihy vrátane mien, ktoré k nim zadáš, a stav stopiek čítania.</li>
+    <li><strong>Nastavenia v zariadení:</strong> jazyk, vzhľad, cieľ čítania a podobné voľby sa ukladajú len v tvojom prehliadači alebo aplikácii.</li>
+  </ul>
+  <p>Mená ľudí, ktorým požičiavaš knihy, zadávaš ty. Zadávaj len toľko, koľko potrebuješ na vlastnú pripomienku.</p>
+
+  <h2>Prečo a na akom základe</h2>
+  <p>Údaje spracúvame len preto, aby aplikácia fungovala: aby si sa mohol prihlásiť, mal svoju knižnicu na všetkých zariadeniach a dostal pripomienky. Právnym základom je plnenie zmluvy, teda poskytovanie služby, o ktorú si požiadal (čl. 6 ods. 1 písm. b GDPR). Údaje nepredávame, nepoužívame na reklamu ani profilovanie a nezdieľame ich s nikým okrem služieb uvedených nižšie.</p>
+
+  <h2>Kde sú údaje uložené</h2>
+  <ul>
+    <li><strong>Server TyCitaj:</strong> tvoja knižnica a stav stopiek sú uložené na serveri prevádzkovateľa, oddelene pre každý účet.</li>
+    <li><strong>Tvoje zariadenie:</strong> kópia knižnice sa ukladá aj v prehliadači alebo aplikácii, aby fungovala bez internetu. Pri odhlásení sa vymaže.</li>
+  </ul>
+  <p>Pripravujeme zmenu, po ktorej bude knižnica uložená v tvojom zariadení a zálohovaná v priečinku <em>TyCitaj</em> na tvojom vlastnom Google Drive. Pred touto zmenou tieto zásady aktualizujeme.</p>
+
+  <h2>Služby tretích strán</h2>
+  <ul>
+    <li><strong>Google (prihlásenie):</strong> overenie identity cez Google OAuth. Aplikácia žiada len základný profil a e‑mail.</li>
+    <li><strong>Google Books a Open Library (vyhľadávanie kníh):</strong> keď hľadáš knihu, odošle sa hľadaný text alebo ISBN. Google Books sa pýta server TyCitaj, Open Library tvoje zariadenie priamo. Obálky kníh sa načítavajú z ich serverov.</li>
+  </ul>
+  <p>Používanie informácií získaných z Google API sa riadi <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a> vrátane požiadaviek na obmedzené použitie (Limited Use).</p>
+
+  <h2>Cookies</h2>
+  <p>Aplikácia používa jediný nevyhnutný cookie, <code>tycitaj_session</code>, ktorý ťa drží prihláseného najviac 7 dní. Nepoužíva analytické, reklamné ani sledovacie cookies.</p>
+
+  <h2>Ako dlho údaje uchovávame</h2>
+  <p>Kým účet používaš. Ak chceš svoje údaje vymazať, napíš na kontakt vyššie a knižnicu aj stav stopiek zo servera odstránime do 30 dní. Kópiu v zariadení vymaže odhlásenie.</p>
+
+  <h2>Tvoje práva</h2>
+  <ul>
+    <li>Prístup k údajom a ich prenosnosť: v profile si kedykoľvek stiahneš celú knižnicu ako JSON alebo CSV.</li>
+    <li>Oprava: knihy a záznamy upravíš priamo v aplikácii.</li>
+    <li>Vymazanie, obmedzenie spracúvania a námietka: na kontakt vyššie.</li>
+    <li>Sťažnosť: na Úrad na ochranu osobných údajov Slovenskej republiky, <a href="https://dataprotection.gov.sk">dataprotection.gov.sk</a>.</li>
+  </ul>
+
+  <h2>Deti</h2>
+  <p>Aplikácia nie je určená deťom mladším ako 16 rokov.</p>
+
+  <h2>Zmeny</h2>
+  <p>Pri podstatnej zmene (napríklad presune údajov na Google Drive) zásady aktualizujeme a v aplikácii na to upozorníme.</p>
+
+  <hr>
+
+  <h1 id="en" lang="en">Privacy Policy</h1>
+  <div lang="en">
+  <p class="muted">Effective 3 December 2026</p>
+
+  <p>TyCitaj is a private library and reading journal. This policy explains what data the app processes, why, and what your rights are. The operator and data controller is {{OPERATOR}}, contact: {{CONTACT}}.</p>
+
+  <h2>What data we process</h2>
+  <ul>
+    <li><strong>Google sign-in data:</strong> name, email address and profile picture. The app never sees your Google password.</li>
+    <li><strong>Your library:</strong> books you add (title, author, ISBN, cover, pages, genres, rating, notes), reading status, reading records (date, minutes, pages), lent and borrowed books including the names you enter for them, and the state of the reading timer.</li>
+    <li><strong>Device settings:</strong> language, appearance, reading goal and similar choices are stored only in your browser or app.</li>
+  </ul>
+  <p>You enter the names of people you lend books to yourself. Enter only what you need for your own reminder.</p>
+
+  <h2>Why and on what basis</h2>
+  <p>We process data only to make the app work: to let you sign in, keep your library on all your devices and send you reminders. The legal basis is the performance of a contract, i.e. providing the service you asked for (Art. 6(1)(b) GDPR). We do not sell data, use it for advertising or profiling, or share it with anyone except the services listed below.</p>
+
+  <h2>Where data is stored</h2>
+  <ul>
+    <li><strong>TyCitaj server:</strong> your library and timer state are stored on the operator's server, separately for each account.</li>
+    <li><strong>Your device:</strong> a copy of the library is also stored in the browser or app so it works offline. Signing out deletes it.</li>
+  </ul>
+  <p>We are preparing a change after which the library will be stored on your device and backed up in a <em>TyCitaj</em> folder on your own Google Drive. We will update this policy before that change.</p>
+
+  <h2>Third-party services</h2>
+  <ul>
+    <li><strong>Google (sign-in):</strong> identity verification through Google OAuth. The app asks only for your basic profile and email.</li>
+    <li><strong>Google Books and Open Library (book search):</strong> when you search for a book, the search text or ISBN is sent. Google Books is queried by the TyCitaj server, Open Library directly by your device. Book covers are loaded from their servers.</li>
+  </ul>
+  <p>TyCitaj's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+  <h2>Cookies</h2>
+  <p>The app uses a single strictly necessary cookie, <code>tycitaj_session</code>, which keeps you signed in for at most 7 days. It uses no analytics, advertising or tracking cookies.</p>
+
+  <h2>How long we keep data</h2>
+  <p>For as long as you use your account. To have your data deleted, write to the contact above and we will remove your library and timer state from the server within 30 days. Signing out deletes the copy on your device.</p>
+
+  <h2>Your rights</h2>
+  <ul>
+    <li>Access and portability: download your whole library as JSON or CSV from your profile at any time.</li>
+    <li>Rectification: edit books and records directly in the app.</li>
+    <li>Erasure, restriction and objection: through the contact above.</li>
+    <li>Complaint: to the Office for Personal Data Protection of the Slovak Republic, <a href="https://dataprotection.gov.sk">dataprotection.gov.sk</a>, or the supervisory authority in your country.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>The app is not intended for children under 16.</p>
+
+  <h2>Changes</h2>
+  <p>If anything important changes (for example the move to Google Drive), we will update this policy and tell you in the app.</p>
+  </div>
+</main>
+</body>
+</html>

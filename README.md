@@ -37,7 +37,11 @@ Premenné prostredia: `PORT` (predvolene `3000`), `DATA_FILE` (predvolene `./dat
 
 Na lokálnom počítači funguje OAuth cez `http://localhost`. Pri prístupe z telefónu alebo cez internet použi HTTPS adresu (napríklad Cloudflare Tunnel) a tú istú adresu nastav ako `APP_BASE_URL` aj v Google Cloud Console. Nepoužívaj HTTP LAN IP pre Google callback. Súbor `.env` obsahuje tajný kľúč a nesmie sa zdieľať ani commitovať.
 
-Prihlásenie povoľuje iba overené e-mailové adresy uvedené v `GOOGLE_ALLOWED_EMAIL`; viac adries oddeľ čiarkou. Po zmene `.env` reštartuj aplikáciu. Martinus, Goodreads, Databáze knih a načítanie knihy z odkazu na inú stránku než Google Books čítajú cudzie stránky, preto ich môžu používať len účty v `BRAND_SOURCES_EMAIL` (čiarkou oddelené; bez nastavenia iba prvý účet z `GOOGLE_ALLOWED_EMAIL`). Ostatní majú Google Books a Open Library a server im tieto zdroje odmietne (403). Relácie platia najviac 7 dní a po reštarte servera sa z bezpečnostných dôvodov zrušia.
+Prihlásenie povoľuje iba overené e-mailové adresy uvedené v `GOOGLE_ALLOWED_EMAIL`; viac adries oddeľ čiarkou. Po zmene `.env` reštartuj aplikáciu. Martinus, Goodreads, Databáze knih a načítanie knihy z odkazu na inú stránku než Google Books čítajú cudzie stránky, preto ich môžu používať len účty v `BRAND_SOURCES_EMAIL` (čiarkou oddelené; bez nastavenia iba prvý účet z `GOOGLE_ALLOWED_EMAIL`). Ostatní majú Google Books a Open Library a server im tieto zdroje odmietne (403). Google Books bez kľúča zdieľa denný limit so všetkými aplikáciami a často vracia HTTP 429; nastav preto `GOOGLE_BOOKS_API_KEY` (Google Cloud Console → zapnúť „Books API“ → Credentials → API key, odporúčané obmedziť len na Books API). Vyhľadávanie v Google Books ide cez server, kľúč sa do prehliadača nedostane.
+
+Hľadanie podľa ISBN ide v poradí: vlastná knižnica (kniha, ktorú už máš, sa rovno otvorí), spoločný katalóg TyCitaj na serveri, až potom Google Books a Open Library. Katalóg je súbor `catalog.json` vedľa knižníc v dátovom priečinku. Pri štarte servera sa doplní z kníh s ISBN, ktoré už sú v knižniciach, a potom z každej uloženej knihy a z odpovedí Google Books. Obsahuje len názov, autora, ISBN, počet strán, obálku (iba odkaz https) a žánre; stav čítania, poznámky, hodnotenia ani výpožičky do neho nejdú.
+
+Stránky `/privacy` a `/terms` (SK aj EN, šablóny v priečinku `legal/`) potrebujú pre Google overenie OAuth meno prevádzkovateľa a kontakt: nastav `TYCITAJ_OPERATOR` (napr. meno a priezvisko) a `TYCITAJ_CONTACT_EMAIL`. Neprihlásený návštevník vidí na `/` úvodnú stránku s popisom aplikácie a tlačidlom „Vyskúšať bez prihlásenia“: ukážka beží celá v prehliadači s vymyslenou knižnicou, nič neukladá na server ani do offline úložiska a po zatvorení zmizne. Relácie platia najviac 7 dní a po reštarte servera sa z bezpečnostných dôvodov zrušia.
 
 ## Funkcie
 
@@ -92,7 +96,7 @@ Novú verziu nainštaluj cez pôvodnú. Odinštalovanie zmaže neodoslané offli
 
 Používateľské knižnice sa po migrácii nebudú ukladať na serveri TyCitaj. Server zostane potrebný pre web a API aplikácie, napríklad prihlásenie a vyhľadávanie v katalógoch. Synchronizácia s Drive nebude okamžitá, keď je druhé zariadenie vypnuté alebo aplikácia zatvorená; zariadenie načíta najnovšie dáta pri ďalšom otvorení alebo obnovení aplikácie.
 
-**Umiestnenie súboru v Drive ešte treba vybrať.** Odporúčaný je používateľovi viditeľný súbor v priečinku `TyCitaj`, aby si ho mohol stiahnuť a ponechať aj po odinštalovaní aplikácie. Alternatívou je skrytý aplikačný priečinok, ktorý používateľ v Drive nevidí. Pred implementáciou synchronizácie treba potvrdiť jednu z možností.
+**Umiestnenie súboru v Drive je rozhodnuté (3. 12. 2026):** používateľovi viditeľný súbor v priečinku `TyCitaj` na jeho Drive (oprávnenie `drive.file`), aby si ho mohol stiahnuť a ponechať aj po odinštalovaní aplikácie.
 
 ### APK bez Google Play
 

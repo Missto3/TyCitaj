@@ -1,17 +1,18 @@
-const CACHE_NAME = "tycitaj-shell-v29";
+const CACHE_NAME = "tycitaj-shell-v32";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/offline-store.js?v=2",
-  "/i18n-en.js?v=17",
+  "/i18n-en.js?v=20",
   "/capacitor.js?v=9.0.0",
-  "/native-android.js?v=4",
+  "/native-android.js?v=5",
   "/manifest.webmanifest",
   "/favicon.svg",
   "/apple-touch-icon.png",
   "/icon-192.png",
   "/icon-512.png",
-  "/images/martinus-mark.png",
+@@@ END
+
   "/fonts/dm-sans-latin.woff2",
   "/fonts/dm-sans-latin-ext.woff2",
   "/fonts/playfair-display-latin.woff2",

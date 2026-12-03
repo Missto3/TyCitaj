@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import androidx.core.content.ContextCompat;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -80,6 +81,14 @@ public class TyCitajTimerPlugin extends Plugin {
         } catch (SecurityException error) {
             call.reject("Android nepovolil zobrazenie notifikácie časovača.", error);
         }
+    }
+
+    // The page sends every loan reminder (day before the return date); the alarm is kept natively, so it rings with the app closed.
+    @PluginMethod
+    public void syncLoanReminders(PluginCall call) {
+        JSArray reminders = call.getArray("reminders", new JSArray());
+        LoanReminders.sync(getContext(), reminders);
+        call.resolve();
     }
 
     // Opens this app's system settings page, where a permanently denied permission (camera) can be allowed.

@@ -195,6 +195,7 @@
     beginLogin,
     requestNotificationPermission: () => Timer.requestNotificationPermission(),
     syncTimer: (state) => Timer.syncTimer(state),
+    syncLoanReminders: (reminders) => Timer.syncLoanReminders({ reminders }),
     openAppSettings: () => Timer.openAppSettings(),
     getAppInfo: () => App.getInfo(),
     openExternal: (url) => Browser.open({ url })

@@ -65,6 +65,28 @@ app.use(express.json({ limit: "12mb" }));
 app.get("/capacitor.js", (req, res) => {
   res.sendFile(path.join(__dirname, "node_modules", "@capacitor", "core", "dist", "capacitor.js"));
 });
+// Logo Martinusu je cudzia značka: vydá sa len prihláseným účtom so značkovými zdrojmi.
+app.get("/images/martinus-mark.png", (req, res, next) => {
+  const session = getSession(req);
+  if (session && canUseBrandSources(session.email)) return next();
+  res.status(404).end();
+});
+
+// Zásady ochrany súkromia a podmienky: prevádzkovateľ a kontakt sa doplnia z premenných prostredia.
+const legalPages = { "/privacy": "privacy.html", "/terms": "terms.html" };
+app.get(Object.keys(legalPages), async (req, res, next) => {
+  try {
+    const template = await fs.readFile(path.join(__dirname, "legal", legalPages[req.path]), "utf8");
+    const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+    const operator = escape(process.env.TYCITAJ_OPERATOR || "prevádzkovateľ aplikácie TyCitaj");
+    const contact = String(process.env.TYCITAJ_CONTACT_EMAIL || "").trim();
+    const contactHtml = contact ? `<a href="mailto:${escape(contact)}">${escape(contact)}</a>` : "kontakt uvedený na stránke aplikácie";
+    res.type("html").send(template.replaceAll("{{OPERATOR}}", operator).replaceAll("{{CONTACT}}", contactHtml));
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.use(express.static(path.join(__dirname, "public")));
 
 let writeQueue = Promise.resolve();
@@ -413,6 +435,116 @@ async function writeLibraryFile(data, filePath) {
 
 async function writeLibrary(data, email) {
   await writeLibraryFile(data, userLibraryFile(email));
+  rememberCatalogBooks(data.books);
+}
+
+// Spoločný katalóg kníh TyCitaj: bibliografické údaje podľa ISBN (názov, autor, strany, obálka, žánre).
+// Napĺňa sa z kníh, ktoré používatelia uložia, a z odpovedí Google Books, aby sa tá istá kniha
+// nemusela hľadať na webe znova. Neobsahuje nič osobné: stav čítania, poznámky, hodnotenia ani výpožičky.
+const catalogFile = path.join(dataDir, "catalog.json");
+let catalogBooks = new Map();
+let catalogSaveTimer = null;
+
+function catalogEntryFromBook(book) {
+  const isbn = isbn13(book && book.isbn);
+  const title = String((book && book.title) || "").replace(/\s+/g, " ").trim().slice(0, 300);
+  if (!isbn || !title) return null;
+  const cover = typeof book.cover === "string" && /^https:\/\//.test(book.cover) && book.cover.length <= 1000 ? book.cover : "";
+  const genres = (Array.isArray(book.genres) ? book.genres : String(book.genres || "").split(","))
+    .map((genre) => String(genre).trim()).filter((genre) => genre && genre.length <= 40).slice(0, 5);
+  return {
+    isbn,
+    title,
+    author: String(book.author || "").replace(/\s+/g, " ").trim().slice(0, 300),
+    totalPages: Number(book.totalPages) > 0 && Number(book.totalPages) < 20000 ? Math.round(Number(book.totalPages)) : 0,
+    cover,
+    genres
+  };
+}
+
+function rememberCatalogBooks(list) {
+  let changed = false;
+  for (const book of Array.isArray(list) ? list : []) {
+    const entry = catalogEntryFromBook(book);
+    if (!entry) continue;
+    const existing = catalogBooks.get(entry.isbn);
+    if (!existing) {
+      catalogBooks.set(entry.isbn, { ...entry, updatedAt: new Date().toISOString() });
+      changed = true;
+      continue;
+    }
+    // Doplní len to, čo v katalógu chýba; prvý záznam sa neprepisuje.
+    const merged = { ...existing };
+    for (const key of ["author", "totalPages", "cover"]) if (!merged[key] && entry[key]) merged[key] = entry[key];
+    if (!merged.genres.length && entry.genres.length) merged.genres = entry.genres;
+    if (JSON.stringify(merged) !== JSON.stringify(existing)) {
+      merged.updatedAt = new Date().toISOString();
+      catalogBooks.set(entry.isbn, merged);
+      changed = true;
+    }
+  }
+  if (changed) scheduleCatalogSave();
+}
+
+function scheduleCatalogSave() {
+  clearTimeout(catalogSaveTimer);
+  catalogSaveTimer = setTimeout(async () => {
+    const temporaryFile = `${catalogFile}.${randomUUID()}.tmp`;
+    try {
+      await fs.mkdir(path.dirname(catalogFile), { recursive: true });
+      const books = Object.fromEntries([...catalogBooks.entries()].sort(([left], [right]) => left.localeCompare(right)));
+      await fs.writeFile(temporaryFile, `${JSON.stringify({ version: 1, books }, null, 2)}\n`, "utf8");
+      await fs.rename(temporaryFile, catalogFile);
+    } catch (error) {
+      await fs.rm(temporaryFile, { force: true }).catch(() => {});
+      console.error("Katalóg kníh sa nepodarilo uložiť:", error.message);
+    }
+  }, 2000);
+}
+
+// Pri štarte načíta katalóg a doplní ho knihami, ktoré už sú v knižniciach používateľov.
+async function loadCatalog() {
+  try {
+    const data = JSON.parse(await fs.readFile(catalogFile, "utf8"));
+    for (const [isbn, entry] of Object.entries((data && data.books) || {})) {
+      if (isbn13(isbn) === isbn && entry && entry.title) catalogBooks.set(isbn, { ...entry, isbn, genres: Array.isArray(entry.genres) ? entry.genres : [] });
+    }
+  } catch (error) {
+    if (error.code !== "ENOENT") console.error("Katalóg kníh sa nepodarilo načítať:", error.message);
+  }
+  const before = catalogBooks.size;
+  const files = [dataFile];
+  try {
+    for (const userId of await fs.readdir(path.join(dataDir, "users"))) files.push(path.join(dataDir, "users", userId, "library.json"));
+  } catch (error) {
+    if (error.code !== "ENOENT") console.error("Priečinok používateľov sa nepodarilo prečítať:", error.message);
+  }
+  for (const file of files) {
+    try {
+      rememberCatalogBooks((await readLibraryFile(file)).books);
+    } catch (error) {
+      if (error.code !== "ENOENT") console.error(`Knižnicu ${path.basename(path.dirname(file))} sa nepodarilo pridať do katalógu:`, error.message);
+    }
+  }
+  console.log(`Katalóg kníh: ${catalogBooks.size} ISBN (${catalogBooks.size - before} nových z knižníc).`);
+}
+
+function rememberGoogleBooksItem(query, data) {
+  const isbn = isbn13(String(query).replace(/^isbn:/i, ""));
+  if (!/^isbn:/i.test(query) || !isbn) return;
+  const info = data && Array.isArray(data.items) && data.items[0] && data.items[0].volumeInfo;
+  if (!info || !info.title) return;
+  const identifiers = Array.isArray(info.industryIdentifiers) ? info.industryIdentifiers.map((entry) => isbn13(entry.identifier)) : [];
+  if (!identifiers.includes(isbn)) return;
+  const image = info.imageLinks && (info.imageLinks.thumbnail || info.imageLinks.smallThumbnail);
+  rememberCatalogBooks([{
+    isbn,
+    title: info.subtitle ? `${info.title}: ${info.subtitle}` : info.title,
+    author: Array.isArray(info.authors) ? info.authors.join(", ") : "",
+    totalPages: info.pageCount,
+    cover: image ? String(image).replace(/^http:/, "https:").replace("&edge=curl", "") : "",
+    genres: info.categories
+  }]);
 }
 
 function serializedWrite(operation) {
@@ -1011,6 +1143,35 @@ async function lookupBookLink(value) {
   return book;
 }
 
+// Vyhľadávanie v Google Books ide cez server, aby sa použil kľúč TyCitaj. Rovnaký dopyt sa 10 minút neopakuje.
+const googleBooksSearchCache = new Map();
+app.get("/api/lookup/google-books", async (req, res) => {
+  const query = String(req.query.q || "").replace(/\s+/g, " ").trim().slice(0, 300);
+  if (query.length < 2) return res.status(400).json({ error: "Zadaj názov, autora alebo ISBN." });
+  const cached = googleBooksSearchCache.get(query);
+  if (cached && Date.now() - cached.at < 10 * 60 * 1000) return res.json(cached.data);
+  try {
+    const data = await fetchCatalogJson(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=5`);
+    if (googleBooksSearchCache.size > 500) googleBooksSearchCache.clear();
+    googleBooksSearchCache.set(query, { at: Date.now(), data });
+    rememberGoogleBooksItem(query, data);
+    res.json(data);
+  } catch (error) {
+    const status = Number((String(error.message).match(/HTTP (\d{3})/) || [])[1]);
+    res.status(status === 429 ? 429 : 502).json({ error: status === 429 ? "Google Books momentálne obmedzuje vyhľadávanie." : "Google Books neodpovedá." });
+  }
+});
+
+app.get("/api/catalog/isbn/:isbn", (req, res) => {
+  const isbn = isbn13(req.params.isbn);
+  if (!isbn) return res.status(400).json({ error: "Neplatné ISBN." });
+  const entry = catalogBooks.get(isbn);
+  if (!entry) return res.status(404).json({ error: "Kniha v katalógu TyCitaj nie je." });
+  // Obálky z Martinusu dostanú len účty so značkovými zdrojmi.
+  const cover = /^https:\/\/([^/]+\.)?mrtns\.sk\//.test(entry.cover) && !canUseBrandSources(req.user.email) ? "" : entry.cover;
+  res.json({ isbn: entry.isbn, title: entry.title, author: entry.author, totalPages: entry.totalPages, cover, genres: entry.genres });
+});
+
 app.post("/api/lookup/complete", async (req, res) => {
   const body = req.body || {};
   const book = {
@@ -1213,7 +1374,20 @@ async function findMartinusBookByTitle(book) {
   return found && titlesMatch(found.title, book.title) ? found : null;
 }
 
+// Google Books bez kľúča zdieľa denný limit so všetkými aplikáciami na svete a často vracia HTTP 429.
+// S vlastným kľúčom (GOOGLE_BOOKS_API_KEY, zadarmo 1000 dopytov denne) má TyCitaj vlastný limit.
+const googleBooksApiKey = String(process.env.GOOGLE_BOOKS_API_KEY || "").trim();
+
+function withGoogleBooksKey(url) {
+  if (!googleBooksApiKey) return url;
+  const parsed = new URL(url);
+  if (parsed.hostname !== "www.googleapis.com" || !parsed.pathname.startsWith("/books/")) return url;
+  parsed.searchParams.set("key", googleBooksApiKey);
+  return parsed.toString();
+}
+
 async function fetchCatalogJson(url) {
+  url = withGoogleBooksKey(url);
   const response = await fetch(url, {
     headers: { Accept: "application/json", "User-Agent": "TyCitaj/1.0 (+local book library)" },
     signal: AbortSignal.timeout(10000)
@@ -1699,4 +1873,5 @@ app.use((error, req, res, next) => {
 
 app.listen(port, "0.0.0.0", () => {
   console.log(`TyCitaj počúva na porte ${port}`);
+  loadCatalog().catch((error) => console.error("Katalóg kníh sa nepodarilo pripraviť:", error.message));
 });
