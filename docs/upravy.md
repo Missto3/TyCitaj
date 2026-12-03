@@ -57,7 +57,7 @@ Stav k 1. 12. 2026: doterajšie zmeny aplikácie sú v commitoch; aktuálny plá
 | 14 | Duplicitné „Prečítané“ | Opravené |
 | 15 | Martinus podľa ISBN | Hotové; vzorka 10 kníh: 10 nájdených |
 | 16 | Skener vo výbere knihy | Hotové |
-| 17 | APK | Rozpracované (pozri `README.md`) |
+| 17 | APK | Hotové okrem widgetu (pozri `README.md`) |
 | 18 | Hromadné doplnenie z Martinusu | Hotové: Profil → Doplniť údaje z Martinusu |
 | 19 | Nedávne čítanie: 5 | Hotové |
 | 20 | Vlastný dizajn | Prerobené; čaká na ručnú kontrolu vzhľadu |
@@ -250,6 +250,14 @@ Doplnené ten istý deň:
 - **Pripomienka mimo aplikácie** (notifikácia pri zatvorenej appke) nie je: vyžadovala by push správy zo servera.
 - **Zoznam nenájdených** drží server v pamäti úlohy a prehliadač v `localStorage`; po reštarte servera ostane len v prehliadači, kde sa načítanie spustilo.
 
+## Chyby z Trella (3. 12. 2026)
+
+| Karta | Stav | Riešenie |
+|---|---|---|
+| Ručný čitateľský záznam nemení stav knihy | hotové, čaká na test | Zapísaná časť knihy prepne „Chcem čítať“ a „Čaká na vydanie“ na „Čítam“; nový záznam to urobí aj pri „Pozastavené“ a „Nedočítané“ (úprava starého záznamu ich nechá). Všetky strany ako doteraz znamenajú „Prečítané“. Uloženie knihy v stave „Čítam“ s aktuálnou stranou rovnou poslednej ju prepne na „Prečítané“. |
+| Skenovanie ISBN: chyba povolenia kamery v appke | hotové, treba nové APK | Manifest nežiadal povolenie `CAMERA`, takže WebView kameru zamietol bez opýtania. Teraz sa Android opýta systémovým dialógom. Ak je prístup zamietnutý, skener namiesto červenej chyby vysvetlí, čo treba povoliť, a ponúkne „Otvoriť nastavenia“ (len v appke) a „Skúsiť znova“. Po návrate z nastavení sa kamera spustí sama. |
+| Import: hláška o duplicitných ID | hotové, čaká na test | Server import s rovnakým ID viac kníh už neodmietne: tú istú knihu zlúči (ostane novšia verzia, záznamy čítania sa spoja), inej knihe dá nové ID. Hláška po importe uvedie, koľko duplicít sa vyriešilo. Tlačidlo importu sa po prvom ťuknutí hneď zablokuje, aby sa import nespustil dvakrát. |
+
 ## Dizajn: z čoho vychádza
 
 Použité pravidlá zo súčasnej praxe UI/UX:
@@ -282,6 +290,5 @@ Stav, plán a postup zostavenia sú v `README.md`.
 
 - Ručne skontrolovať nový vzhľad na webe aj mobile.
 - Znova importovať zálohu Bookmory, aby sa doplnili dátumy dočítania.
-- README ešte nepopisuje nové funkcie.
 - Skontrolovať tmavý režim a témy na všetkých obrazovkách; farby sa počítajú automaticky a niektoré miesta môžu potrebovať doladenie.
 - Angličtina: doplniť texty, ktoré ostanú slovenské.

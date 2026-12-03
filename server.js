@@ -1459,6 +1459,40 @@ app.get("/api/export", async (req, res, next) => {
   }
 });
 
+// Rovnaké ID v importe: tá istá kniha sa zlúči (ostane novšia verzia, záznamy čítania sa spoja),
+// iná kniha s tým istým ID dostane nové ID. Import kvôli tomu nezlyhá.
+function resolveImportDuplicates(books) {
+  const byId = new Map();
+  const result = [];
+  let duplicates = 0;
+  for (const book of books) {
+    const index = byId.get(book.id);
+    if (index === undefined) {
+      byId.set(book.id, result.length);
+      result.push(book);
+      continue;
+    }
+    duplicates += 1;
+    const kept = result[index];
+    if (findDuplicateBook([kept], book)) {
+      const newer = (Date.parse(book.updatedAt) || 0) >= (Date.parse(kept.updatedAt) || 0) ? book : kept;
+      const seen = new Set();
+      const sessions = [...(kept.sessions || []), ...(book.sessions || [])].filter((session) => {
+        const key = JSON.stringify(session);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      result[index] = { ...newer, sessions };
+    } else {
+      const renamed = { ...book, id: randomUUID() };
+      byId.set(renamed.id, result.length);
+      result.push(renamed);
+    }
+  }
+  return { books: result, duplicates };
+}
+
 function decodeBookmoryUpload(value) {
   if (typeof value !== "string" || !value || value.length > 11_184_812 ||
       value.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(value)) {
@@ -1491,14 +1525,9 @@ app.post("/api/import", async (req, res, next) => {
       : null;
     const books = importedBooks || (Array.isArray(req.body) ? req.body : req.body && req.body.books);
     if (!Array.isArray(books)) return res.status(400).json({ error: "Import musí obsahovať zoznam kníh." });
-    const normalized = books.map((book) => normalizeBook(book, book));
-    const ids = new Set();
-    for (const book of normalized) {
-      if (ids.has(book.id)) return res.status(400).json({ error: "Import obsahuje duplicitné ID kníh." });
-      ids.add(book.id);
-    }
+    const { books: normalized, duplicates } = resolveImportDuplicates(books.map((book) => normalizeBook(book, book)));
     await serializedWrite(() => writeLibrary({ version: 1, books: normalized }, req.user.email));
-    res.json({ imported: normalized.length });
+    res.json({ imported: normalized.length, duplicates });
   } catch (error) {
     if (error instanceof BookmoryFormatError) return res.status(400).json({ error: error.message });
     if (error.message.includes("povinný") || error.message.includes("príliš dlhý") || error.message.includes("objekt")) {

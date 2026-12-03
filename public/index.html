@@ -444,6 +444,8 @@
     #barcode-video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
     .scanner-frame { position: absolute; top: 50%; left: 50%; width: 82%; height: 72px; border: 2px solid var(--l-ffffff); border-radius: 9px; box-shadow: 0 0 0 999px var(--s-00000055); transform: translate(-50%, -50%); pointer-events: none; }
     #barcode-status { margin-top: 12px; }
+    .barcode-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .barcode-actions[hidden] { display: none; }
     .scanner-panel > .field-help { margin-top: 8px; }
     .lookup-status { display: flex; align-items: center; gap: 9px; margin-top: 8px; padding: 9px 11px; border-radius: 8px; background: var(--b-edf2e9); color: var(--t-405d44); font-size: 11px; line-height: 1.45; }
     .lookup-status[hidden] { display: none; }
@@ -1948,6 +1950,10 @@
     <div class="scanner-panel">
       <div class="scanner-view"><video id="barcode-video" autoplay muted playsinline></video><span class="scanner-frame" aria-hidden="true"></span></div>
       <p class="lookup-status" id="barcode-status" role="status" aria-live="polite">Namier zadný čiarový kód knihy do rámčeka.</p>
+      <div class="barcode-actions" id="barcode-actions" hidden>
+        <button class="button primary" id="barcode-settings" type="button" hidden>Otvoriť nastavenia</button>
+        <button class="button" id="barcode-retry" type="button" hidden>Skúsiť znova</button>
+      </div>
       <small class="field-help">Skenujeme EAN‑13 s ISBN‑13 (začína na 978 alebo 979). Kamera potrebuje povolenie a HTTPS.</small>
     </div>
   </dialog>
@@ -2240,9 +2246,9 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=13"></script>
+  <script src="/i18n-en.js?v=14"></script>
   <script src="/capacitor.js?v=9.0.0"></script>
-  <script src="/native-android.js?v=2"></script>
+  <script src="/native-android.js?v=3"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
     const uiLanguage = localStorage.getItem("tycitaj-lang") === "en" ? "en" : "sk";
@@ -5821,11 +5827,17 @@
         sessions.push(session);
       }
       const currentPage = hasPageRange ? Math.max(Number(book.currentPage) || 0, endPage) : Number(book.currentPage) || 0;
+      const isEditing = Boolean(editingSession);
       // Posledná strana knihy znamená dočítané: stav sa prepne sám.
       const finished = (wholeBook || hasPageRange && Number(book.totalPages) > 0 && endPage >= Number(book.totalPages)) && book.status !== "Prečítané";
-      const finishedFields = finished ? { status: "Prečítané", completedAt: session.date } : {};
+      // Zapísaná časť knihy znamená, že sa kniha číta. Pozastavenú alebo nedočítanú knihu prepne len nový záznam,
+      // úprava starého záznamu ju nechá tak.
+      const startsReading = !finished && currentPage > 0 && (
+        ["Chcem čítať", "Čaká na vydanie"].includes(book.status) ||
+        !isEditing && ["Pozastavené", "Nedočítané"].includes(book.status));
+      const finishedFields = finished ? { status: "Prečítané", completedAt: session.date } :
+        startsReading ? { status: "Čítam" } : {};
       const submit = $("#reading-session-form button[type='submit']");
-      const isEditing = Boolean(editingSession);
       submit.disabled = true;
       submit.setAttribute("aria-busy", "true");
       try {
@@ -5836,7 +5848,9 @@
         });
         readingSessionDialog.close();
         await loadBooks();
-        showToast(finished ? `Dočítané! „${book.title}“ je medzi prečítanými.` : isEditing ? "Záznam bol upravený." : "Záznam bol pridaný.", "ok");
+        showToast(finished ? `Dočítané! „${book.title}“ je medzi prečítanými.` :
+          startsReading ? `Záznam bol uložený. „${book.title}“ je teraz medzi rozčítanými.` :
+          isEditing ? "Záznam bol upravený." : "Záznam bol pridaný.", "ok");
       } catch (error) {
         showToast(`Záznam čítania sa nepodarilo uložiť: ${error.message}`);
       } finally {
@@ -5946,18 +5960,22 @@
     }
 
     async function importLibrary() {
+      const button = $("#import-confirm-accept");
+      // Dvojité ťuknutie nesmie spustiť import dvakrát.
+      if (button.disabled) return;
       if (!pendingImportFormat || pendingImportPayload === null) {
         return showToast("Najprv vyber platnú JSON alebo Bookmory zálohu.");
       }
-      const pendingChanges = await getPendingChanges();
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      const pendingChanges = await getPendingChanges().catch(() => []);
       if (pendingChanges.length) {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
         return showToast("Pred importom najprv zosynchronizuj alebo vyrieš čakajúce zmeny.");
       }
       const importFormat = pendingImportFormat;
       const importPayload = pendingImportPayload;
-      const button = $("#import-confirm-accept");
-      button.disabled = true;
-      button.setAttribute("aria-busy", "true");
       try {
         const result = await api("/api/import", {
           method: "POST",
@@ -5972,7 +5990,9 @@
         persistTimer();
         importConfirmDialog.close();
         await loadBooks();
-        showToast(`Import hotový · ${result.imported} kníh.`);
+        showToast(result.duplicates
+          ? `Import hotový · ${result.imported} kníh. Duplicitné záznamy v súbore (${result.duplicates}) sa vyriešili automaticky.`
+          : `Import hotový · ${result.imported} kníh.`, "ok");
       } catch (error) {
         showToast(`Import sa nepodarilo dokončiť: ${error.message}`);
       } finally {
@@ -6004,6 +6024,21 @@
       if (scannerStream) scannerStream.getTracks().forEach((track) => track.stop());
       scannerStream = null;
       $("#barcode-video").srcObject = null;
+    }
+
+    function setBarcodeActions({ retry = false, settings = false } = {}) {
+      $("#barcode-actions").hidden = !retry && !settings;
+      $("#barcode-retry").hidden = !retry;
+      $("#barcode-settings").hidden = !settings;
+    }
+
+    // Zamietnutý prístup ku kamere nie je chyba aplikácie: vysvetliť, ako ho povoliť, a ponúknuť cestu späť.
+    function showCameraBlocked() {
+      const nativeApp = window.TycitajAndroid && typeof window.TycitajAndroid.openAppSettings === "function";
+      setBarcodeStatus(nativeApp
+        ? "Na skenovanie potrebuje TyCitaj prístup ku kamere. Povoľ ho v nastaveniach aplikácie (Povolenia → Fotoaparát) a vráť sa sem."
+        : "Na skenovanie treba povoliť prístup ku kamere. Povoľ ho v nastaveniach stránky (ikona vedľa adresy) a skús znova.");
+      setBarcodeActions({ retry: true, settings: nativeApp });
     }
 
     function bookIsbnFromBarcode(rawValue) {
@@ -6061,6 +6096,7 @@
     }
 
     async function startBarcodeScanner() {
+      setBarcodeActions();
       setBarcodeStatus("Pripravujem kameru…", "is-loading");
       if (!window.isSecureContext) {
         setBarcodeStatus("Kamera vyžaduje HTTPS. Otvor aplikáciu cez Cloudflare Tunnel.", "is-error");
@@ -6089,7 +6125,17 @@
         scannerStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" } } });
       } catch (error) {
         stopBarcodeScanner();
-        setBarcodeStatus(`Kameru sa nepodarilo spustiť (${error.name || "chyba"}). Povoľ prístup ku kamere a skús znova.`, "is-error");
+        if (error && (error.name === "NotAllowedError" || error.name === "SecurityError")) {
+          showCameraBlocked();
+        } else if (error && error.name === "NotFoundError") {
+          setBarcodeStatus("Zariadenie nemá dostupnú kameru. Zadaj ISBN ručne.", "is-error");
+        } else if (error && error.name === "NotReadableError") {
+          setBarcodeStatus("Kameru práve používa iná aplikácia. Zavri ju a skús znova.", "is-error");
+          setBarcodeActions({ retry: true });
+        } else {
+          setBarcodeStatus("Kameru sa nepodarilo spustiť. Skús to znova alebo zadaj ISBN ručne.", "is-error");
+          setBarcodeActions({ retry: true });
+        }
         return;
       }
       if (!barcodeDialog.open) {
@@ -6424,6 +6470,18 @@
     $("#lookup-isbn").addEventListener("click", () => lookupBooks($("#isbn").value ? `isbn:${$("#isbn").value}` : "", $("#lookup-isbn")));
     $("#scan-isbn").addEventListener("click", () => openBarcodeScanner("add"));
     $("#barcode-close").addEventListener("click", () => barcodeDialog.close());
+    $("#barcode-retry").addEventListener("click", () => { void startBarcodeScanner(); });
+    $("#barcode-settings").addEventListener("click", () => {
+      Promise.resolve(window.TycitajAndroid.openAppSettings()).catch(() => {
+        setBarcodeStatus("Nastavenia sa nepodarilo otvoriť. Otvor ich ručne: Nastavenia → Aplikácie → TyCitaj → Povolenia.");
+      });
+    });
+    // Po návrate z nastavení telefónu skúsiť kameru znova, ak skener stále čaká na povolenie.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && barcodeDialog.open && !scannerActive && !$("#barcode-settings").hidden) {
+        void startBarcodeScanner();
+      }
+    });
     barcodeDialog.addEventListener("close", () => {
       stopBarcodeScanner();
       barcodePurpose = "add";
@@ -6454,6 +6512,8 @@
       data.lentOut = data.ownership === "Vlastním" && $("#lentOut").checked;
       if (data.ownership !== "Požičané") data.loanFrom = data.loanDate = data.loanDue = "";
       if (!data.lentOut) data.lentTo = data.lentDate = data.lentDue = "";
+      // Rozčítaná kniha na poslednej strane je dočítaná.
+      if (data.status === "Čítam" && data.totalPages > 0 && data.currentPage >= data.totalPages) data.status = "Prečítané";
       data.completedAt = data.status === "Prečítané" ?
         completedDateFromInput($("#completedAt").value) ||
           (existing && existing.status === "Prečítané" ? existing.completedAt || "" : new Date().toISOString()) : "";

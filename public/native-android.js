@@ -194,6 +194,7 @@
     isNative: true,
     beginLogin,
     requestNotificationPermission: () => Timer.requestNotificationPermission(),
-    syncTimer: (state) => Timer.syncTimer(state)
+    syncTimer: (state) => Timer.syncTimer(state),
+    openAppSettings: () => Timer.openAppSettings()
   };
 })();

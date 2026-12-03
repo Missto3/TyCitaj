@@ -1,8 +1,11 @@
 package eu.tyvymysli.tycitaj;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -76,6 +79,20 @@ public class TyCitajTimerPlugin extends Plugin {
             resolvePermission(call, true);
         } catch (SecurityException error) {
             call.reject("Android nepovolil zobrazenie notifikácie časovača.", error);
+        }
+    }
+
+    // Opens this app's system settings page, where a permanently denied permission (camera) can be allowed.
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", getContext().getPackageName(), null));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Nastavenia aplikácie sa nepodarilo otvoriť.", error);
         }
     }
 

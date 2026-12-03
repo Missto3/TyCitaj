@@ -559,6 +559,13 @@ window.TYCITAJ_EN = {
   "Podporu skenera sa nepodarilo overiť: {}": "Scanner support could not be verified: {}",
   "Tento prehliadač nevie čítať EAN‑13. Zadaj ISBN manuálne.": "This browser cannot read EAN‑13. Enter the ISBN manually.",
   "Kameru sa nepodarilo spustiť ({}). Povoľ prístup ku kamere a skús znova.": "The camera could not be started ({}). Allow camera access and try again.",
+  "Na skenovanie potrebuje TyCitaj prístup ku kamere. Povoľ ho v nastaveniach aplikácie (Povolenia → Fotoaparát) a vráť sa sem.": "To scan, TyCitaj needs access to the camera. Allow it in the app settings (Permissions → Camera) and come back here.",
+  "Na skenovanie treba povoliť prístup ku kamere. Povoľ ho v nastaveniach stránky (ikona vedľa adresy) a skús znova.": "To scan, allow access to the camera. Allow it in the site settings (the icon next to the address) and try again.",
+  "Zariadenie nemá dostupnú kameru. Zadaj ISBN ručne.": "No camera is available on this device. Enter the ISBN manually.",
+  "Kameru práve používa iná aplikácia. Zavri ju a skús znova.": "Another app is using the camera. Close it and try again.",
+  "Kameru sa nepodarilo spustiť. Skús to znova alebo zadaj ISBN ručne.": "The camera could not be started. Try again or enter the ISBN manually.",
+  "Nastavenia sa nepodarilo otvoriť. Otvor ich ručne: Nastavenia → Aplikácie → TyCitaj → Povolenia.": "The settings could not be opened. Open them manually: Settings → Apps → TyCitaj → Permissions.",
+  "Otvoriť nastavenia": "Open settings",
   "Náhľad kamery sa nepodarilo spustiť: {}": "The camera preview could not be started: {}",
 
   // ---- timer and reading mode ----
@@ -659,6 +666,7 @@ window.TYCITAJ_EN = {
   "Zadaj platný dátum čítania.": "Enter a valid reading date.",
   "Záznam bol upravený.": "The entry was updated.",
   "Záznam bol pridaný.": "The entry was added.",
+  "Záznam bol uložený. „{}“ je teraz medzi rozčítanými.": "The entry was saved. “{}” is now among the books you are reading.",
   "Záznam čítania sa nepodarilo uložiť: {}": "The reading entry could not be saved: {}",
 
   // ---- import, export, sync ----
@@ -675,6 +683,7 @@ window.TYCITAJ_EN = {
   "Najprv vyber platnú JSON alebo Bookmory zálohu.": "First choose a valid JSON or Bookmory backup.",
   "Pred importom najprv zosynchronizuj alebo vyrieš čakajúce zmeny.": "Before importing, first sync or resolve the pending changes.",
   "Import hotový": "Import finished",
+  "{n} kníh. Duplicitné záznamy v súbore ({n}) sa vyriešili automaticky.": "{n} books. Duplicate entries in the file ({n}) were resolved automatically.",
   "Import sa nepodarilo dokončiť: {}": "The import could not be completed: {}",
   "Importovať knižnicu?": "Import the library?",
   "Zavrieť import": "Close import",

@@ -1,6 +1,6 @@
 # TyCitaj
 
-Súkromná webová knižnica na sledovanie papierových kníh a e-kníh. Aplikácia je v slovenčine, ponúka pomocné vyhľadávanie v Google Books a Open Library a vie načítať údaje priamo z odkazu na knihu v Martinuse.
+Súkromná knižnica na sledovanie papierových kníh a e-kníh pre web a Android. Aplikácia je v slovenčine a angličtine, ponúka pomocné vyhľadávanie v Google Books a Open Library a vie načítať údaje priamo z odkazu na knihu v Martinuse.
 
 ## Spustenie cez Docker
 
@@ -16,12 +16,14 @@ Pri prvej návšteve sa existujúci spoločný `./data/library.json` skopíruje 
 
 ## Lokálny vývoj
 
-Vyžaduje Node.js 20 alebo novší.
+Vyžaduje Node.js 20 alebo novší; Capacitor CLI (`npm run android:sync`, `npm run android:debug`) vyžaduje Node.js 24 alebo novší.
 
 ```sh
 npm install
 npm start
 ```
+
+Testy spustíš príkazom `npm test`. Ak chýbajú balíky `@capacitor`, spusti `npm ci`.
 
 Premenné prostredia: `PORT` (predvolene `3000`), `DATA_FILE` (predvolene `./data/library.json`, používa sa aj ako zdroj pri migrácii starej knižnice) a nastavenia Google OAuth uvedené nižšie.
 
@@ -39,16 +41,21 @@ Prihlásenie povoľuje iba overené e-mailové adresy uvedené v `GOOGLE_ALLOWED
 
 ## Funkcie
 
-- Polička aj zoznam s vyhľadávaním a filtrami stavu, vlastníctva a formátu; priebeh čítania zobrazuje strany aj percentá.
+- Polička aj zoznam s vyhľadávaním a filtrami stavu, žánru, vlastníctva a formátu; priebeh čítania zobrazuje strany aj percentá.
 - Ručné pridanie a úprava, obálka knihy, ISBN, poznámky a vlastný odkaz na Martinus.sk.
 - Skener EAN‑13 pri ISBN doplní kód do formulára a vyhľadá údaje v katalógoch; skener pri hľadaní na poličke iba vyhľadá knihu v tvojej knižnici a nič nepridáva.
 - Po vložení odkazu na produktovú stránku Martinusu aplikácia načíta názov, autora, ISBN, počet strán, formát a obálku. Načítanie závisí od dostupnosti stránky a jej štruktúrovaných údajov.
 - Google Books a Open Library sú len pomôcky; pri chýbajúcich údajoch možno použiť Martinus odkaz alebo všetko vyplniť ručne.
 - Stav „V očakávaní“ zobrazuje dátum vydania a odpočet dní.
+- Odložené knihy môžu byť „Pozastavené“ alebo nedočítané s dôvodom, poslednou stranou a poznámkou.
+- Evidencia požičaných kníh: od koho alebo komu, termín vrátenia, pripomienka v aplikácii a história požičaní.
+- Vlastné hodnotenie hviezdičkami a hodnotenie z Martinusu, Goodreads alebo Databáze knih, ak je dostupné.
 - Kliknutie na knihu otvorí jej podrobnosti vrátane uloženého času, strán, čítacích záznamov, poznámok a odkazu na Martinus.
-- Stopky zobrazujú aktuálnu stranu z celkového počtu strán a ukladajú celé minúty, dátum aj rozsah strán. Knihu možno vybrať priamo v paneli stopiek; pri ich spustení sa jej stav automaticky nastaví na „Čítam“.
-- Zabudnuté čítanie možno doplniť alebo upraviť ručne. Štatistiky majú samostatnú stránku s mesačným, ročným a celkovým prehľadom, aktuálnou a najdlhšou čitateľskou sériou a ročnou výzvou 24 kníh; nedávne záznamy zobrazujú posledných 10 a dajú sa rozbaliť.
-- V profile možno exportovať zálohu vo formáte JSON TyCitaj alebo Bookmory a importovať JSON zálohu alebo súbor `.bookmory`. Import nahradí celú knižnicu a pred potvrdením zobrazí upozornenie; server pred zápisom vytvorí záložnú kópiu. Pri prenose z Bookmory sa zachovajú knihy, obálky, štítky, kolekcie, stav, pokrok a dostupné čítacie záznamy.
+- Stopky zobrazujú aktuálnu stranu z celkového počtu strán a ukladajú celé minúty, dátum aj rozsah strán. Knihu možno vybrať priamo v paneli stopiek; pri ich spustení sa jej stav automaticky nastaví na „Čítam“. Stav stopiek sa synchronizuje medzi zariadeniami. Čítanie sa ukladá s koncovou stranou alebo ako dočítaná kniha.
+- Cieľ čítania (15, 30, 60 alebo vlastný počet minút) upozorní zvukom, vibráciou a oknom. V Android aplikácii upozorní aj mimo nej; na webe sa pri zamknutom telefóne nemusí ozvať.
+- Zabudnuté čítanie možno doplniť alebo upraviť ručne. Štatistiky majú samostatnú stránku s mesačným, ročným a celkovým prehľadom, aktuálnou a najdlhšou čitateľskou sériou a nastaviteľným ročným cieľom (predvolene 24 kníh), kalendárom čítania, žánrami, autormi a rekordmi.
+- Svetlý a tmavý režim a farebné témy.
+- V profile možno exportovať zálohu TyCitaj (JSON), tabuľku CSV alebo archív ZIP vo formáte Bookmory a importovať JSON zálohu, súbor `.bookmory` alebo ZIP z Bookmory. Import nahradí celú knižnicu a pred potvrdením zobrazí upozornenie; server pred zápisom vytvorí záložnú kópiu. Pri prenose z Bookmory sa zachovajú knihy, obálky, štítky, kolekcie, stav, pokrok a dostupné čítacie záznamy.
 
 ## Offline používanie
 
@@ -58,21 +65,28 @@ Na inštaláciu ako aplikácie otvor HTTPS adresu v Chrome a v menu zvoľ **Inš
 
 Pre inštaláciu a opätovné otvorenie appky bez internetu je potrebný HTTPS alebo `localhost`, pretože prehliadače povoľujú Service Worker iba v zabezpečenom kontexte. Cez HTTP adresu domácej siete môže už otvorená stránka ďalej používať lokálne uloženú knižnicu, ale appku po zatvorení bez internetu znovu nenačítaš. Prvé prihlásenie a načítanie knižnice musí prebehnúť online.
 
-## Plán Android APK, lokálnych dát a widgetu
+## Android aplikácia
 
-Cieľom je Android aplikácia, ktorá sa otvorí ako samostatné APK, ale zobrazí existujúcu TyCitaj stránku na celej obrazovke cez Capacitor. Web a APK preto používajú to isté nasadené používateľské rozhranie a aplikačnú logiku: bežné zmeny na webe sa prejavia aj v APK bez druhej kópie rozhrania. APK potrebuje internet pri prvom načítaní; offline správanie závisí od Service Workera a predchádzajúceho načítania stránky. Zmeny natívnych Android funkcií si vyžadujú novú verziu APK.
+Android aplikácia sa otvorí ako samostatné APK, ale zobrazí existujúcu TyCitaj stránku na celej obrazovke cez Capacitor. Web a APK preto používajú to isté nasadené používateľské rozhranie a aplikačnú logiku: bežné zmeny na webe sa prejavia aj v APK bez druhej kópie rozhrania. APK potrebuje internet pri prvom načítaní; offline správanie závisí od Service Workera a predchádzajúceho načítania stránky. Zmeny natívnych Android funkcií si vyžadujú novú verziu APK.
 
-### Stav testovacej verzie
+### Stav
 
-Capacitor APK, Android časovač/notifikácia a natívny OAuth návrat sú pripravené v zdrojovom kóde, ale natívny tok ešte treba otestovať na nasadenom webe a zariadení. APK načítava živú adresu `https://tycitaj.tyvymysli.eu`, preto treba pred testom nasadiť spolu `server.js` a celý obsah priečinka `public`. Webová verzia ostáva nezmenená; natívne správanie sa zapne iba v Capacitor APK. Ak sa návrat z Google nepodarí, prihlasovacia obrazovka v APK zobrazí diagnostickú správu.
+Fáza 1 (APK, prihlásenie, časovač a cieľ čítania) je hotová. Verzia 1.0.3 bola 1. 12. 2026 otestovaná na telefóne Pixel s Androidom 17. Najnižšia podporovaná verzia je Android 8; staršie verzie než Android 17 zatiaľ neboli otestované na zariadení.
+
+- **Časovač:** priebežná notifikácia v lište a na zamknutej obrazovke. Na podporovaných verziách Androidu je to Live Update s časom v lište, výraznejším miestom na zamknutej obrazovke a podľa telefónu aj na always-on displeji. Na Androide 17 a novšom je čas hlavnou hodnotou notifikácie, na starších sa zobrazí menším písmom. Pauza a uloženie notifikáciu zrušia.
+- **Cieľ čítania:** natívny budík upozorní zvukom a vibráciou aj pri zamknutom telefóne alebo zavretej aplikácii. Zvuk vypína zvonček v aplikácii, tichý režim a režim Nerušiť notifikáciu stlmia. Po vynútenom zastavení aplikácie sa budík neozve.
+- **Reštart telefónu a aktualizácia aplikácie:** časovač aj budík sa obnovia.
+- **Prihlásenie:** Google prihlásenie prebehne v systémovom prehliadači a vráti sa do aplikácie. Ak návrat zlyhá, prihlasovacia obrazovka zobrazí diagnostickú správu.
+
+Aplikácia načítava živú adresu `https://tycitaj.tyvymysli.eu`. Pri zmene, ktorá sa týka webu aj natívnej časti, treba nasadiť web a nainštalovať nové APK. Povolenie oznámení si Android vypýta pri prvom spustení časovača; Live Updates a always-on displej sa zapínajú v nastaveniach telefónu.
 
 Prihlasovacia obrazovka obsahuje odkaz na `/android.html`. Stránka ponúka najnovšie APK z GitHub Releases; odkaz sa pri novej verzii nemení. Pôvodný debug build z 1. 12. 2026 treba pred prvou inštaláciou podpísanej verzie odinštalovať.
 
-Po nasadení zavri a znovu otvor APK, prihlás sa a spusti časovač. Android si pri prvom spustení časovača vypýta povolenie oznámení. Ikona je súčasť APK, takže jej zmena vyžaduje nové zostavenie a inštaláciu APK.
+Novú verziu nainštaluj cez pôvodnú. Odinštalovanie zmaže neodoslané offline zmeny. Ikona je súčasť APK, takže jej zmena vyžaduje nové zostavenie a inštaláciu.
 
 ### Postup realizácie
 
-1. **APK a natívna notifikácia s časovačom.** Otvoriť existujúcu HTTPS stránku v Capacitor WebView, zachovať súčasné API a prihlásenie a pridať bezpečný návrat z Google OAuth cez systémový prehliadač. Natívna Android notifikácia má zobrazovať bežiaci čas aj v notifikačnej lište a na zamknutej obrazovke podľa nastavení telefónu. V tejto fáze ponechať súčasné serverové ukladanie knižníc, aby sa vývoj notifikácie nekombinoval s migráciou dát. Otestovať spustenie, pauzu, obnovenie aplikácie, zamknutú obrazovku a správanie po strate spojenia.
+1. **APK a natívna notifikácia s časovačom (hotové).** Pôvodné zadanie: otvoriť existujúcu HTTPS stránku v Capacitor WebView, zachovať súčasné API a prihlásenie a pridať bezpečný návrat z Google OAuth cez systémový prehliadač. Natívna Android notifikácia má zobrazovať bežiaci čas aj v notifikačnej lište a na zamknutej obrazovke podľa nastavení telefónu. V tejto fáze ponechať súčasné serverové ukladanie knižníc, aby sa vývoj notifikácie nekombinoval s migráciou dát. Otestovať spustenie, pauzu, obnovenie aplikácie, zamknutú obrazovku a správanie po strate spojenia.
 2. **Lokálna databáza a Google Drive.** Presunúť osobnú knižnicu a čítacie záznamy do úložiska používateľa. Aplikácia najprv uloží zmenu lokálne a následne automaticky synchronizuje dáta s Google Drive používateľa pri otvorení alebo návrate do aplikácie a po zmenách. Pri výpadku siete sa zmeny bezpečne podržia a odošlú neskôr. Pred migráciou vytvoriť zálohy existujúcich serverových knižníc, migrovať knihy aj čítacie záznamy, overiť výsledok a pôvodné serverové dáta neodstrániť, kým migrácia nebude potvrdená.
 3. **Widget na plochu.** Až po dokončení lokálnej databázy a synchronizácie pridať natívny Android widget, ktorý zobrazuje stav čítania a otvorí príslušnú časť aplikácie. Widget má čítať stav z tej istej lokálnej databázy, nie udržiavať druhú kópiu logiky knižnice.
 
@@ -98,16 +112,27 @@ V repozitári otvor **Settings → Secrets and variables → Actions** a vytvor:
 
 Súbor `tycitaj.p12` aj heslo bezpečne zálohuj mimo repozitára. Bez nich sa nové verzie nedajú nainštalovať cez pôvodné. Súbor sa nesmie commitovať.
 
+Číslo verzie je `1.0.<číslo behu workflow>`, takže neúspešný build jedno číslo preskočí. Knižnice Gradlu sa ukladajú do cache a pri výpadku sťahovania sa build zopakuje; príčinu zlyhania ukáže beh v záložke **Actions**. Release build bez premenných `TYCITAJ_KEYSTORE_FILE` a `TYCITAJ_KEYSTORE_PASSWORD` ostane nepodpísaný.
+
 ### Orientačný odhad
 
 Pri práci jedného vývojára a testovaní na reálnom Android zariadení:
 
-- APK a natívna notifikácia s časovačom: približne **1–2 týždne**.
+- APK a natívna notifikácia s časovačom: **hotové**.
 - Lokálna databáza, Google Drive synchronizácia a bezpečný presun existujúcich dát: približne **2–3 týždne**.
 - Widget a jeho testovanie: približne **3–6 pracovných dní**.
 
-Celý postup je orientačne **4–6 týždňov**. Odhad nezahŕňa prípadné čakanie na schválenie OAuth aplikácie ani publikovanie v obchode. Pred migráciou sa musí navrhnúť a otestovať obnova dát a riešenie súbežných zmien na viacerých zariadeniach.
+Zvyšok je orientačne **3–4 týždne**. Odhad nezahŕňa prípadné čakanie na schválenie OAuth aplikácie ani publikovanie v obchode. Pred migráciou sa musí navrhnúť a otestovať obnova dát a riešenie súbežných zmien na viacerých zariadeniach.
 
 ## Nasadenie a prístup
+
+Web sa nasadzuje ručne na serveri:
+
+```sh
+git pull --ff-only
+docker compose up -d --build
+```
+
+Nasadenie reštartuje server a všetkých odhlási. Android APK sa zostavuje samostatne cez GitHub Actions.
 
 Mapovanie portu je určené na domácu sieť. Pred vystavením cez Cloudflare Tunnel nastav HTTPS `APP_BASE_URL` a zodpovedajúce autorizované Google OAuth URL. Mobilný skener kamery vyžaduje HTTPS a povolený prístup ku kamere; cez obyčajnú HTTP adresu lokálnej siete nemusí byť dostupný. Gemini API integrácia zatiaľ nie je súčasťou projektu.
