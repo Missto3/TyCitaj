@@ -172,6 +172,7 @@ test("native OAuth exchanges a one-time PKCE ticket without changing web login",
       GOOGLE_CLIENT_ID: "test-client-id",
       GOOGLE_CLIENT_SECRET: "test-client-secret",
       GOOGLE_ALLOWED_EMAIL: "reader@example.com",
+      BRAND_SOURCES_EMAIL: "tester@example.com",
       TYCITAJ_TEST_SERVER: serverPath
     },
     stdio: "ignore"
@@ -258,6 +259,20 @@ test("native OAuth exchanges a one-time PKCE ticket without changing web login",
   const account = await status.json();
   assert.equal(account.authenticated, true);
   assert.equal(account.user.email, "reader@example.com");
+  // Martinus a ďalšie značkové zdroje sú len pre účty v BRAND_SOURCES_EMAIL.
+  assert.equal(account.features.brandSources, false);
+  const brandLookup = await fetch(`${baseUrl}/api/lookup/martinus-search`, {
+    method: "POST",
+    headers: { Origin: baseUrl, "Content-Type": "application/json", Cookie: `tycitaj_session=${sessionCookie}` },
+    body: JSON.stringify({ q: "Duna" })
+  });
+  assert.equal(brandLookup.status, 403);
+  const otherLink = await fetch(`${baseUrl}/api/lookup/link`, {
+    method: "POST",
+    headers: { Origin: baseUrl, "Content-Type": "application/json", Cookie: `tycitaj_session=${sessionCookie}` },
+    body: JSON.stringify({ url: "https://www.martinus.sk/?uItem=1" })
+  });
+  assert.equal(otherLink.status, 403);
 
   const replay = await fetch(exchangeUrl, {
     method: "POST",

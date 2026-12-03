@@ -89,6 +89,7 @@
     <a class="button" id="download-apk" href="https://github.com/Missto3/TyCitaj/releases/latest/download/tycitaj.apk" hidden>Stiahnuť APK</a>
     <p class="note">Novú verziu nainštaluj cez pôvodnú. Iba ak máš prvé testovacie APK z 1. 12. 2026, najprv ho odinštaluj; knižnica uložená na serveri zostane zachovaná. Pred odinštalovaním nechaj odoslať neuložené zmeny.</p>
     <p class="note">Po stiahnutí otvor APK a potvrď inštaláciu. Android môže vyžiadať povolenie inštalácie z tohto zdroja.</p>
+    <p class="note">APK je podpísané a vydávané z repozitára TyCitaj na GitHube. Prehliadač a niektorí správcovia súborov ukazujú pri súbore APK všeobecnú ikonu; ikona TyCitaj sa zobrazí v inštalačnom okne a po inštalácii.</p>
     <a class="back" href="/">Späť na prihlasovanie</a>
   </main>
   <script>
@@ -105,9 +106,16 @@
         // Prefer the file with the version in its name, so every download is distinguishable on the phone.
         const assets = Array.isArray(release.assets) ? release.assets : [];
         const versioned = assets.find((asset) => /^tycitaj-[\d.]+\.apk$/.test(asset.name));
+        const asset = versioned || assets.find((item) => item.name === "tycitaj.apk");
         if (versioned) downloadLink.href = versioned.browser_download_url;
         downloadLink.hidden = false;
-        downloadState.textContent = `Najnovšia verzia ${String(release.tag_name || "").replace(/^v/, "")} je pripravená na stiahnutie.`;
+        const version = String(release.tag_name || "").replace(/^v/, "");
+        const details = [
+          asset && asset.size ? `${(asset.size / 1048576).toLocaleString("sk", { maximumFractionDigits: 1 })} MB` : "",
+          release.published_at ? `vydaná ${new Date(release.published_at).toLocaleDateString("sk")}` : ""
+        ].filter(Boolean).join(" · ");
+        downloadState.textContent = `Najnovšia verzia ${version} je pripravená na stiahnutie.${details ? ` ${details}.` : ""}`;
+        if (version) downloadLink.textContent = `Stiahnuť TyCitaj ${version}`;
       })
       .catch((error) => {
         // The download address never changes, so it stays usable when the version check fails.

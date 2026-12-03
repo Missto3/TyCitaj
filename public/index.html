@@ -698,7 +698,52 @@
     }
     /* Práve čítam */
     .now-reading { margin-bottom: 26px; }
-    .app.list-view-active .now-reading, .app.stats-view-active .now-reading { display: none; }
+    .app.list-view-active .now-reading, .app.stats-view-active .now-reading, .app.shelf-view-active .now-reading { display: none; }
+    .app.shelf-view-active .timer { display: none; }
+    /* Záložka Čítanie */
+    .reading-today { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 26px; }
+    .today-card { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 4px 13px; padding: 16px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: var(--b-fffefa); }
+    .today-icon { display: grid; width: 46px; height: 46px; place-items: center; border-radius: 14px; background: var(--b-e2ebdd); color: var(--t-49624d); }
+    .today-streak.is-on .today-icon { background: var(--b-fffaf0); color: var(--t-c99a3a); }
+    .today-icon svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .today-copy { display: grid; gap: 2px; min-width: 0; }
+    .today-copy small { color: var(--t-81847b); font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
+    .today-copy strong { font: 600 25px "Playfair Display", serif; }
+    .today-copy em { color: var(--t-81847b); font-size: 12px; font-style: normal; line-height: 1.4; }
+    .today-meter { grid-column: 1 / -1; height: 6px; margin-top: 8px; overflow: hidden; border-radius: 999px; background: var(--b-e6e2d6); }
+    .today-meter i { display: block; height: 100%; border-radius: inherit; background: var(--b-7f9c7b); }
+    .next-reads { margin-bottom: 26px; }
+    .next-reads-all { padding: 0; border: 0; background: transparent; color: var(--t-49624d); font-size: 12px; font-weight: 700; }
+    .next-reads-row { display: flex; gap: 14px; padding: 3px 3px 8px; overflow-x: auto; overscroll-behavior-x: contain; }
+    .next-read { display: grid; width: 112px; flex: 0 0 112px; gap: 3px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
+    .next-read-cover { display: grid; width: 112px; height: 166px; margin-bottom: 6px; place-items: center; overflow: hidden; border-radius: 9px; background: var(--b-e8e1d5); box-shadow: 0 6px 14px var(--s-24282222); outline: 3px solid transparent; outline-offset: 2px; transition: transform .2s ease; }
+    .next-read-cover img { width: 100%; height: 100%; object-fit: cover; }
+    .next-read-cover span { color: var(--t-49624d); font: 600 34px "Playfair Display", serif; }
+    .next-read:hover .next-read-cover { transform: translateY(-3px); }
+    .next-read[aria-pressed="true"] .next-read-cover { outline-color: var(--l-49624d); }
+    .next-read strong { display: -webkit-box; overflow: hidden; font-size: 13px; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .next-read small { overflow: hidden; color: var(--t-81847b); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .now-mini { width: 72px; flex-basis: 72px; }
+    .now-mini-cover { width: 72px; height: 106px; }
+    /* Polička: ďalšie filtre pod tromi bodkami */
+    .shelf-more { padding: 0 13px; }
+    .shelf-more svg { width: 20px; height: 20px; fill: currentColor; }
+    .shelf-more.has-active { border-color: var(--l-49624d); color: var(--t-49624d); }
+    .shelf-more-panel { display: grid; gap: 14px; margin-top: 8px; padding: 16px; border: 1px solid var(--l-e9e6de); border-radius: 16px; background: var(--b-fffefa); }
+    .shelf-more-panel[hidden] { display: none; }
+    .shelf-more-group small { display: block; margin-bottom: 8px; color: var(--t-81847b); font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
+    .shelf-more-options { display: flex; flex-wrap: wrap; gap: 8px; }
+    .shelf-more-options button { display: inline-flex; min-height: 40px; align-items: center; gap: 7px; padding: 0 13px; border: 1px solid var(--l-e9e6de); border-radius: 999px; background: var(--b-fffefa); color: inherit; }
+    .shelf-more-options button span { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--b-f0eee7); color: var(--t-6d6c60); font-size: 11px; text-align: center; }
+    .shelf-more-options button[aria-pressed="true"] { border-color: var(--l-49624d); background: var(--b-49624d); color: var(--t-ffffff); }
+    .shelf-more-options button[aria-pressed="true"] span { background: var(--b-ffffff2e); color: var(--t-ffffff); }
+    #shelf-more-reset { justify-self: start; }
+    @media (max-width: 600px) {
+      .reading-today { grid-template-columns: 1fr; gap: 10px; }
+      .today-card { padding: 14px; }
+      .next-read { width: 100px; flex-basis: 100px; }
+      .next-read-cover { width: 100px; height: 148px; }
+    }
     .now-reading-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
     .now-reading-head h2 { margin: 0; font: 600 21px "Playfair Display", serif; }
     .now-reading-head span { color: var(--t-81847b); font-size: 12px; }
@@ -1607,12 +1652,13 @@
       <button class="button" id="auth-retry" type="button" hidden>Skúsiť znova</button>
     </div>
   </section>
-  <div class="app" id="app-shell" hidden>
+  <div class="app reading-view-active" id="app-shell" hidden>
     <aside>
       <div class="brand"><div class="brand-icon"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#tycitaj-book-mark"></use></svg></div><div class="brand-copy"><h1>TyCitaj</h1><span>tvoja knižnica</span></div></div>
       <p class="nav-label">Knižnica</p>
       <nav class="nav" aria-label="Hlavná navigácia">
-        <button class="active" data-view="shelf"><span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M8 8v12M12 6v14M16 6l4 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Polička</span></button>
+        <button class="active" data-view="reading"><span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5c2.8-1 5.3-.5 7.5 1.5 2.2-2 4.7-2.5 7.5-1.5v12c-2.8-1-5.3-.5-7.5 1.5-2.2-2-4.7-2.5-7.5-1.5zM12 7v12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Čítanie</span></button>
+        <button data-view="shelf"><span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M8 8v12M12 6v14M16 6l4 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Polička</span></button>
         <button data-view="list"><span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Všetky knihy</span></button>
         <button data-view="stats"><span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5M3 20h18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Štatistiky</span></button>
       </nav>
@@ -1669,10 +1715,17 @@
           <button class="button quiet timer-manual-entry" type="button" data-open-reading-session>＋ Zapísať čítanie spätne</button>
         </div>
       </section>
-      <section class="view-panel active" id="shelf-view">
+      <section class="view-panel active" id="reading-view">
+        <div class="reading-today" id="reading-today" aria-label="Dnešné čítanie"></div>
+        <section class="next-reads" id="next-reads" aria-labelledby="next-reads-title" hidden>
+          <div class="now-reading-head"><h2 id="next-reads-title">Ďalej na čítanie</h2><button class="next-reads-all" id="next-reads-all" type="button">Zobraziť na poličke</button></div>
+          <div class="next-reads-row" id="next-reads-row" role="group" aria-label="Knihy, ktoré chceš čítať"></div>
+        </section>
+      </section>
+      <section class="view-panel" id="shelf-view">
         <div class="section-heading"><div><h2>Moja polička</h2><p id="result-count">Tvoje knihy, vždy poruke.</p></div></div>
         <div class="loan-banner" id="loan-banner" aria-label="Termíny vrátenia" hidden></div>
-        <div class="shelf-toolbar">
+        <div class="shelf-toolbar shelf-filter-area">
           <div class="shelf-search-block">
             <label class="shelf-search-label" for="search">Hľadať v knižnici</label>
             <div class="shelf-search-row">
@@ -1684,10 +1737,26 @@
             <button class="shelf-chip" id="clear-shelf-filters" type="button" data-shelf-status="" aria-pressed="true">Všetky<span data-chip-count=""></span></button>
             <button class="shelf-chip" type="button" data-shelf-status="Čítam" aria-pressed="false">Čítam<span data-chip-count="Čítam"></span></button>
             <button class="shelf-chip" type="button" data-shelf-status="Chcem čítať" aria-pressed="false">Chcem čítať<span data-chip-count="Chcem čítať"></span></button>
-            <button class="shelf-chip" type="button" data-shelf-status="Pozastavené" aria-pressed="false">Pozastavené<span data-chip-count="Pozastavené"></span></button>
-            <button class="shelf-chip" type="button" data-shelf-status="Nedočítané" aria-pressed="false">Nedočítané<span data-chip-count="Nedočítané"></span></button>
-            <button class="shelf-chip" type="button" data-shelf-status="Čaká na vydanie" aria-pressed="false">Čaká na vydanie<span data-chip-count="Čaká na vydanie"></span></button>
             <button class="shelf-chip" type="button" data-shelf-status="Prečítané" aria-pressed="false">Prečítané<span data-chip-count="Prečítané"></span></button>
+            <button class="shelf-chip shelf-more" id="shelf-more" type="button" aria-expanded="false" aria-controls="shelf-more-panel" aria-label="Ďalšie filtre" title="Ďalšie filtre"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="18.5" cy="12" r="1.6"></circle></svg><span id="shelf-more-count" hidden></span></button>
+          </div>
+          <div class="shelf-more-panel" id="shelf-more-panel" hidden>
+            <div class="shelf-more-group"><small>Ďalšie stavy</small><div class="shelf-more-options" data-shelf-group="status">
+              <button type="button" data-shelf-value="Pozastavené" aria-pressed="false">Pozastavené<span data-chip-count="Pozastavené"></span></button>
+              <button type="button" data-shelf-value="Nedočítané" aria-pressed="false">Nedočítané<span data-chip-count="Nedočítané"></span></button>
+              <button type="button" data-shelf-value="Čaká na vydanie" aria-pressed="false">Čaká na vydanie<span data-chip-count="Čaká na vydanie"></span></button>
+            </div></div>
+            <div class="shelf-more-group"><small>Vlastníctvo</small><div class="shelf-more-options" data-shelf-group="ownership">
+              <button type="button" data-shelf-value="Vlastním" aria-pressed="false">Vlastním</button>
+              <button type="button" data-shelf-value="Nevlastním" aria-pressed="false">Nevlastním</button>
+              <button type="button" data-shelf-value="Požičané" aria-pressed="false">Mám požičanú</button>
+            </div></div>
+            <div class="shelf-more-group"><small>Formát</small><div class="shelf-more-options" data-shelf-group="format">
+              <button type="button" data-shelf-value="Mäkká väzba" aria-pressed="false">Mäkká väzba</button>
+              <button type="button" data-shelf-value="Pevná väzba" aria-pressed="false">Pevná väzba</button>
+              <button type="button" data-shelf-value="E-kniha" aria-pressed="false">E-kniha</button>
+            </div></div>
+            <button class="button quiet" id="shelf-more-reset" type="button" hidden>Zrušiť filtre</button>
           </div>
         </div>
         <div id="book-grid" class="book-grid"></div>
@@ -2261,7 +2330,7 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=15"></script>
+  <script src="/i18n-en.js?v=17"></script>
   <script src="/capacitor.js?v=9.0.0"></script>
   <script src="/native-android.js?v=4"></script>
   <script>
@@ -2935,6 +3004,7 @@
         }
 
         applyAccountProfile(status.user);
+        setBrandSources(status.features && status.features.brandSources);
         try {
           await cacheOfflineValue("lastAccount", currentAccount);
           await cacheOfflineValue(offlineCacheKey("account", currentAccount.email), currentAccount);
@@ -3318,11 +3388,32 @@
 
     function updateShelfFilterControls() {
       document.querySelectorAll("[data-shelf-status]").forEach((chip) => {
-        chip.setAttribute("aria-pressed", String(chip.dataset.shelfStatus === shelfFilters.status));
+        const active = chip.dataset.shelfStatus === shelfFilters.status && (shelfFilters.status || (!shelfFilters.ownership && !shelfFilters.format));
+        chip.setAttribute("aria-pressed", String(Boolean(active)));
       });
+      document.querySelectorAll("[data-shelf-group]").forEach((group) => {
+        group.querySelectorAll("[data-shelf-value]").forEach((option) => {
+          option.setAttribute("aria-pressed", String(shelfFilters[group.dataset.shelfGroup] === option.dataset.shelfValue));
+        });
+      });
+      // Filtre skryté pod tromi bodkami: počet aktívnych ukazuje odznak na tlačidle.
+      const hiddenActive = ["Pozastavené", "Nedočítané", "Čaká na vydanie"].includes(shelfFilters.status) +
+        Boolean(shelfFilters.ownership) + Boolean(shelfFilters.format);
+      $("#shelf-more-count").hidden = !hiddenActive;
+      $("#shelf-more-count").textContent = String(hiddenActive);
+      $("#shelf-more").classList.toggle("has-active", Boolean(hiddenActive));
+      $("#shelf-more-reset").hidden = !shelfFilters.status && !shelfFilters.ownership && !shelfFilters.format;
     }
 
-    function closeShelfFilterPanels() {}
+    function closeShelfFilterPanels() {
+      $("#shelf-more-panel").hidden = true;
+      $("#shelf-more").setAttribute("aria-expanded", "false");
+    }
+
+    function showView(view) {
+      const button = document.querySelector(`.nav button[data-view="${view}"]`);
+      if (button) button.click();
+    }
 
     function toggleShelfFilterPanel() {}
 
@@ -4125,6 +4216,24 @@
     // Číslo hodnotenia vieme načítať len tam, kde je verejný zdroj údajov (Martinus, Google Books, Open Library).
     // V ponuke sú len stránky, z ktorých sa hodnotenie a odkaz dajú načítať.
     const textMark = (text) => `<span class="source-mark" aria-hidden="true">${text}</span>`;
+    // Martinus, Goodreads, Databáze knih a načítanie z odkazu len pre účty povolené na serveri (BRAND_SOURCES_EMAIL).
+    let brandSources = localStorage.getItem("tycitaj-brand-sources") === "1";
+    const BRAND_RATING_SOURCES = ["martinus", "databazeknih", "goodreads"];
+
+    function setBrandSources(enabled) {
+      brandSources = Boolean(enabled);
+      localStorage.setItem("tycitaj-brand-sources", brandSources ? "1" : "0");
+      // Bez značkových zdrojov sa dá načítať len odkaz z Google Books.
+      const linkHint = document.querySelector('[data-add-method="link"] small');
+      if (linkHint) linkHint.textContent = brandSources ? "Adresa stránky knihy v e‑shope či katalógu" : "Adresa knihy v Google Books";
+      $("#martinusUrl").placeholder = brandSources ? "https://…" : "https://books.google.com/…";
+      syncRatingSource();
+    }
+
+    function availableRatingSources() {
+      return Object.keys(RATING_SOURCES).filter((id) => brandSources || !BRAND_RATING_SOURCES.includes(id));
+    }
+
     const RATING_SOURCES = {
       martinus: { name: "Martinus (SK)", mark: '<img src="/images/martinus-mark.png" alt="" aria-hidden="true">', search: "https://www.martinus.sk/search?q=", isbn: true },
       databazeknih: { name: "Databáze knih (CZ/SK)", mark: textMark("DK"), search: "https://www.databazeknih.cz/search?q=" },
@@ -4137,7 +4246,8 @@
     // Predvolený zdroj podľa jazyka zariadenia; používateľ si ho môže zmeniť v profile.
     function ratingSource() {
       const saved = localStorage.getItem("tycitaj-rating-source");
-      if (RATING_SOURCES[saved]) return saved;
+      if (availableRatingSources().includes(saved)) return saved;
+      if (!brandSources) return "google";
       const language = String(navigator.language || "sk").slice(0, 2).toLowerCase();
       return { sk: "martinus", cs: "databazeknih" }[language] || "goodreads";
     }
@@ -4164,8 +4274,9 @@
 
     function syncRatingSource() {
       const select = $("#rating-source");
-      if (!select.options.length) {
-        select.innerHTML = Object.entries(RATING_SOURCES).map(([id, source]) => `<option value="${id}">${escapeHtml(source.name)}</option>`).join("");
+      const ids = availableRatingSources();
+      if ([...select.options].map((option) => option.value).join() !== ids.join()) {
+        select.innerHTML = ids.map((id) => `<option value="${id}">${escapeHtml(RATING_SOURCES[id].name)}</option>`).join("");
       }
       select.value = ratingSource();
       syncDropdown(select);
@@ -4197,18 +4308,18 @@
       button.disabled = true;
       button.textContent = "Hľadám…";
       button.setAttribute("aria-busy", "true");
-      setLookupStatus("title-catalog-status", "Hľadám na Martinuse, v Google Books a Open Library…", "is-loading");
+      setLookupStatus("title-catalog-status", brandSources ? "Hľadám na Martinuse, v Google Books a Open Library…" : "Hľadám v Google Books a Open Library…", "is-loading");
       const json = (response) => response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`));
       const googleQuery = [typedTitle ? `intitle:${typedTitle}` : "", typedAuthor ? `inauthor:${typedAuthor}` : ""].filter(Boolean).join(" ");
       const openLibraryParams = new URLSearchParams({ limit: "5", fields: "title,author_name,isbn,number_of_pages_median,cover_i" });
       if (typedTitle) openLibraryParams.set("title", typedTitle);
       if (typedAuthor) openLibraryParams.set("author", typedAuthor);
       const [martinus, google, openLibrary] = await Promise.allSettled([
-        fetch("/api/lookup/martinus-search", {
+        brandSources ? fetch("/api/lookup/martinus-search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ q: query })
-        }).then(json),
+        }).then(json) : Promise.resolve({ results: [] }),
         fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(googleQuery)}&maxResults=5`).then(json),
         fetch(`https://openlibrary.org/search.json?${openLibraryParams}`).then(json)
       ]);
@@ -4282,7 +4393,7 @@
         } else {
           book = { title: result.title, author: result.author, isbn: result.isbn, totalPages: result.totalPages, cover: result.cover, description: result.description, format: "" };
           const isbn = String(result.isbn || "").toUpperCase().replace(/[^0-9X]/g, "");
-          if (/^(97[89]\d{10}|\d{9}[\dX])$/.test(isbn) && navigator.onLine) {
+          if (brandSources && /^(97[89]\d{10}|\d{9}[\dX])$/.test(isbn) && navigator.onLine) {
             try {
               const response = await fetch("/api/lookup/martinus-isbn", {
                 method: "POST",
@@ -4300,6 +4411,7 @@
         coverData = "";
         applyMartinusBook(book);
         $("#title-results").hidden = true;
+        await completeBookFromCatalogs();
         setLookupStatus("title-catalog-status", book.martinusUrl ?
           "Údaje načítané. Skontroluj ich a ulož knihu." :
           "Údaje načítané z katalógu. Odkaz a žánre sa nenašli, doplň ich podľa potreby.", "is-success");
@@ -4745,8 +4857,46 @@
         `<button class="now-mini" type="button" data-feature-book="${escapeHtml(book.id)}" aria-pressed="${book.id === featuredBookId}" aria-label="${escapeHtml(book.title)}, ${progress(book)} %" title="${escapeHtml(book.title)}"><span class="now-mini-cover">${coverOf(book)}</span><span class="now-mini-bar"><i style="width:${progress(book)}%"></i></span></button>`
       ).join("")}</div>` : "<div></div>";
       html += `<div class="now-side">${shelf}${weekHtml}</div>`;
+      renderReadingToday(week);
+      renderNextReads(coverOf);
 
       const row = $("#now-reading-row");
+      if (row.renderedHtml !== html) {
+        row.renderedHtml = html;
+        row.innerHTML = html;
+      }
+    }
+
+    // Záložka Čítanie: séria dní, dnešný čas a knihy, ktoré chce čitateľ čítať.
+    function renderReadingToday(week) {
+      const streaks = getReadingStreaks();
+      const today = week.days[week.todayIndex] || 0;
+      const goal = Number(readingGoalMinutes) || 0;
+      const goalPc = goal ? Math.min(100, Math.round((today / goal) * 100)) : 0;
+      const html = `<article class="today-card today-streak${streaks.current ? " is-on" : ""}">
+          <span class="today-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.5 3.5c1.2 3.4-.6 4.6-.6 4.6s-.4-1.7-2.1-2.6C10 9 6.5 10 6.5 14a5.5 5.5 0 0 0 11 0c0-3.5-2.6-5.6-5-10.5z"></path></svg></span>
+          <span class="today-copy"><small>Séria čítania</small><strong>${escapeHtml(formatDayCount(streaks.current))}</strong><em>${streaks.current ? (today ? "Dnes už máš čítanie zapísané." : "Prečítaj dnes aspoň chvíľu a séria pokračuje.") : "Začni dnes novú sériu."}</em></span>
+        </article>
+        <article class="today-card today-minutes">
+          <span class="today-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"></circle><path d="M12 9v4l2.5 1.5M10 3h4"></path></svg></span>
+          <span class="today-copy"><small>Dnes</small><strong>${escapeHtml(formatReadingDuration(today))}</strong><em>${goal ? `Cieľ na jedno čítanie: ${goal} min` : "Cieľ na čítanie si nastavíš v režime čítania."}</em></span>
+          ${goal ? `<span class="today-meter" role="progressbar" aria-label="Dnešné čítanie oproti cieľu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${goalPc}"><i style="width:${goalPc}%"></i></span>` : ""}
+        </article>`;
+      const box = $("#reading-today");
+      if (box.renderedHtml !== html) {
+        box.renderedHtml = html;
+        box.innerHTML = html;
+      }
+    }
+
+    function renderNextReads(coverOf) {
+      const next = books.filter((book) => book.status === "Chcem čítať")
+        .sort((left, right) => bookActivityTime(right) - bookActivityTime(left)).slice(0, 12);
+      $("#next-reads").hidden = !next.length;
+      const html = next.map((book) =>
+        `<button class="next-read" type="button" data-feature-book="${escapeHtml(book.id)}" aria-pressed="${book.id === featuredBookId}" title="${escapeHtml(book.title)}"><span class="next-read-cover">${coverOf(book)}</span><strong>${escapeHtml(book.title)}</strong><small>${escapeHtml(book.author || "Neznámy autor")}</small></button>`
+      ).join("");
+      const row = $("#next-reads-row");
       if (row.renderedHtml !== html) {
         row.renderedHtml = html;
         row.innerHTML = html;
@@ -5055,7 +5205,7 @@
       $("#martinus-sync-progress").hidden = true;
       const gaps = `Bez obálky: ${withoutCover}, bez žánrov: ${withoutGenres}, bez anotácie: ${withoutDescription}.`;
       $("#martinus-sync-status").textContent = candidates ?
-        `${gaps} Kníh na dohľadanie: ${candidates}. Údaje sa hľadajú na Martinuse, v Google Books a Open Library${FETCHABLE_RATING_SITES.includes(ratingSource()) ? `, hodnotenie a odkaz aj na stránke ${RATING_SOURCES[ratingSource()].name}` : ""}.` :
+        `${gaps} Kníh na dohľadanie: ${candidates}. Údaje sa hľadajú ${brandSources ? "na Martinuse, v Google Books a Open Library" : "v Google Books a Open Library"}${FETCHABLE_RATING_SITES.includes(ratingSource()) ? `, hodnotenie a odkaz aj na stránke ${RATING_SOURCES[ratingSource()].name}` : ""}.` :
         withoutCover || withoutGenres || withoutDescription ? `${gaps} Tieto knihy sa už hľadali a zdroje ich nemajú.` :
           "Všetky knihy majú obálku, žánre aj anotáciu.";
     }
@@ -5169,6 +5319,31 @@
     let pendingBookMeta = null;
     let reopenDetailsId = "";
     let savingBookForm = false;
+
+    // Doplní chýbajúci počet strán, žánre, anotáciu a obálku z Google Books a Open Library.
+    async function completeBookFromCatalogs() {
+      const title = $("#title").value.trim();
+      const isbn = $("#isbn").value.trim();
+      const hasDescription = Boolean(pendingBookMeta && pendingBookMeta.description);
+      const missing = !$("#totalPages").value || !$("#genres").value.trim() || !coverData || !hasDescription;
+      if (!missing || (!title && !isbn) || !navigator.onLine) return;
+      try {
+        const found = await api("/api/lookup/complete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, author: $("#author").value.trim(), isbn })
+        });
+        if (!found) return;
+        applyMartinusBook({
+          totalPages: found.totalPages,
+          genres: found.genres,
+          cover: found.cover,
+          description: hasDescription ? "" : found.description
+        });
+      } catch (error) {
+        console.warn("Doplnenie údajov z katalógov zlyhalo.", error);
+      }
+    }
 
     function applyMartinusBook(book) {
       if (!$("#title").value.trim()) $("#title").value = book.title || "";
@@ -5484,7 +5659,7 @@
       const progressMarkup = total && book.status !== "Chcem čítať" && book.status !== "Čaká na vydanie" ?
         `<div class="bd-progress"><div class="bd-progress-bar" role="progressbar" aria-label="Pokrok v čítaní" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span style="width:${pc}%"></span></div><div class="bd-progress-copy"><strong>${pc} %</strong><span>${book.status === "Prečítané" ? "dočítané" : `strana ${escapeHtml(page)} z ${escapeHtml(total)}${left ? ` · do konca ${escapeHtml(left)}` : ""}`}</span></div></div>` : "";
       const releaseNote = book.status === "Čaká na vydanie" && book.releaseDate ? `<span class="bd-chip">${escapeHtml(daysUntil(book.releaseDate))}</span>` : "";
-      const hasMartinusSource = isMartinusUrl(book.martinusUrl) || Boolean(martinusIsbn(book));
+      const hasMartinusSource = brandSources && (isMartinusUrl(book.martinusUrl) || Boolean(martinusIsbn(book)));
 
       const visibleSessions = 5;
       const sessionMarkup = sessions.length ? sessions.map(({ session, index, date }, position) => {
@@ -5500,7 +5675,7 @@
 
       const description = bookDescription(book);
       const notes = bookNotes(book);
-      const linkUrl = /^https:\/\//i.test(book.martinusUrl || "") ? book.martinusUrl : "";
+      const linkUrl = /^https:\/\//i.test(book.martinusUrl || "") && (brandSources || !isMartinusUrl(book.martinusUrl)) ? book.martinusUrl : "";
       let linkHost = "";
       try {
         linkHost = linkUrl ? new URL(linkUrl).hostname.replace(/^www\./, "") : "";
@@ -6436,10 +6611,10 @@
       const searchQuery = String(query || "").trim();
       const martinUrl = $("#martinusUrl").value.trim();
       const statusId = button.id === "lookup-title" ? "title-catalog-status" : "isbn-catalog-status";
-      if (isMartinusUrl(searchQuery)) return importFromMartinus(searchQuery);
-      if (!searchQuery && isMartinusUrl(martinUrl)) return importFromMartinus(martinUrl);
+      if (brandSources && isMartinusUrl(searchQuery)) return importFromMartinus(searchQuery);
+      if (brandSources && !searchQuery && isMartinusUrl(martinUrl)) return importFromMartinus(martinUrl);
       if (!searchQuery) {
-        setLookupStatus(statusId, "Zadaj názov alebo ISBN, prípadne vlož vyššie odkaz z Martinusu.", "is-error");
+        setLookupStatus(statusId, brandSources ? "Zadaj názov alebo ISBN, prípadne vlož vyššie odkaz z Martinusu." : "Zadaj názov alebo ISBN.", "is-error");
         return;
       }
       const idleLabel = button.textContent;
@@ -6450,7 +6625,7 @@
       setLookupStatus(statusId, "Hľadám v Google Books a Open Library…", "is-loading");
       try {
         const isbnQuery = /^isbn:/i.test(searchQuery) ? searchQuery.slice(5).toUpperCase().replace(/[^0-9X]/g, "") : "";
-        if (/^(97[89]\d{10}|\d{9}[\dX])$/.test(isbnQuery) && navigator.onLine) {
+        if (brandSources && /^(97[89]\d{10}|\d{9}[\dX])$/.test(isbnQuery) && navigator.onLine) {
           setLookupStatus(statusId, "Hľadám knihu na Martinuse podľa ISBN…", "is-loading");
           try {
             const response = await fetch("/api/lookup/martinus-isbn", {
@@ -6489,7 +6664,7 @@
             `${rateLimitedCatalogs[0]} momentálne obmedzuje vyhľadávanie (HTTP 429).` :
             rateLimitedCatalogs.length > 1 ? "Google Books a Open Library momentálne obmedzujú vyhľadávanie (HTTP 429)." :
             failures.length ? "Knižné katalógy momentálne neodpovedajú." : "V katalógoch sa kniha nenašla.";
-          setLookupStatus(statusId, `${message} Skús to neskôr, vlož vyššie odkaz z Martinusu alebo doplň údaje manuálne.`, "is-error");
+          setLookupStatus(statusId, brandSources ? `${message} Skús to neskôr, vlož vyššie odkaz z Martinusu alebo doplň údaje manuálne.` : `${message} Skús to neskôr alebo doplň údaje manuálne.`, "is-error");
           return;
         }
         if (!$("#title").value.trim()) $("#title").value = (googleInfo && googleInfo.title) || (openLibraryInfo && openLibraryInfo.title) || "";
@@ -6505,12 +6680,13 @@
         }
         const pageCount = (googleInfo && googleInfo.pageCount) || (openLibraryInfo && openLibraryInfo.number_of_pages_median);
         if (!$("#totalPages").value && pageCount) $("#totalPages").value = pageCount;
+        await completeBookFromCatalogs();
         const hasFailure = results.some((result) => result.status === "rejected");
         setLookupStatus(statusId, hasFailure ?
           "Údaje doplnené z dostupného katalógu. Skontroluj ich a ulož." :
           "Údaje načítané. Skontroluj ich a ulož.", "is-success");
       } catch (error) {
-        setLookupStatus(statusId, `${error.message} Skús odkaz z Martinusu alebo doplň údaje manuálne.`, "is-error");
+        setLookupStatus(statusId, brandSources ? `${error.message} Skús odkaz z Martinusu alebo doplň údaje manuálne.` : `${error.message} Doplň údaje manuálne.`, "is-error");
       } finally {
         button.disabled = false;
         button.textContent = idleLabel;
@@ -6761,6 +6937,8 @@
     document.querySelectorAll(".nav button").forEach((button) => button.addEventListener("click", () => {
       document.querySelectorAll(".nav button").forEach((item) => item.classList.toggle("active", item === button));
       document.querySelectorAll(".view-panel").forEach((panel) => panel.classList.toggle("active", panel.id === `${button.dataset.view}-view`));
+      $("#app-shell").classList.toggle("reading-view-active", button.dataset.view === "reading");
+      $("#app-shell").classList.toggle("shelf-view-active", button.dataset.view === "shelf");
       $("#app-shell").classList.toggle("list-view-active", button.dataset.view === "list");
       $("#app-shell").classList.toggle("stats-view-active", button.dataset.view === "stats");
       if (button.dataset.view === "stats") requestAnimationFrame(scrollHeatmapToNow);
@@ -7213,11 +7391,42 @@
       showToast(`Ročný cieľ je nastavený na ${goal} kníh.`);
     });
     $("#shelf-chips").addEventListener("click", (event) => {
+      if (event.target.closest("#shelf-more")) {
+        const open = $("#shelf-more-panel").hidden;
+        $("#shelf-more-panel").hidden = !open;
+        $("#shelf-more").setAttribute("aria-expanded", String(open));
+        return;
+      }
       const chip = event.target.closest("[data-shelf-status]");
       if (!chip) return;
       shelfFilters = { status: chip.dataset.shelfStatus, ownership: "", format: "" };
       updateShelfFilterControls();
       render();
+    });
+    $("#shelf-more-panel").addEventListener("click", (event) => {
+      if (event.target.closest("#shelf-more-reset")) {
+        shelfFilters = { status: "", ownership: "", format: "" };
+      } else {
+        const option = event.target.closest("[data-shelf-value]");
+        if (!option) return;
+        const name = option.closest("[data-shelf-group]").dataset.shelfGroup;
+        shelfFilters[name] = shelfFilters[name] === option.dataset.shelfValue ? "" : option.dataset.shelfValue;
+      }
+      updateShelfFilterControls();
+      render();
+    });
+    $("#next-reads-all").addEventListener("click", () => {
+      shelfFilters = { status: "Chcem čítať", ownership: "", format: "" };
+      updateShelfFilterControls();
+      showView("shelf");
+      render();
+    });
+    $("#next-reads-row").addEventListener("click", (event) => {
+      const pick = event.target.closest("[data-feature-book]");
+      if (!pick) return;
+      featuredBookId = pick.dataset.featureBook;
+      renderNowReading();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
     $("#list-search").addEventListener("input", () => {
       listFilters.search = $("#list-search").value;
@@ -7508,12 +7717,71 @@
     });
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyAppearance);
     applyAppearance();
-    syncRatingSource();
+    setBrandSources(brandSources);
     $("#rating-source").addEventListener("change", () => {
       localStorage.setItem("tycitaj-rating-source", $("#rating-source").value);
       syncRatingSource();
       render();
     });
+    // Gesto alebo tlačidlo späť zatvorí najvrchnejšie okno (dialóg alebo režim čítania).
+    // Kým je nejaké okno otvorené, v histórii je jeden záznam navyše; späť ho spotrebuje namiesto opustenia appky.
+    const backStack = [];
+    let ignoredPops = 0;
+    let backSyncQueued = false;
+
+    function isOverlayOpen(element) {
+      return element === readingScreen ? !element.hidden : element.open;
+    }
+
+    function syncBackHistory() {
+      backSyncQueued = false;
+      const armed = Boolean(history.state && history.state.tycitajOverlay);
+      if (backStack.length && !armed) {
+        history.pushState({ ...(history.state || {}), tycitajOverlay: true }, "");
+      } else if (!backStack.length && armed) {
+        ignoredPops += 1;
+        history.back();
+      }
+    }
+
+    function queueBackSync() {
+      if (backSyncQueued) return;
+      backSyncQueued = true;
+      setTimeout(syncBackHistory, 0);
+    }
+
+    function trackOverlay(element) {
+      const open = isOverlayOpen(element);
+      const index = backStack.indexOf(element);
+      if (open && index === -1) backStack.push(element);
+      if (!open && index !== -1) backStack.splice(index, 1);
+      queueBackSync();
+    }
+
+    const overlayObserver = new MutationObserver((records) => {
+      records.forEach((record) => trackOverlay(record.target));
+    });
+    document.querySelectorAll("dialog").forEach((dialog) => overlayObserver.observe(dialog, { attributes: true, attributeFilter: ["open"] }));
+    overlayObserver.observe(readingScreen, { attributes: true, attributeFilter: ["hidden"] });
+
+    window.addEventListener("popstate", () => {
+      if (ignoredPops) {
+        ignoredPops -= 1;
+        return;
+      }
+      backSyncQueued = false;
+      const top = backStack[backStack.length - 1];
+      if (!top) return;
+      if (top === readingScreen) {
+        closeReadingScreen();
+      } else {
+        const cancel = new Event("cancel", { cancelable: true });
+        if (top.dispatchEvent(cancel) && top.open) top.close();
+      }
+      // Ak okno ostalo otvorené (napr. čaká na odpoveď), záznam v histórii sa vráti.
+      queueBackSync();
+    });
+
     void registerServiceWorker();
     setTimeout(() => { void checkAppUpdate(); }, 1500);
     initializeAuth();

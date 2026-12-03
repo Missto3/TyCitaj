@@ -37,7 +37,7 @@ Premenné prostredia: `PORT` (predvolene `3000`), `DATA_FILE` (predvolene `./dat
 
 Na lokálnom počítači funguje OAuth cez `http://localhost`. Pri prístupe z telefónu alebo cez internet použi HTTPS adresu (napríklad Cloudflare Tunnel) a tú istú adresu nastav ako `APP_BASE_URL` aj v Google Cloud Console. Nepoužívaj HTTP LAN IP pre Google callback. Súbor `.env` obsahuje tajný kľúč a nesmie sa zdieľať ani commitovať.
 
-Prihlásenie povoľuje iba overené e-mailové adresy uvedené v `GOOGLE_ALLOWED_EMAIL`; viac adries oddeľ čiarkou. Po zmene `.env` reštartuj aplikáciu. Relácie platia najviac 7 dní a po reštarte servera sa z bezpečnostných dôvodov zrušia.
+Prihlásenie povoľuje iba overené e-mailové adresy uvedené v `GOOGLE_ALLOWED_EMAIL`; viac adries oddeľ čiarkou. Po zmene `.env` reštartuj aplikáciu. Martinus, Goodreads, Databáze knih a načítanie knihy z odkazu na inú stránku než Google Books čítajú cudzie stránky, preto ich môžu používať len účty v `BRAND_SOURCES_EMAIL` (čiarkou oddelené; bez nastavenia iba prvý účet z `GOOGLE_ALLOWED_EMAIL`). Ostatní majú Google Books a Open Library a server im tieto zdroje odmietne (403). Relácie platia najviac 7 dní a po reštarte servera sa z bezpečnostných dôvodov zrušia.
 
 ## Funkcie
 

@@ -28,6 +28,16 @@ const allowedGoogleEmails = [...new Set((process.env.GOOGLE_ALLOWED_EMAIL || "")
   .map((email) => email.trim().toLowerCase())
   .filter(Boolean))];
 const primaryEmail = allowedGoogleEmails[0] || "";
+// Martinus, Goodreads, Databáze knih a načítanie z ľubovoľného odkazu čítajú cudzie stránky, nie verejné API.
+// Používajú ich len účty v BRAND_SOURCES_EMAIL (predvolene prvý povolený účet); ostatní majú Google Books a Open Library.
+const brandSourceEmails = new Set((process.env.BRAND_SOURCES_EMAIL || primaryEmail)
+  .split(",")
+  .map((email) => email.trim().toLowerCase())
+  .filter(Boolean));
+
+function canUseBrandSources(email) {
+  return brandSourceEmails.has(String(email || "").trim().toLowerCase());
+}
 let googleAuthConfig = null;
 
 try {
@@ -121,7 +131,8 @@ app.get("/api/auth/status", (req, res) => {
     configured: Boolean(googleAuthConfig),
     baseUrl: googleAuthConfig ? googleAuthConfig.baseUrl : null,
     authenticated: Boolean(session),
-    user: session ? { email: session.email, name: session.name, picture: session.picture } : null
+    user: session ? { email: session.email, name: session.name, picture: session.picture } : null,
+    features: session ? { brandSources: canUseBrandSources(session.email) } : null
   });
 });
 
@@ -305,6 +316,15 @@ app.use("/api", (req, res, next) => {
   const session = getSession(req);
   if (!session) return res.status(401).json({ error: "Prihlás sa cez Google." });
   req.user = session;
+  next();
+});
+
+// Obmedzenie platí na serveri, nielen skrytím tlačidiel v aplikácii.
+const brandSourceRoutes = new Set(["/api/lookup/martinus", "/api/lookup/martinus-search", "/api/lookup/martinus-isbn"]);
+app.use("/api", (req, res, next) => {
+  if (brandSourceRoutes.has(req.originalUrl.split("?")[0]) && !canUseBrandSources(req.user.email)) {
+    return res.status(403).json({ error: "Tento zdroj nie je pre tvoj účet dostupný." });
+  }
   next();
 });
 
@@ -520,11 +540,43 @@ function normalizeGenres(value) {
   return genres;
 }
 
+const HTML_ENTITIES = {
+  amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", ndash: "–", mdash: "—", hellip: "…",
+  laquo: "«", raquo: "»", bdquo: "„", ldquo: "“", rdquo: "”", lsquo: "‘", rsquo: "’", sbquo: "‚", szlig: "ß"
+};
+// Písmená s diakritikou ako &ccaron; alebo &aacute; sa skladajú z písmena a diakritického znamienka.
+const HTML_ACCENTS = { acute: "́", caron: "̌", uml: "̈", circ: "̂", grave: "̀", ring: "̊", tilde: "̃", cedil: "̧" };
+
 function decodeHtmlText(value) {
   return String(value || "")
-    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'")
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ")
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (entity, code) => {
+      if (code[0] === "#") {
+        const number = code[1].toLowerCase() === "x" ? Number.parseInt(code.slice(2), 16) : Number.parseInt(code.slice(1), 10);
+        return Number.isInteger(number) && number > 0 && number <= 0x10ffff ? String.fromCodePoint(number) : entity;
+      }
+      if (Object.prototype.hasOwnProperty.call(HTML_ENTITIES, code.toLowerCase())) return HTML_ENTITIES[code.toLowerCase()];
+      const accented = code.match(/^([a-z])(acute|caron|uml|circ|grave|ring|tilde|cedil)$/i);
+      return accented ? `${accented[1]}${HTML_ACCENTS[accented[2]]}`.normalize("NFC") : entity;
+    })
     .replace(/\s+/g, " ").trim();
+}
+
+// Stránka môže byť v inom kódovaní než UTF-8 (napr. windows-1250); inak by sa mäkčene a dĺžne pokazili.
+function decodeHtmlBytes(bytes, charset) {
+  const head = bytes.subarray(0, 4096).toString("latin1");
+  const declared = String(charset || (head.match(/<meta[^>]+charset=["']?\s*([\w-]+)/i) || [])[1] || "").trim().toLowerCase();
+  if (declared && !/^utf-?8$/.test(declared)) {
+    try {
+      return new TextDecoder(declared).decode(bytes);
+    } catch { /* neznáme kódovanie, skúsi sa UTF-8 */ }
+  }
+  const text = bytes.toString("utf8");
+  if (!declared && (text.match(/�/g) || []).length > 3) {
+    try {
+      return new TextDecoder("windows-1250").decode(bytes);
+    } catch { /* ostane UTF-8 */ }
+  }
+  return text;
 }
 
 // Žánre z omrvinkovej navigácie produktu, napr. Knihy › Beletria › Romantika.
@@ -806,7 +858,13 @@ async function fetchPublicResource(startUrl, accept, maxBytes) {
       if (size > maxBytes) throw new Error("Stránka je príliš veľká.");
       chunks.push(chunk);
     }
-    return { bytes: Buffer.concat(chunks), type: (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase(), url };
+    const contentType = response.headers.get("content-type") || "";
+    return {
+      bytes: Buffer.concat(chunks),
+      type: contentType.split(";")[0].trim().toLowerCase(),
+      charset: (contentType.match(/charset=["']?([\w-]+)/i) || [])[1] || "",
+      url
+    };
   }
   throw new Error("Stránku sa nepodarilo načítať.");
 }
@@ -854,7 +912,76 @@ function extractGenericBook(html) {
   };
 }
 
+// Odkaz z Google Books (books.google.*, google.com/books/edition, play.google.com/store/books) → ID zväzku.
+function googleBooksVolumeId(value) {
+  let url;
+  try {
+    url = new URL(String(value || "").trim());
+  } catch {
+    return "";
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  const isBooks = /^books\.google\.[a-z.]+$/.test(host) ||
+    (/^google\.[a-z.]+$/.test(host) && url.pathname.startsWith("/books")) ||
+    (host === "play.google.com" && url.pathname.startsWith("/store/books")) ||
+    (host === "googleapis.com" && url.pathname.startsWith("/books/v1/volumes/"));
+  if (!isBooks) return "";
+  const id = url.searchParams.get("id") ||
+    (url.pathname.match(/\/books\/edition\/[^/]*\/([\w-]+)/) || [])[1] ||
+    (url.pathname.match(/\/books\/v1\/volumes\/([\w-]+)/) || [])[1] || "";
+  return /^[\w-]{8,24}$/.test(id) ? id : "";
+}
+
+// Údaje o knihe z verejného Google Books API (JSON v UTF-8, takže diakritika ostane správna).
+async function lookupGoogleBooksVolume(id) {
+  const data = await fetchCatalogJson(`https://www.googleapis.com/books/v1/volumes/${encodeURIComponent(id)}`);
+  const info = (data && data.volumeInfo) || {};
+  if (!info.title) return null;
+  const identifiers = Array.isArray(info.industryIdentifiers) ? info.industryIdentifiers : [];
+  const identifier = identifiers.find((entry) => entry.type === "ISBN_13") || identifiers.find((entry) => entry.type === "ISBN_10");
+  const images = info.imageLinks || {};
+  const image = images.large || images.medium || images.small || images.thumbnail || images.smallThumbnail || "";
+  const pages = Number(info.pageCount) > 0 ? Number(info.pageCount) : Number(info.printedPageCount) || 0;
+  return {
+    title: decodeHtmlText(info.subtitle ? `${info.title}: ${info.subtitle}` : info.title).slice(0, 300),
+    author: decodeHtmlText((Array.isArray(info.authors) ? info.authors : []).join(", ")).slice(0, 300),
+    isbn: identifier ? String(identifier.identifier).replace(/[^0-9Xx]/g, "") : "",
+    totalPages: Math.max(0, Math.round(pages)),
+    format: data.saleInfo && data.saleInfo.isEbook && !pages ? "E-kniha" : "",
+    description: decodeHtmlText(String(info.description || "").replace(/<[^>]*>/g, " ")).slice(0, 1500),
+    cover: image ? safeRemoteImage(String(image).replace(/^http:/, "https:").replace("&edge=curl", "")) || "" : "",
+    rating: null,
+    publisher: decodeHtmlText(info.publisher || "").slice(0, 200),
+    genres: [...new Set((Array.isArray(info.categories) ? info.categories : []).flatMap((category) => String(category).split("/"))
+      .map((genre) => decodeHtmlText(genre)).filter(Boolean))].slice(0, 3),
+    martinusUrl: String(info.canonicalVolumeLink || info.infoLink || `https://books.google.com/books?id=${id}`).replace(/^http:/, "https:")
+  };
+}
+
+// Čo zdroj nemal (strany, žánre, anotácia, obálka), sa doplní z Google Books a Open Library podľa ISBN alebo názvu.
+async function completeFromCatalogs(book) {
+  if (!book || (Number(book.totalPages) > 0 && book.genres && book.genres.length && book.description && (book.cover || book.coverUrl))) return book;
+  const found = await findCatalogBook(book);
+  if (!found) return book;
+  if (!(Number(book.totalPages) > 0) && found.totalPages) book.totalPages = found.totalPages;
+  if (!(Array.isArray(book.genres) && book.genres.length) && found.genres.length) book.genres = found.genres;
+  if (!book.description && found.description) book.description = found.description.slice(0, 1500);
+  if (!book.cover && !book.coverUrl && found.cover) book.cover = found.cover;
+  return book;
+}
+
 async function lookupBookLink(value) {
+  const volumeId = googleBooksVolumeId(value);
+  if (volumeId) {
+    try {
+      const volume = await lookupGoogleBooksVolume(volumeId);
+      if (volume) return completeFromCatalogs(volume);
+    } catch (error) {
+      // Google Books API bez kľúča občas obmedzí požiadavky (HTTP 429); vtedy sa načíta samotná stránka knihy.
+      console.warn("Google Books API neodpovedá, načítavam stránku:", error.message);
+    }
+  }
   let martinusUrl = null;
   try {
     martinusUrl = parseMartinusUrl(value);
@@ -867,11 +994,11 @@ async function lookupBookLink(value) {
   }
   const page = await fetchPublicResource(value, "text/html", 3 * 1024 * 1024);
   if (!page.type.includes("html")) throw new Error("Odkaz nevedie na stránku knihy.");
-  const html = page.bytes.toString("utf8");
-  const book = extractGenericBook(html);
+  const html = decodeHtmlBytes(page.bytes, page.charset);
+  const book = await completeFromCatalogs(extractGenericBook(html));
   if (!book) return null;
   book.martinusUrl = page.url.toString();
-  book.cover = "";
+  book.cover = book.cover || "";
   if (book.coverUrl) {
     try {
       const image = await fetchPublicResource(new URL(book.coverUrl, page.url).toString(), "image/*", 1500 * 1024);
@@ -884,9 +1011,25 @@ async function lookupBookLink(value) {
   return book;
 }
 
+app.post("/api/lookup/complete", async (req, res) => {
+  const body = req.body || {};
+  const book = {
+    title: String(body.title || "").replace(/\s+/g, " ").trim().slice(0, 300),
+    author: String(body.author || "").replace(/\s+/g, " ").trim().slice(0, 300),
+    isbn: String(body.isbn || "").slice(0, 40)
+  };
+  if (!book.title && !isbn13(book.isbn)) return res.status(400).json({ error: "Chýba názov alebo ISBN knihy." });
+  const found = await findCatalogBook(book);
+  res.json(found ? { totalPages: found.totalPages, genres: found.genres, description: found.description, cover: found.cover } : {});
+});
+
 app.post("/api/lookup/link", async (req, res) => {
   const value = req.body && req.body.url;
   if (typeof value !== "string" || !value.trim()) return res.status(400).json({ error: "Vlož odkaz na stránku knihy." });
+  // Bez značkových zdrojov sa dá načítať len odkaz z Google Books (verejné API).
+  if (!canUseBrandSources(req.user.email) && !googleBooksVolumeId(value)) {
+    return res.status(403).json({ error: "Načítať sa dá odkaz z Google Books. Iné stránky nie sú pre tvoj účet dostupné." });
+  }
   try {
     const book = await lookupBookLink(value.trim());
     if (!book) return res.status(422).json({ error: "Na stránke sa nenašli údaje o knihe. Skús iný odkaz alebo údaje doplň manuálne." });
@@ -1103,7 +1246,7 @@ async function findCatalogBook(book) {
   }
   {
     try {
-      const params = new URLSearchParams({ fields: "key,title,author_name,cover_i,number_of_pages_median,ratings_average,ratings_count", limit: "5" });
+      const params = new URLSearchParams({ fields: "key,title,author_name,cover_i,number_of_pages_median,ratings_average,ratings_count,subject", limit: "5" });
       if (isbn) params.set("isbn", isbn);
       else {
         params.set("title", book.title);
@@ -1116,6 +1259,11 @@ async function findCatalogBook(book) {
         // Obálka z Open Library je väčšia než náhľad z Google Books.
         if (item.cover_i) found.cover = `https://covers.openlibrary.org/b/id/${Number(item.cover_i)}-L.jpg`;
         if (!found.totalPages && Number(item.number_of_pages_median) > 0) found.totalPages = Math.round(Number(item.number_of_pages_median));
+        // Žánre z Open Library len vtedy, keď ich Google Books nemá; témy bývajú dlhé, berú sa krátke.
+        if (!found.genres.length && Array.isArray(item.subject)) {
+          found.genres = item.subject.map((subject) => String(subject).trim())
+            .filter((subject) => subject && subject.length <= 30 && !/[,:=]/.test(subject)).slice(0, 3);
+        }
         found.ratings.openlibrary = { value: item.ratings_average, count: item.ratings_count, url: /^\/works\/\w+$/.test(String(item.key)) ? `https://openlibrary.org${item.key}` : "" };
       }
     } catch (error) {
@@ -1128,6 +1276,7 @@ async function findCatalogBook(book) {
 
 async function runMartinusJob(email, job) {
   let failures = 0;
+  const brand = canUseBrandSources(email);
   try {
     const queue = (await readLibrary(email)).books.filter((book) => martinusJobCandidate(book, job.site)).map((book) => book.id);
     job.total = queue.length;
@@ -1144,14 +1293,14 @@ async function runMartinusJob(email, job) {
         let catalog = null;
         if (needsBase) {
           let linked = null;
-          try { linked = book.martinusUrl ? parseMartinusUrl(book.martinusUrl) : null; } catch { linked = null; }
+          try { linked = brand && book.martinusUrl ? parseMartinusUrl(book.martinusUrl) : null; } catch { linked = null; }
           if (linked) {
             const page = await fetchMartinusPage(linked);
             martinus = extractMartinusBook(page.html, page.url);
-          } else if (isbn13(book.isbn)) {
+          } else if (brand && isbn13(book.isbn)) {
             martinus = await findMartinusBookByIsbn(isbn13(book.isbn));
           }
-          if (!martinus && !linked) martinus = await findMartinusBookByTitle(book);
+          if (brand && !martinus && !linked) martinus = await findMartinusBookByTitle(book);
           const merged = { ...book, ...(martinus ? {
             cover: book.cover || martinus.cover || "",
             description: book.description || martinus.description || "",
@@ -1196,7 +1345,7 @@ async function runMartinusJob(email, job) {
                 martinusFormatChecked: true,
                 isbn: current.isbn || martinus.isbn || ""
               });
-            } else {
+            } else if (brand) {
               update.martinusMissing = true;
             }
           }
@@ -1306,7 +1455,9 @@ app.post("/api/martinus-sync", (req, res) => {
     return res.json(martinusJobStatus(existing));
   }
   if (existing && existing.running) return res.json(martinusJobStatus(existing));
-  const site = typeof (req.body && req.body.site) === "string" ? req.body.site.slice(0, 30) : "";
+  const requestedSite = typeof (req.body && req.body.site) === "string" ? req.body.site.slice(0, 30) : "";
+  // Goodreads a Databáze knih sa čítajú zo stránok, preto len pre účty so značkovými zdrojmi.
+  const site = ratingSites.has(requestedSite) && !canUseBrandSources(req.user.email) ? "" : requestedSite;
   const job = { running: true, stopRequested: false, site, total: 0, done: 0, matched: 0, missing: 0, missingBooks: [], current: "", message: "", finishedAt: "" };
   martinusJobs.set(req.user.email, job);
   runMartinusJob(req.user.email, job);

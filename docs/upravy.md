@@ -266,6 +266,16 @@ Druhé kolo z Trella (3. 12. 2026):
 | Android appka: upozorniť na novšiu verziu | hotové, čaká na test | Appka po spustení zistí svoju verziu (`App.getInfo`) a najnovšie vydanie na GitHube. Pri novšej verzii ponúkne „Stiahnuť“ alebo „Neskôr“ (znova o 3 dni). Verzia appky a prípadné tlačidlo „Stiahnuť verziu X“ sú na prihlasovacej stránke aj v profile. Funguje aj v APK 1.0.4, je to zmena webu. |
 | APK: verzia v názve súboru | hotové, prejaví sa pri ďalšom builde | Release obsahuje `tycitaj-<verzia>.apk` aj `tycitaj.apk` (stála adresa). Stránka `/android.html` aj appka ponúkajú súbor s verziou. |
 
+Tretie kolo z Trella (3. 12. 2026):
+
+| Karta | Stav | Riešenie |
+|---|---|---|
+| Okná sa nedajú zatvoriť gestom späť | hotové, čaká na test | Kým je otvorený dialóg alebo režim čítania, appka pridá do histórie jeden záznam. Gesto alebo tlačidlo späť (v appke aj v mobilnom prehliadači) zatvorí najvrchnejšie okno; okno, ktoré čaká na odpoveď, ostane otvorené. Bez otvoreného okna sa späť správa ako doteraz. |
+| APK súbor nemá ikonu | čiastočne, treba overiť na telefóne | Z APK sa odstránili zvyšné ikony Capacitoru (modrý symbol v `mipmap-*/ic_launcher_foreground.png`), appka používa iba ikonu TyCitaj. Stránka `/android.html` ukazuje verziu, veľkosť a dátum vydania a vysvetľuje, že prehliadač pri súbore APK ukazuje všeobecnú ikonu; tú web ovplyvniť nevie. |
+| Martinus a značkové zdroje len pre povolené účty | hotové, treba doplniť `.env` | Nová premenná `BRAND_SOURCES_EMAIL`. Ostatné účty majú len Google Books (predvolený) a Open Library: v profile nevidia Martinus, Goodreads ani Databázi knih, nemajú „Odkaz na knihu“ a hľadanie ani dopĺňanie údajov sa Martinusu nepýta. Server im tieto zdroje odmietne (403). Uložené údaje kníh ostávajú. |
+| Nová záložka Čítanie, polička zvlášť, lepší filter | hotové, čaká na test | Navigácia: Čítanie · Polička · Všetky knihy · Štatistiky, appka sa otvára na Čítaní. Na nej je Práve čítam (väčšie obálky ďalších rozčítaných kníh), séria dní čítania, dnešný čas s cieľom a „Ďalej na čítanie“ s knihami „Chcem čítať“. Polička je vo vlastnej záložke; na nej sú len Všetky, Čítam, Chcem čítať a Prečítané, ostatné stavy, vlastníctvo a formát sú pod tromi bodkami (odznak ukazuje počet aktívnych filtrov). |
+| Odkaz z Google Books: divné znaky, chýbajú strany a žánre | hotové, čaká na test | Príčina: stránka Google Books prichádza v kódovaní ISO-8859-2 a appka ju čítala ako UTF-8. Odkaz z Google Books sa teraz načíta cez verejné Google Books API (JSON v UTF-8); keď API obmedzí požiadavky (HTTP 429), načíta sa stránka so správnym kódovaním. Ostatné stránky sa dekódujú podľa svojej znakovej sady a HTML entity (`&#269;`, `&ccaron;`) sa prevedú na písmená. Chýbajúce strany, žánre, anotáciu a obálku appka doplní z Google Books a Open Library pri odkaze aj pri výbere výsledku hľadania alebo ISBN (`/api/lookup/complete`). Odkaz z Google Books môžu použiť všetky účty. |
+
 ## Dizajn: z čoho vychádza
 
 Použité pravidlá zo súčasnej praxe UI/UX:
