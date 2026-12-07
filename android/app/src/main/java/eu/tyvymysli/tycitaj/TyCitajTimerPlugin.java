@@ -4,6 +4,8 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -20,6 +22,10 @@ import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import java.io.IOException;
 import java.io.OutputStream;
 
@@ -145,6 +151,49 @@ public class TyCitajTimerPlugin extends Plugin {
         }
         response.put("saved", true);
         call.resolve(response);
+    }
+
+    private TextRecognizer textRecognizer;
+
+    // OCR jedného záberu z kamery (JPEG v base64): skener v ňom hľadá vytlačené ISBN.
+    @PluginMethod
+    public void recognizeText(PluginCall call) {
+        String data = call.getString("image");
+        if (data == null || data.isEmpty()) {
+            call.reject("Chýba obrázok.");
+            return;
+        }
+        Bitmap bitmap;
+        try {
+            byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+            bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+        } catch (IllegalArgumentException error) {
+            bitmap = null;
+        }
+        if (bitmap == null) {
+            call.reject("Obrázok sa nepodarilo načítať.");
+            return;
+        }
+        if (textRecognizer == null) textRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+        final Bitmap frame = bitmap;
+        textRecognizer.process(InputImage.fromBitmap(frame, 0))
+            .addOnSuccessListener((text) -> {
+                JSObject response = new JSObject();
+                response.put("text", text.getText());
+                call.resolve(response);
+                frame.recycle();
+            })
+            .addOnFailureListener((error) -> {
+                call.reject("Text sa nepodarilo rozpoznať.", error);
+                frame.recycle();
+            });
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (textRecognizer != null) textRecognizer.close();
+        textRecognizer = null;
+        super.handleOnDestroy();
     }
 
     private void resolvePermission(PluginCall call, boolean granted) {

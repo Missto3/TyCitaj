@@ -88,7 +88,7 @@
   <p class="eyebrow">TyCitaj</p>
 
   <h1>Ochrana súkromia</h1>
-  <p class="muted">Platné od 3. 12. 2026</p>
+  <p class="muted">Platné od 7. 12. 2026</p>
 
   <p>TyCitaj je súkromná knižnica a denník čítania. Tieto zásady vysvetľujú, aké údaje aplikácia spracúva, prečo a aké máš práva. Prevádzkovateľom a správcom údajov je {{OPERATOR}}, kontakt: {{CONTACT}}.</p>
 
@@ -105,14 +105,15 @@
 
   <h2>Kde sú údaje uložené</h2>
   <ul>
-    <li><strong>Server TyCitaj:</strong> tvoja knižnica a stav stopiek sú uložené na serveri prevádzkovateľa, oddelene pre každý účet.</li>
-    <li><strong>Tvoje zariadenie:</strong> kópia knižnice sa ukladá aj v prehliadači alebo aplikácii, aby fungovala bez internetu. Pri odhlásení sa vymaže.</li>
+    <li><strong>Tvoj Google Drive:</strong> knižnica, poličky a stav stopiek sú v súbore <em>TyCitaj/library.json</em> na tvojom vlastnom Google Drive. Súbor je tvoj: môžeš si ho stiahnuť, obnoviť zo starších verzií alebo zmazať a ostane ti aj po zrušení aplikácie. Aplikácia má prístup len k súborom, ktoré sama vytvorila (oprávnenie <code>drive.file</code>), nie k ostatnému obsahu tvojho Drive.</li>
+    <li><strong>Tvoje zariadenie:</strong> kópia knižnice sa ukladá v prehliadači alebo aplikácii, aby fungovala bez internetu, a synchronizuje sa s Google Drive. Pri odhlásení sa vymaže.</li>
+    <li><strong>Server TyCitaj:</strong> tvoju knižnicu neukladá. Uchováva len zašifrovaný prístupový kľúč, ktorým aplikácii vydáva krátkodobý prístup k tvojmu Drive. Pri dopĺňaní údajov z Martinusu a pri exporte do CSV alebo ZIP server dostane potrebné údaje kníh len na čas spracovania a neukladá ich. Knižnica, ktorá bola na serveri pred presunom na Drive, ostane po presune nejaký čas ako záloha a potom sa vymaže.</li>
+    <li><strong>Spoločný katalóg kníh:</strong> pri pridaní knihy si server zapamätá jej bibliografické údaje (ISBN, názov, autor, počet strán, obálka, žánre), aby ju ostatní našli rýchlejšie. Neukladá, kto knihu pridal, ani nič o tvojom čítaní.</li>
   </ul>
-  <p>Pripravujeme zmenu, po ktorej bude knižnica uložená v tvojom zariadení a zálohovaná v priečinku <em>TyCitaj</em> na tvojom vlastnom Google Drive. Pred touto zmenou tieto zásady aktualizujeme.</p>
 
   <h2>Služby tretích strán</h2>
   <ul>
-    <li><strong>Google (prihlásenie):</strong> overenie identity cez Google OAuth. Aplikácia žiada len základný profil a e‑mail.</li>
+    <li><strong>Google (prihlásenie a Drive):</strong> overenie identity cez Google OAuth (základný profil a e‑mail) a prístup k súborom, ktoré TyCitaj vytvorí na tvojom Google Drive. Prístup môžeš kedykoľvek odobrať v nastaveniach Google účtu.</li>
     <li><strong>Google Books a Open Library (vyhľadávanie kníh):</strong> keď hľadáš knihu, odošle sa hľadaný text alebo ISBN. Google Books sa pýta server TyCitaj, Open Library tvoje zariadenie priamo. Obálky kníh sa načítavajú z ich serverov.</li>
   </ul>
   <p>Používanie informácií získaných z Google API sa riadi <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a> vrátane požiadaviek na obmedzené použitie (Limited Use).</p>
@@ -121,7 +122,7 @@
   <p>Aplikácia používa jediný nevyhnutný cookie, <code>tycitaj_session</code>, ktorý ťa drží prihláseného najviac 7 dní. Nepoužíva analytické, reklamné ani sledovacie cookies.</p>
 
   <h2>Ako dlho údaje uchovávame</h2>
-  <p>Kým účet používaš. Ak chceš svoje údaje vymazať, napíš na kontakt vyššie a knižnicu aj stav stopiek zo servera odstránime do 30 dní. Kópiu v zariadení vymaže odhlásenie.</p>
+  <p>Knižnicu na Google Drive máš pod kontrolou ty: zmažeš ju zmazaním priečinka <em>TyCitaj</em>. Kópiu v zariadení vymaže odhlásenie. Ak chceš vymazať aj prístupový kľúč a prípadnú zálohu zo servera, napíš na kontakt vyššie a odstránime ich do 30 dní.</p>
 
   <h2>Tvoje práva</h2>
   <ul>
@@ -142,7 +143,7 @@
   <section lang="en" data-lang-section hidden>
   <p class="eyebrow">TyCitaj</p>
   <h1>Privacy Policy</h1>
-  <p class="muted">Effective 3 December 2026</p>
+  <p class="muted">Effective 7 December 2026</p>
 
   <p>TyCitaj is a private library and reading journal. This policy explains what data the app processes, why, and what your rights are. The operator and data controller is {{OPERATOR}}, contact: {{CONTACT}}.</p>
 
@@ -159,14 +160,15 @@
 
   <h2>Where data is stored</h2>
   <ul>
-    <li><strong>TyCitaj server:</strong> your library and timer state are stored on the operator's server, separately for each account.</li>
-    <li><strong>Your device:</strong> a copy of the library is also stored in the browser or app so it works offline. Signing out deletes it.</li>
+    <li><strong>Your Google Drive:</strong> your library, shelves and timer state are kept in the file <em>TyCitaj/library.json</em> on your own Google Drive. The file is yours: you can download it, restore older versions or delete it, and you keep it even if you stop using the app. The app can access only files it created itself (the <code>drive.file</code> permission), not the rest of your Drive.</li>
+    <li><strong>Your device:</strong> a copy of the library is stored in the browser or app so it works offline, and it syncs with Google Drive. Signing out deletes it.</li>
+    <li><strong>TyCitaj server:</strong> does not store your library. It keeps only an encrypted access key used to give the app short-lived access to your Drive. When filling in data from Martinus or exporting to CSV or ZIP, the server receives the book data it needs only while processing and does not store it. A library that was on the server before the move to Drive is kept as a backup for a while after the move and then deleted.</li>
+    <li><strong>Shared book catalog:</strong> when you add a book, the server remembers its bibliographic data (ISBN, title, author, page count, cover, genres) so others find it faster. It does not store who added the book or anything about your reading.</li>
   </ul>
-  <p>We are preparing a change after which the library will be stored on your device and backed up in a <em>TyCitaj</em> folder on your own Google Drive. We will update this policy before that change.</p>
 
   <h2>Third-party services</h2>
   <ul>
-    <li><strong>Google (sign-in):</strong> identity verification through Google OAuth. The app asks only for your basic profile and email.</li>
+    <li><strong>Google (sign-in and Drive):</strong> identity verification through Google OAuth (basic profile and email) and access to the files TyCitaj creates on your Google Drive. You can revoke access at any time in your Google Account settings.</li>
     <li><strong>Google Books and Open Library (book search):</strong> when you search for a book, the search text or ISBN is sent. Google Books is queried by the TyCitaj server, Open Library directly by your device. Book covers are loaded from their servers.</li>
   </ul>
   <p>TyCitaj's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
@@ -175,7 +177,7 @@
   <p>The app uses a single strictly necessary cookie, <code>tycitaj_session</code>, which keeps you signed in for at most 7 days. It uses no analytics, advertising or tracking cookies.</p>
 
   <h2>How long we keep data</h2>
-  <p>For as long as you use your account. To have your data deleted, write to the contact above and we will remove your library and timer state from the server within 30 days. Signing out deletes the copy on your device.</p>
+  <p>You control the library on Google Drive: delete it by deleting the <em>TyCitaj</em> folder. Signing out deletes the copy on your device. To have the access key and any backup removed from the server too, write to the contact above and we will remove them within 30 days.</p>
 
   <h2>Your rights</h2>
   <ul>

@@ -1,7 +1,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const express = require("express");
-const { createHash, randomBytes, randomUUID, timingSafeEqual } = require("node:crypto");
+const { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, timingSafeEqual } = require("node:crypto");
 const dns = require("node:dns/promises");
 const net = require("node:net");
 const { BookmoryFormatError, exportBookmory, importBookmory, safeRemoteImage } = require("./bookmory");
@@ -40,6 +40,31 @@ function canUseBrandSources(email) {
 }
 let googleAuthConfig = null;
 
+// ---- Google Drive: knižnica je u používateľa, server drží len zašifrovaný refresh token ----
+const driveScope = "https://www.googleapis.com/auth/drive.file";
+const tokenKey = (() => {
+  const raw = (process.env.TOKEN_ENCRYPTION_KEY || "").trim();
+  if (raw) return createHash("sha256").update(raw).digest();
+  // Bez vlastného kľúča sa odvodí z tajomstva OAuth klienta; po jeho zmene sa treba znova prihlásiť.
+  return googleClientSecret ? createHash("sha256").update(`tycitaj-drive-token:${googleClientSecret}`).digest() : null;
+})();
+const driveAccessTokens = new Map();
+const migratedUsers = new Set();
+
+function sealText(text) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", tokenKey, iv);
+  const data = Buffer.concat([cipher.update(String(text), "utf8"), cipher.final()]);
+  return [iv, cipher.getAuthTag(), data].map((part) => part.toString("base64url")).join(".");
+}
+
+function openSealedText(sealed) {
+  const [iv, tag, data] = String(sealed || "").split(".").map((part) => Buffer.from(part, "base64url"));
+  const decipher = createDecipheriv("aes-256-gcm", tokenKey, iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
+}
+
 try {
   const baseUrl = new URL(process.env.APP_BASE_URL || "");
   const isLoopbackHttp = baseUrl.protocol === "http:" &&
@@ -61,7 +86,8 @@ try {
 }
 
 app.disable("x-powered-by");
-app.use(express.json({ limit: "12mb" }));
+// Export a import posielajú celú knižnicu aj s nahratými obálkami.
+app.use(express.json({ limit: "40mb" }));
 app.get("/capacitor.js", (req, res) => {
   res.sendFile(path.join(__dirname, "node_modules", "@capacitor", "core", "dist", "capacitor.js"));
 });
@@ -154,7 +180,7 @@ app.get("/api/auth/status", (req, res) => {
     baseUrl: googleAuthConfig ? googleAuthConfig.baseUrl : null,
     authenticated: Boolean(session),
     user: session ? { email: session.email, name: session.name, picture: session.picture } : null,
-    features: session ? { brandSources: canUseBrandSources(session.email) } : null
+    features: session ? { brandSources: canUseBrandSources(session.email), drive: Boolean(tokenKey) } : null
   });
 });
 
@@ -185,9 +211,12 @@ app.get("/auth/google", (req, res) => {
     client_id: googleAuthConfig.clientId,
     redirect_uri: googleAuthConfig.redirectUri,
     response_type: "code",
-    scope: "openid email profile",
+    scope: `openid email profile ${driveScope}`,
+    access_type: "offline",
+    include_granted_scopes: "true",
     state,
-    prompt: "select_account"
+    // consent=1: Google znova vydá refresh token (napr. po odobratí prístupu k Drive).
+    prompt: req.query.consent === "1" ? "consent select_account" : "select_account"
   });
   res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
 });
@@ -250,6 +279,15 @@ app.get("/auth/google/callback", async (req, res) => {
     if (user.email_verified !== true || !googleAuthConfig.allowedEmails.includes(email)) {
       if (nativeFlow) return redirectNativeAuth(res, nativeFlow.appState, { error: "not-allowed" });
       return res.redirect("/?auth=not-allowed");
+    }
+
+    const driveGranted = String(token.scope || "").split(" ").includes(driveScope);
+    if (driveGranted && tokenKey) {
+      if (typeof token.refresh_token === "string" && token.refresh_token) {
+        const account = await readDriveAccount(email);
+        await writeDriveAccount(email, { ...account, refreshToken: sealText(token.refresh_token), grantedAt: new Date().toISOString() });
+      }
+      driveAccessTokens.set(email, { token: token.access_token, expiresAt: Date.now() + (Number(token.expires_in) || 3600) * 1000 });
     }
 
     for (const [id, session] of sessions) {
@@ -352,8 +390,187 @@ app.use("/api", (req, res, next) => {
 
 app.post("/api/auth/logout", (req, res) => {
   sessions.delete(req.user.id);
+  driveAccessTokens.delete(req.user.email);
   setCookie(res, "tycitaj_session", "", 0);
   res.json({ ok: true });
+});
+
+function userDriveFile(email) {
+  return path.join(path.dirname(userLibraryFile(email)), "google-drive.json");
+}
+
+async function readDriveAccount(email) {
+  try {
+    return JSON.parse(await fs.readFile(userDriveFile(email), "utf8")) || {};
+  } catch (error) {
+    if (error.code !== "ENOENT") console.warn("Údaje o prepojení s Google Drive sa nepodarilo načítať:", error.message);
+    return {};
+  }
+}
+
+async function writeDriveAccount(email, record) {
+  const filePath = userDriveFile(email);
+  await fs.mkdir(path.dirname(filePath), { recursive: true });
+  const temporaryFile = `${filePath}.${randomUUID()}.tmp`;
+  await fs.writeFile(temporaryFile, `${JSON.stringify(record)}\n`, { encoding: "utf8", mode: 0o600 });
+  await fs.rename(temporaryFile, filePath);
+}
+
+async function isMigratedToDrive(email) {
+  if (migratedUsers.has(email)) return true;
+  const account = await readDriveAccount(email);
+  if (!account.migratedAt) return false;
+  migratedUsers.add(email);
+  return true;
+}
+
+// Krátkodobý prístup k Drive pre appku. Server knižnicu nevidí: appka ju číta a zapisuje na Drive sama.
+app.get("/api/drive/token", async (req, res, next) => {
+  try {
+    const email = req.user.email;
+    const cached = driveAccessTokens.get(email);
+    if (cached && cached.expiresAt - 120000 > Date.now()) {
+      return res.json({ accessToken: cached.token, expiresAt: cached.expiresAt, serverTime: Date.now() });
+    }
+    const reauth = () => res.status(401).json({ error: "Povoľ TyCitaj prístup k tvojmu Google Drive.", reauth: true });
+    const account = await readDriveAccount(email);
+    if (!tokenKey || !account.refreshToken) return reauth();
+    let refreshToken;
+    try {
+      refreshToken = openSealedText(account.refreshToken);
+    } catch {
+      return reauth();
+    }
+    const response = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: googleAuthConfig.clientId,
+        client_secret: googleAuthConfig.clientSecret,
+        refresh_token: refreshToken,
+        grant_type: "refresh_token"
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (result.error === "invalid_grant") {
+        await writeDriveAccount(email, { ...account, refreshToken: "" });
+        return reauth();
+      }
+      throw new Error(`Google token endpoint returned HTTP ${response.status}.`);
+    }
+    if (result.scope && !String(result.scope).split(" ").includes(driveScope)) return reauth();
+    const entry = { token: result.access_token, expiresAt: Date.now() + (Number(result.expires_in) || 3600) * 1000 };
+    driveAccessTokens.set(email, entry);
+    res.json({ accessToken: entry.token, expiresAt: entry.expiresAt, serverTime: Date.now() });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Knižnica uložená na serveri pred presunom na Drive: appka si ju raz prevezme a potom ju server zmaže.
+app.get("/api/legacy-library", async (req, res, next) => {
+  try {
+    if (await isMigratedToDrive(req.user.email)) return res.json({ migrated: true, books: [] });
+    const data = await readLibrary(req.user.email);
+    res.json({ migrated: false, books: data.books, shelves: normalizeShelves(data.shelves), timer: await readTimerState(req.user.email) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/legacy-library/done", async (req, res, next) => {
+  try {
+    const email = req.user.email;
+    await serializedWrite(async () => {
+      const account = await readDriveAccount(email);
+      await writeDriveAccount(email, { ...account, migratedAt: account.migratedAt || new Date().toISOString() });
+      migratedUsers.add(email);
+      // Podľa plánu presunu: pôvodná knižnica sa nemaže hneď, ostane ako záloha mimo appky,
+      // kým presun nebude potvrdený; potom ju správca zmaže (súbory library-pred-drive-*.json).
+      const stamp = new Date().toISOString().slice(0, 10);
+      const keep = async (file) => {
+        try {
+          await fs.rename(file, path.join(path.dirname(file), `${path.basename(file, ".json")}-pred-drive-${stamp}.json`));
+        } catch (error) {
+          if (error.code !== "ENOENT") throw error;
+        }
+      };
+      await keep(userLibraryFile(email));
+      await keep(userTimerFile(email));
+      if (String(email).trim().toLowerCase() === primaryEmail) await keep(dataFile);
+      timerStates.delete(email);
+    });
+    console.log("Knižnica používateľa bola presunutá na jeho Google Drive; serverová kópia ostala ako záloha.");
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Po presune na Drive server knižnicu nemá; staršia appka dostane jasnú hlášku namiesto prázdnej knižnice.
+app.use(["/api/books", "/api/shelves", "/api/timer", "/api/import", "/api/export"], async (req, res, next) => {
+  try {
+    if (req.originalUrl.startsWith("/api/import/preview")) return next();
+    if (await isMigratedToDrive(req.user.email)) {
+      return res.status(410).json({ error: "Knižnica je uložená na tvojom Google Drive. Aktualizuj appku TyCitaj." });
+    }
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Spoločný katalóg: appka posiela len bibliografické údaje kníh (ISBN, názov, autor, strany, obálka, žánre).
+app.post("/api/catalog/books", (req, res) => {
+  const list = Array.isArray(req.body && req.body.books) ? req.body.books.slice(0, 3000) : [];
+  rememberCatalogBooks(list.filter((book) => book && typeof book === "object" && !Array.isArray(book)));
+  res.json({ ok: true });
+});
+
+function booksFromRequest(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 5000).flatMap((book) => {
+    try {
+      return [normalizeBook(book, book)];
+    } catch {
+      return [];
+    }
+  });
+}
+
+// Export do CSV a ZIP bez ukladania: appka pošle svoje knihy a dostane súbor.
+app.post("/api/files/export", async (req, res, next) => {
+  try {
+    const format = req.body && req.body.format;
+    const list = booksFromRequest(req.body && req.body.books);
+    if (format === "csv") {
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", 'attachment; filename="tycitaj-export.csv"');
+      return res.send(exportCsv(list));
+    }
+    if (format === "zip") {
+      res.setHeader("Content-Type", "application/zip");
+      res.setHeader("Content-Disposition", 'attachment; filename="tycitaj-export.zip"');
+      return res.send(await exportBookmory(list));
+    }
+    res.status(400).json({ error: "Vyber formát CSV alebo ZIP." });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Záloha z Bookmory sa rozbalí na serveri a knihy sa vrátia appke; nič sa neukladá.
+app.post("/api/files/import", async (req, res, next) => {
+  try {
+    if (!req.body || req.body.format !== "bookmory") return res.status(400).json({ error: "Podporovaný je iba súbor Bookmory." });
+    const imported = await importBookmory(decodeBookmoryUpload(req.body.file));
+    const { books: list, duplicates } = resolveImportDuplicates(imported.map((book) => normalizeBook(book, book)));
+    res.json({ books: list, duplicates });
+  } catch (error) {
+    if (error instanceof BookmoryFormatError) return res.status(400).json({ error: error.message });
+    next(error);
+  }
 });
 
 function userLibraryFile(email) {
@@ -797,6 +1014,7 @@ function normalizeBook(input, existing = {}) {
   book.currentPage = Math.max(0, Number.parseInt(book.currentPage, 10) || 0);
   book.sessions = Array.isArray(book.sessions) ? book.sessions : [];
   if (book.genres !== undefined) book.genres = normalizeGenres(book.genres);
+  if (book.tags !== undefined) book.tags = normalizeTags(book.tags);
   // Požičanie: "Požičané" = kniha od niekoho, lentOut = vlastná kniha je u niekoho.
   const loanText = (value) => String(value || "").trim().slice(0, 120);
   const loanDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")) ? String(value) : "";
@@ -836,6 +1054,50 @@ function normalizeBook(input, existing = {}) {
   const previousUpdate = Date.parse(existing.updatedAt);
   book.updatedAt = new Date(Number.isFinite(previousUpdate) ? Math.max(Date.now(), previousUpdate + 1) : Date.now()).toISOString();
   return book;
+}
+
+// Štítky knihy: zároveň ručne skladané poličky (polička "Wishlist" = kniha so štítkom "Wishlist").
+function normalizeTags(value) {
+  const list = Array.isArray(value) ? value : String(value || "").split(",");
+  const seen = new Set();
+  const tags = [];
+  for (const item of list) {
+    const tag = String(item || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    const key = tag.toLocaleLowerCase("sk");
+    if (!tag || seen.has(key)) continue;
+    seen.add(key);
+    tags.push(tag);
+    if (tags.length >= 30) break;
+  }
+  return tags;
+}
+
+const shelfFilterKeys = ["status", "ownership", "format", "genre", "tag"];
+
+// Vlastné poličky: "tag" = ručne vybrané knihy (štítok), "filter" = knihy podľa uložených filtrov.
+function normalizeShelves(value) {
+  const seen = new Set();
+  const shelves = [];
+  for (const item of Array.isArray(value) ? value : []) {
+    if (!item || typeof item !== "object") continue;
+    const name = String(item.name || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    const key = name.toLocaleLowerCase("sk");
+    if (!name || seen.has(key)) continue;
+    seen.add(key);
+    const id = /^[\w-]{1,60}$/.test(String(item.id || "")) ? String(item.id) : randomUUID();
+    const shelf = { id, name, kind: item.kind === "filter" ? "filter" : "tag" };
+    if (shelf.kind === "filter") {
+      const source = item.filter && typeof item.filter === "object" ? item.filter : {};
+      shelf.filter = {};
+      for (const filterKey of shelfFilterKeys) {
+        const filterValue = String(source[filterKey] || "").trim().slice(0, 60);
+        if (filterValue) shelf.filter[filterKey] = filterValue;
+      }
+    }
+    shelves.push(shelf);
+    if (shelves.length >= 50) break;
+  }
+  return shelves;
 }
 
 function normalizeDuplicateText(value) {
@@ -1472,15 +1734,37 @@ async function findCatalogBook(book) {
   return found.cover || found.totalPages || found.description || found.genres.length || Object.keys(found.ratings).length ? found : null;
 }
 
+// Zmena knihy z dopĺňania: pri knihách z appky sa len zapíše do zoznamu zmien, ktoré si appka stiahne.
+async function applyMartinusJobUpdate(email, job, bookId, build) {
+  if (job.books) {
+    const current = job.books.get(bookId);
+    if (!current) return;
+    const update = build(current);
+    const next = normalizeBook(update, current);
+    job.books.set(bookId, next);
+    job.updates.push({ id: bookId, update: Object.fromEntries(Object.keys(update).map((key) => [key, next[key]])) });
+    return;
+  }
+  await serializedWrite(async () => {
+    const data = await readLibrary(email);
+    const index = data.books.findIndex((item) => item.id === bookId);
+    if (index < 0) return;
+    data.books[index] = normalizeBook(build(data.books[index]), data.books[index]);
+    await writeLibrary(data, email);
+  });
+}
+
 async function runMartinusJob(email, job) {
   let failures = 0;
   const brand = canUseBrandSources(email);
   try {
-    const queue = (await readLibrary(email)).books.filter((book) => martinusJobCandidate(book, job.site)).map((book) => book.id);
+    // Knihy poslala appka (knižnica na Drive) alebo, pri starej appke, knižnica na serveri.
+    const source = job.books ? [...job.books.values()] : (await readLibrary(email)).books;
+    const queue = source.filter((book) => martinusJobCandidate(book, job.site)).map((book) => book.id);
     job.total = queue.length;
     for (const bookId of queue) {
       if (job.stopRequested) { job.message = "Zastavené."; break; }
-      const book = (await readLibrary(email)).books.find((item) => item.id === bookId);
+      const book = job.books ? job.books.get(bookId) : (await readLibrary(email)).books.find((item) => item.id === bookId);
       job.done += 1;
       if (!book) continue;
       job.current = book.title;
@@ -1516,11 +1800,7 @@ async function runMartinusJob(email, job) {
             console.warn(`Hodnotenie zo stránky ${job.site} sa nepodarilo načítať:`, error.message);
           }
         }
-        await serializedWrite(async () => {
-          const data = await readLibrary(email);
-          const index = data.books.findIndex((item) => item.id === bookId);
-          if (index < 0) return;
-          const current = data.books[index];
+        await applyMartinusJobUpdate(email, job, bookId, (current) => {
           const update = {};
           const ratings = { ...(current.ratings || {}) };
           if (needsBase) {
@@ -1552,8 +1832,7 @@ async function runMartinusJob(email, job) {
             update.ratingsChecked = [...new Set([...(Array.isArray(current.ratingsChecked) ? current.ratingsChecked : []), job.site])];
           }
           update.ratings = ratings;
-          data.books[index] = normalizeBook(update, current);
-          await writeLibrary(data, email);
+          return update;
         });
         if (martinus || catalog || siteRating) {
           job.matched += 1;
@@ -1643,7 +1922,9 @@ app.put("/api/timer", async (req, res, next) => {
 });
 
 app.get("/api/martinus-sync", (req, res) => {
-  res.json(martinusJobStatus(martinusJobs.get(req.user.email)));
+  const job = martinusJobs.get(req.user.email);
+  const since = Math.max(0, Number.parseInt(req.query.since, 10) || 0);
+  res.json({ ...martinusJobStatus(job), updates: job && job.updates ? job.updates.slice(since) : [], updateCount: job && job.updates ? job.updates.length : 0 });
 });
 
 app.post("/api/martinus-sync", (req, res) => {
@@ -1657,9 +1938,36 @@ app.post("/api/martinus-sync", (req, res) => {
   // Goodreads a Databáze knih sa čítajú zo stránok, preto len pre účty so značkovými zdrojmi.
   const site = ratingSites.has(requestedSite) && !canUseBrandSources(req.user.email) ? "" : requestedSite;
   const job = { running: true, stopRequested: false, site, total: 0, done: 0, matched: 0, missing: 0, missingBooks: [], current: "", message: "", finishedAt: "" };
+  if (req.body && Array.isArray(req.body.books)) {
+    job.books = new Map(booksFromRequest(req.body.books).map((book) => [book.id, book]));
+    job.updates = [];
+  }
   martinusJobs.set(req.user.email, job);
   runMartinusJob(req.user.email, job);
   res.status(202).json(martinusJobStatus(job));
+});
+
+app.get("/api/shelves", async (req, res, next) => {
+  try {
+    const data = await readLibrary(req.user.email);
+    res.json({ shelves: normalizeShelves(data.shelves) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.put("/api/shelves", async (req, res, next) => {
+  try {
+    if (!req.body || !Array.isArray(req.body.shelves)) return res.status(400).json({ error: "Chýba zoznam políc." });
+    const shelves = normalizeShelves(req.body.shelves);
+    await serializedWrite(async () => {
+      const data = await readLibrary(req.user.email);
+      await writeLibrary({ ...data, shelves }, req.user.email);
+    });
+    res.json({ shelves });
+  } catch (error) {
+    next(error);
+  }
 });
 
 app.post("/api/books", async (req, res, next) => {
@@ -1762,7 +2070,7 @@ function exportCsv(books) {
   const shelves = { "Prečítané": "read", "Čítam": "currently-reading", "Pozastavené": "paused", "Nedočítané": "did-not-finish", "Chcem čítať": "to-read", "Čaká na vydanie": "to-read", "V očakávaní": "to-read" };
   const bindings = { "Pevná väzba": "Hardcover", "Mäkká väzba": "Paperback", "E-kniha": "ebook", "Papierová": "Paperback" };
   const header = ["Title", "Author", "ISBN", "ISBN13", "My Rating", "Average Rating", "Binding", "Number of Pages", "Date Read", "Date Added",
-    "Exclusive Shelf", "Bookshelves", "My Review", "Stav", "Aktuálna strana", "Minúty čítania", "Počet čítaní", "Vlastníctvo", "Odkaz"];
+    "Exclusive Shelf", "Bookshelves", "My Review", "Stav", "Aktuálna strana", "Minúty čítania", "Počet čítaní", "Vlastníctvo", "Odkaz", "Štítky"];
   const rows = books.map((book) => {
     const isbn = normalizeIsbn(book.isbn);
     const sessions = Array.isArray(book.sessions) ? book.sessions : [];
@@ -1778,7 +2086,7 @@ function exportCsv(books) {
       bindings[book.format] || "", book.totalPages || "", day(completed), day(book.createdAt),
       shelves[book.status] || "to-read", (Array.isArray(book.genres) ? book.genres : []).join(", "), book.notes || "",
       book.status, book.currentPage || "", sessions.reduce((total, session) => total + (Number(session.minutes) || 0), 0) || "",
-      sessions.length || "", book.ownership, book.martinusUrl || ""
+      sessions.length || "", book.ownership, book.martinusUrl || "", (Array.isArray(book.tags) ? book.tags : []).join(", ")
     ].map(cell).join(",");
   });
   return `\ufeff${[header.map(cell).join(","), ...rows].join("\r\n")}\r\n`;
@@ -1875,7 +2183,12 @@ app.post("/api/import", async (req, res, next) => {
     const books = importedBooks || (Array.isArray(req.body) ? req.body : req.body && req.body.books);
     if (!Array.isArray(books)) return res.status(400).json({ error: "Import musí obsahovať zoznam kníh." });
     const { books: normalized, duplicates } = resolveImportDuplicates(books.map((book) => normalizeBook(book, book)));
-    await serializedWrite(() => writeLibrary({ version: 1, books: normalized }, req.user.email));
+    // Záloha TyCitaj nesie aj vlastné poličky; iný formát ich nemá, vtedy ostanú doterajšie.
+    const importedShelves = !importedBooks && req.body && Array.isArray(req.body.shelves) ? normalizeShelves(req.body.shelves) : null;
+    await serializedWrite(async () => {
+      const shelves = importedShelves || normalizeShelves((await readLibrary(req.user.email)).shelves);
+      await writeLibrary({ version: 1, books: normalized, shelves }, req.user.email);
+    });
     res.json({ imported: normalized.length, duplicates });
   } catch (error) {
     if (error instanceof BookmoryFormatError) return res.status(400).json({ error: error.message });

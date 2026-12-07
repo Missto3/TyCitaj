@@ -57,6 +57,8 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+        <!-- Model OCR sa stiahne cez Google Play služby hneď pri inštalácii, nie až pri prvom skenovaní. -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr" />
     </application>
 
     <!-- Permissions -->

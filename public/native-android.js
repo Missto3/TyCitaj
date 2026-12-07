@@ -20,7 +20,7 @@
     return base64Url(crypto.getRandomValues(new Uint8Array(size)));
   }
 
-  async function beginLogin() {
+  async function beginLogin(options = {}) {
     if (!crypto.subtle) throw new Error("Bezpečné Google prihlásenie vyžaduje HTTPS.");
     sessionStorage.removeItem(loginErrorKey);
     const verifier = randomToken();
@@ -36,6 +36,8 @@
     loginUrl.searchParams.set("native", "1");
     loginUrl.searchParams.set("state", state);
     loginUrl.searchParams.set("code_challenge", codeChallenge);
+    // Znova si vyžiadať prístup ku Google Drive (napr. po jeho odobratí v Google účte).
+    if (options && options.consent) loginUrl.searchParams.set("consent", "1");
     await Browser.open({ url: loginUrl.toString() });
   }
 
@@ -198,6 +200,7 @@
     syncLoanReminders: (reminders) => Timer.syncLoanReminders({ reminders }),
     openAppSettings: () => Timer.openAppSettings(),
     saveFile: (options) => Timer.saveFile(options),
+    recognizeText: (options) => Timer.recognizeText(options),
     getAppInfo: () => App.getInfo(),
     openExternal: (url) => Browser.open({ url })
   };
