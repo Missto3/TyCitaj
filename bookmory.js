@@ -222,7 +222,7 @@ function mapBookmoryBook(book, collections, files) {
     description: String(book.description || ""),
     notes: reads.map((read) => typeof read.comment === "string" ? read.comment : "").filter(Boolean).join("\n\n"),
     rating: Math.max(0, positiveNumber(book.last_read_done_star), ...reads.map((read) => positiveNumber(read.star))),
-    tags: bookTags,
+    // Štítky z Bookmory sa nemiešajú s vlastnými štítkami TyCitaj; ostávajú len pre spätný export do Bookmory.
     bookmoryTags: bookTags,
     bookmoryCollections: collectionNames,
     bookmoryDescription: String(book.description || ""),

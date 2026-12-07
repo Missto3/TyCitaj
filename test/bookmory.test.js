@@ -32,7 +32,8 @@ test("Bookmory export imports books, covers, collections and reading sessions", 
   assert.equal(book.status, "Čítam");
   assert.equal(book.format, "E-kniha");
   assert.equal(book.currentPage, 120);
-  assert.deepEqual(book.tags, ["#fantasy"]);
+  assert.equal(book.tags, undefined);
+  assert.deepEqual(book.bookmoryTags, ["#fantasy"]);
   assert.deepEqual(book.bookmoryCollections, ["Obľúbené"]);
   assert.match(book.cover, /^data:image\/png;base64,/);
   assert.equal(book.sessions[0].minutes, 30);

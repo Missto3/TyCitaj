@@ -4153,24 +4153,20 @@
       renderTimerBookOptions();
     }
 
+    // Len vlastné štítky používateľa. Štítky z importu Bookmory (bookmoryTags) sa medzi ne nerátajú,
+    // staršie importy ich mali uložené aj v tags.
     function bookTags(book) {
-      return Array.isArray(book && book.tags) ? book.tags.filter((tag) => typeof tag === "string" && tag) : [];
+      if (!book || !Array.isArray(book.tags)) return [];
+      const imported = new Set((Array.isArray(book.bookmoryTags) ? book.bookmoryTags : []).map((tag) => String(tag).toLocaleLowerCase("sk")));
+      return book.tags.filter((tag) => typeof tag === "string" && tag && !imported.has(tag.toLocaleLowerCase("sk")));
     }
 
     const sameName = (left, right) => String(left || "").toLocaleLowerCase("sk") === String(right || "").toLocaleLowerCase("sk");
 
-    // Uložené vlastné poličky + štítky z kníh, ktoré ešte uloženú poličku nemajú (napr. z importu).
+    // Len poličky, ktoré si používateľ sám vytvoril. Štítky kníh samy poličku nevytvárajú
+    // (filtrovať podľa nich sa dá vo Všetkých knihách).
     function allCustomShelves() {
-      const list = customShelves.map((shelf) => ({ ...shelf, key: `shelf:${shelf.id}` }));
-      const orphan = new Map();
-      for (const book of books) {
-        for (const tag of bookTags(book)) {
-          if (list.some((shelf) => shelf.kind === "tag" && sameName(shelf.name, tag))) continue;
-          const key = tag.toLocaleLowerCase("sk");
-          if (!orphan.has(key)) orphan.set(key, { id: "", name: tag, kind: "tag", key: `tag:${tag}` });
-        }
-      }
-      return [...list, ...[...orphan.values()].sort((left, right) => left.name.localeCompare(right.name, "sk"))];
+      return customShelves.map((shelf) => ({ ...shelf, key: `shelf:${shelf.id}` }));
     }
 
     function shelfMatcher(shelf) {
@@ -9009,8 +9005,15 @@
       if (tagShelf) {
         bookDetailsDialog.close();
         const match = allCustomShelves().find((shelf) => shelf.kind === "tag" && sameName(shelf.name, tagShelf.dataset.tagShelf));
-        selectShelf(match ? match.key : `tag:${tagShelf.dataset.tagShelf}`);
-        showView("shelf");
+        if (match) {
+          selectShelf(match.key);
+          showView("shelf");
+        } else {
+          // Štítok bez vlastnej poličky: Všetky knihy s filtrom podľa štítku.
+          listFilters.tag = tagShelf.dataset.tagShelf;
+          showView("list");
+          render();
+        }
         return;
       }
       const genre = event.target.closest("[data-genre-filter]");

@@ -1213,6 +1213,12 @@ function normalizeTags(value) {
   return tags;
 }
 
+// Vlastné štítky používateľa; štítky, ktoré prišli z importu Bookmory (bookmoryTags), sa medzi ne nerátajú.
+function userTags(book) {
+  const imported = new Set((Array.isArray(book.bookmoryTags) ? book.bookmoryTags : []).map((tag) => String(tag).toLocaleLowerCase("sk")));
+  return (Array.isArray(book.tags) ? book.tags : []).filter((tag) => typeof tag === "string" && tag && !imported.has(tag.toLocaleLowerCase("sk")));
+}
+
 const shelfFilterKeys = ["status", "ownership", "format", "genre", "tag"];
 
 // Vlastné poličky: "tag" = ručne vybrané knihy (štítok), "filter" = knihy podľa uložených filtrov.
@@ -2232,7 +2238,7 @@ function exportCsv(books) {
       bindings[book.format] || "", book.totalPages || "", day(completed), day(book.createdAt),
       shelves[book.status] || "to-read", (Array.isArray(book.genres) ? book.genres : []).join(", "), book.notes || "",
       book.status, book.currentPage || "", sessions.reduce((total, session) => total + (Number(session.minutes) || 0), 0) || "",
-      sessions.length || "", book.ownership, book.martinusUrl || "", (Array.isArray(book.tags) ? book.tags : []).join(", ")
+      sessions.length || "", book.ownership, book.martinusUrl || "", userTags(book).join(", ")
     ].map(cell).join(",");
   });
   return `\ufeff${[header.map(cell).join(","), ...rows].join("\r\n")}\r\n`;
