@@ -1934,6 +1934,14 @@
       </section>
       <section class="profile-panel" aria-labelledby="library-backup-title">
         <h3 id="library-backup-title">Záloha a prenos</h3>
+        <div class="profile-row" id="drive-sync-row" hidden>
+          <div class="profile-row-copy"><strong>Google Drive</strong><small id="drive-sync-state">Knižnica sa ukladá do priečinka TyCitaj na tvojom Google Drive.</small></div>
+          <div class="profile-row-actions">
+            <a class="button" id="drive-open-folder" href="https://drive.google.com/" target="_blank" rel="noopener" hidden>Otvoriť na Drive</a>
+            <button class="button primary" id="drive-allow" type="button" hidden>Povoliť Google Drive</button>
+            <button class="button" id="drive-sync-now" type="button">Synchronizovať</button>
+          </div>
+        </div>
         <div class="profile-row">
           <div class="profile-row-copy"><strong>Exportovať knižnicu</strong><small id="export-format-hint">JSON: úplná záloha TyCitaj vrátane čítacích záznamov.</small></div>
           <div class="profile-row-actions">
@@ -2414,7 +2422,7 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=23"></script>
+  <script src="/i18n-en.js?v=24"></script>
   <script src="/capacitor.js?v=9.0.0"></script>
   <script src="/native-android.js?v=8"></script>
   <script>
@@ -2621,7 +2629,32 @@
       banner.hidden = !message;
     }
 
+    // Stav Google Drive v Nastaveniach: kedy sa naposledy synchronizovalo a odkaz na priečinok.
+    function renderDriveSyncRow() {
+      const row = $("#drive-sync-row");
+      if (!row) return;
+      row.hidden = !driveMode || !localLibrary || demoMode;
+      if (row.hidden) return;
+      const lastSync = Number(localLibrary.lastSyncAt) || 0;
+      const when = lastSync ? new Date(lastSync).toLocaleString(uiLocale(), { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+      const unsynced = localLibrary.changeSeq !== localLibrary.syncedSeq;
+      let text;
+      if (driveStatus === "auth") text = "Prístup ku Google Drive nie je povolený. Zmeny sú zatiaľ len v tomto zariadení.";
+      else if (driveSyncRunning) text = "Synchronizuje sa…";
+      else if (driveStatus === "error") text = `Posledná synchronizácia zlyhala: ${driveError}`;
+      else if (!lastSync) text = "Ešte nesynchronizované.";
+      else if (unsynced) text = `Synchronizované ${when}. Novšie zmeny čakajú na nahratie.`;
+      else text = `Synchronizované ${when} · súbor TyCitaj/library.json.`;
+      $("#drive-sync-state").textContent = text;
+      const folder = $("#drive-open-folder");
+      folder.hidden = !localLibrary.driveFolderId;
+      if (localLibrary.driveFolderId) folder.href = `https://drive.google.com/drive/folders/${encodeURIComponent(localLibrary.driveFolderId)}`;
+      $("#drive-allow").hidden = driveStatus !== "auth";
+      $("#drive-sync-now").disabled = Boolean(driveSyncRunning) || !navigator.onLine;
+    }
+
     async function updateSyncStatus() {
+      renderDriveSyncRow();
       if (!currentAccount || demoMode) {
         renderSyncBanner("", "", false, false);
         return;
@@ -3330,6 +3363,7 @@
         return;
       }
       const email = currentAccount.email;
+      setTimeout(renderDriveSyncRow, 0);
       driveSyncRunning = (async () => {
         try {
           const fileId = await locateDriveFile();
@@ -3355,6 +3389,7 @@
           }
           localLibrary.driveVersion = version || "";
           driveLastSyncAt = Date.now();
+          localLibrary.lastSyncAt = driveLastSyncAt;
           driveStatus = "";
           driveError = "";
           await saveLocalLibrary();
@@ -9009,6 +9044,13 @@
     });
     $("#auth-retry").addEventListener("click", initializeAuth);
     $("#sync-drive-auth").addEventListener("click", requestDriveAccess);
+    $("#drive-allow").addEventListener("click", requestDriveAccess);
+    $("#drive-sync-now").addEventListener("click", async () => {
+      driveStatus = "";
+      driveLastSyncAt = 0;
+      await driveSync();
+      if (driveStatus === "") showToast("Knižnica je synchronizovaná s Google Drive.");
+    });
     window.addEventListener("online", () => { if (driveMode) scheduleDriveSync(500); });
     $("#sync-retry").addEventListener("click", async () => {
       if (driveMode) {

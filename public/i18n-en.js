@@ -1125,5 +1125,15 @@ window.TYCITAJ_EN = {
   "Google Drive odpovedal chybou {n}.": "Google Drive returned error {n}.",
   "Prístup ku Google Drive nie je povolený.": "Access to Google Drive is not allowed.",
   "Povoľ TyCitaj prístup k tvojmu Google Drive.": "Allow TyCitaj to access your Google Drive.",
-  "Knižnica je uložená na tvojom Google Drive. Aktualizuj appku TyCitaj.": "Your library is stored on your Google Drive. Update the TyCitaj app."
+  "Knižnica je uložená na tvojom Google Drive. Aktualizuj appku TyCitaj.": "Your library is stored on your Google Drive. Update the TyCitaj app.",
+  "Knižnica sa ukladá do priečinka TyCitaj na tvojom Google Drive.": "Your library is saved to the TyCitaj folder on your Google Drive.",
+  "Otvoriť na Drive": "Open on Drive",
+  "Synchronizovať": "Sync",
+  "Prístup ku Google Drive nie je povolený. Zmeny sú zatiaľ len v tomto zariadení.": "Access to Google Drive is not allowed. Changes are only on this device for now.",
+  "Synchronizuje sa…": "Syncing…",
+  "Posledná synchronizácia zlyhala: {}": "Last sync failed: {}",
+  "Ešte nesynchronizované.": "Not synced yet.",
+  "Synchronizované {}. Novšie zmeny čakajú na nahratie.": "Synced {}. Newer changes are waiting to be uploaded.",
+  "Synchronizované {} · súbor TyCitaj/library.json.": "Synced {} · file TyCitaj/library.json.",
+  "Knižnica je synchronizovaná s Google Drive.": "Library is synced with Google Drive."
 };
