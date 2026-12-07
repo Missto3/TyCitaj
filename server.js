@@ -213,7 +213,6 @@ app.get("/auth/google", (req, res) => {
     response_type: "code",
     scope: `openid email profile ${driveScope}`,
     access_type: "offline",
-    include_granted_scopes: "true",
     state,
     // consent=1: Google znova vydá refresh token (napr. po odobratí prístupu k Drive).
     prompt: req.query.consent === "1" ? "consent select_account" : "select_account"
