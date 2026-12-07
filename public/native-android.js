@@ -197,6 +197,7 @@
     syncTimer: (state) => Timer.syncTimer(state),
     syncLoanReminders: (reminders) => Timer.syncLoanReminders({ reminders }),
     openAppSettings: () => Timer.openAppSettings(),
+    saveFile: (options) => Timer.saveFile(options),
     getAppInfo: () => App.getInfo(),
     openExternal: (url) => Browser.open({ url })
   };

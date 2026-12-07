@@ -723,8 +723,8 @@
     .next-reads-all { padding: 0; border: 0; background: transparent; color: var(--t-49624d); font-size: 12px; font-weight: 700; }
     /* Riadok sa posúva do strany, takže orezáva aj zvislo: miesto na zdvihnutie a tieň dáva vnútorný okraj, záporný okraj drží zarovnanie. */
     .next-reads-row { display: flex; gap: 14px; margin: -10px -8px -4px; padding: 10px 8px 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: 8px; }
-    .next-read { display: grid; width: 112px; flex: 0 0 112px; gap: 3px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
-    .next-read-cover { position: relative; display: grid; width: 112px; height: 166px; margin-bottom: 6px; place-items: center; overflow: hidden; border-radius: 9px; background: var(--b-e8e1d5); box-shadow: 0 6px 14px var(--s-24282222); transition: transform .2s ease, box-shadow .2s ease; }
+    .next-read { display: grid; width: 120px; flex: 0 0 120px; gap: 3px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
+    .next-read-cover { position: relative; display: grid; width: 120px; height: 178px; margin-bottom: 6px; place-items: center; overflow: hidden; border-radius: 9px; background: var(--b-e8e1d5); box-shadow: 0 6px 14px var(--s-24282222); transition: transform .2s ease, box-shadow .2s ease; }
     /* Výber: rámik je vnútri obálky (nič ho neoreže) a v rohu je značka. */
     .next-read-cover::after, .now-mini-cover::after { content: ""; position: absolute; inset: 0; border: 3px solid transparent; border-radius: inherit; box-shadow: inset 0 0 0 2px transparent; pointer-events: none; transition: border-color .15s, box-shadow .15s; }
     .next-read-cover::before, .now-mini-cover::before { content: "✓"; position: absolute; z-index: 1; top: 7px; right: 7px; display: grid; width: 24px; height: 24px; place-items: center; border: 2px solid var(--l-fffefa); border-radius: 50%; background: var(--b-49624d); color: var(--t-ffffff); font: 700 13px/1 system-ui, sans-serif; box-shadow: 0 2px 6px var(--s-24282233); opacity: 0; transform: scale(.6); transition: opacity .15s, transform .15s; }
@@ -735,12 +735,8 @@
     .next-read-cover img { width: 100%; height: 100%; object-fit: cover; }
     .next-read-cover span { color: var(--t-49624d); font: 600 34px "Playfair Display", serif; }
     .next-read:hover .next-read-cover { transform: translateY(-3px); }
-@@@ END
-
     .next-read strong { display: -webkit-box; overflow: hidden; font-size: 13px; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .next-read small { overflow: hidden; color: var(--t-81847b); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-    .now-mini { width: 72px; flex-basis: 72px; }
-    .now-mini-cover { width: 72px; height: 106px; }
     /* Polička: ďalšie filtre pod tromi bodkami */
     .shelf-more { padding: 0 13px; }
     .shelf-more svg { width: 20px; height: 20px; fill: currentColor; }
@@ -757,15 +753,15 @@
     @media (max-width: 600px) {
       .reading-today { grid-template-columns: 1fr; gap: 10px; }
       .today-card { padding: 14px; }
-      .next-read { width: 100px; flex-basis: 100px; }
-      .next-read-cover { width: 100px; height: 148px; }
+      .next-read { width: 106px; flex-basis: 106px; }
+      .next-read-cover { width: 106px; height: 157px; }
     }
     .now-reading-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
     .now-reading-head h2 { margin: 0; font: 600 21px "Playfair Display", serif; }
     .now-reading-head span { color: var(--t-81847b); font-size: 12px; }
-    .now-hero { position: relative; display: grid; grid-template-columns: 138px minmax(0, 1fr); gap: 24px; overflow: hidden; padding: 24px; border: 1px solid var(--l-e3dccb); border-radius: 24px; background: radial-gradient(ellipse at 100% 0, var(--b-e2ebdd) 0, transparent 48%), radial-gradient(ellipse at 0 100%, var(--b-f6e3d2) 0, transparent 44%), var(--b-fffefa); box-shadow: 0 10px 26px var(--s-35472f10); }
+    .now-hero { position: relative; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 24px; overflow: hidden; padding: 24px; border: 1px solid var(--l-e3dccb); border-radius: 24px; background: radial-gradient(ellipse at 100% 0, var(--b-e2ebdd) 0, transparent 48%), radial-gradient(ellipse at 0 100%, var(--b-f6e3d2) 0, transparent 44%), var(--b-fffefa); box-shadow: 0 10px 26px var(--s-35472f10); }
     .now-hero.is-live { border-color: var(--l-6f9a72); box-shadow: 0 0 0 3px var(--s-6f9a7230), 0 10px 26px var(--s-35472f18); }
-    .now-hero-cover { display: grid; width: 138px; height: 204px; align-self: start; place-items: center; overflow: hidden; padding: 0; border: 0; border-radius: 10px; background: var(--b-e8e1d5); box-shadow: 0 12px 24px var(--s-24282230); transform: rotate(-2.5deg); transition: transform .25s; }
+    .now-hero-cover { display: grid; width: 150px; height: 222px; align-self: start; place-items: center; overflow: hidden; padding: 0; border: 0; border-radius: 10px; background: var(--b-e8e1d5); box-shadow: 0 12px 24px var(--s-24282230); transform: rotate(-2.5deg); transition: transform .25s; }
     .now-hero-cover:hover, .now-hero-cover:focus-visible { transform: rotate(0) scale(1.03); }
     .now-hero-cover img { width: 100%; height: 100%; object-fit: cover; }
     .now-hero-cover span { color: var(--t-49624d); font: 600 46px "Playfair Display", serif; }
@@ -789,16 +785,14 @@
     .now-hero-actions .button:active { transform: scale(.97); }
     .now-hero-actions .button.is-live { border-color: var(--l-b98a2c); background: var(--b-c99a3a); }
     .now-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px 20px; margin-top: 13px; }
-    .now-shelf { display: flex; min-width: 0; gap: 10px; margin: -8px -8px -4px; padding: 8px 8px 10px; overflow-x: auto; overscroll-behavior-x: contain; }
-    .now-mini { position: relative; width: 58px; flex: 0 0 58px; padding: 0; border: 0; background: transparent; text-align: center; }
-    .now-mini-cover { position: relative; display: grid; width: 58px; height: 84px; place-items: center; overflow: hidden; border-radius: 7px; background: var(--b-e8e1d5); box-shadow: 0 3px 8px var(--s-24282222); transition: transform .15s; }
+    .now-shelf { display: flex; min-width: 0; align-items: flex-start; gap: 10px; margin: -8px -8px -4px; padding: 8px 8px 10px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
+    .now-mini { position: relative; display: block; width: 68px; min-height: 0; height: auto; flex: 0 0 68px; padding: 0; border: 0; background: transparent; text-align: center; }
+    .now-mini-cover { position: relative; display: grid; width: 68px; height: 100px; flex: none; place-items: center; overflow: hidden; border-radius: 7px; background: var(--b-e8e1d5); box-shadow: 0 3px 8px var(--s-24282222); transition: transform .15s; }
     .now-mini-cover::before { top: 4px; right: 4px; width: 18px; height: 18px; font-size: 10px; }
     .now-mini-cover img { width: 100%; height: 100%; object-fit: cover; }
     .now-mini-cover span { color: var(--t-49624d); font: 600 22px "Playfair Display", serif; }
     .now-mini:hover .now-mini-cover { transform: translateY(-3px); }
-@@@ END
-
-    .now-mini-bar { display: block; height: 4px; margin-top: 7px; overflow: hidden; border-radius: 999px; background: var(--b-e6e2d6); }
+    .now-mini-bar { display: block; width: 100%; height: 4px; max-height: 4px; margin-top: 7px; overflow: hidden; border-radius: 999px; background: var(--b-e6e2d6); }
     .now-mini-bar i { display: block; height: 100%; border-radius: inherit; background: var(--b-7f9c7b); }
     .now-week { display: flex; align-items: flex-end; gap: 7px; padding: 10px 13px; border: 1px solid var(--l-e9e6de); border-radius: 15px; background: var(--b-fffefa); }
     .now-week-copy { margin-right: 4px; color: var(--t-81847b); font-size: 11px; line-height: 1.35; }
@@ -897,8 +891,8 @@
     }
     @media (max-width: 600px) {
       .timer-search-row { margin: 0 14px 10px; }
-      .now-hero { grid-template-columns: 96px minmax(0, 1fr); gap: 15px; padding: 16px; border-radius: 20px; }
-      .now-hero-cover { width: 96px; height: 142px; }
+      .now-hero { grid-template-columns: 112px minmax(0, 1fr); gap: 15px; padding: 16px; border-radius: 20px; }
+      .now-hero-cover { width: 112px; height: 166px; }
       .now-hero-copy h3 { font-size: 19px; }
       .now-hero { grid-template-rows: auto auto 1fr; gap: 0 15px; }
       .now-hero-copy { display: contents; }
@@ -944,7 +938,18 @@
     .book-details-meta dt { font-size: 12px; }
     .book-details-meta dd { font-size: 14px; }
     .book-details-notes, .bd-annotation { margin: 0; color: var(--t-54594f); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
-    .bd-annotation.is-collapsed { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+    .bd-annotation.is-collapsed { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    /* Moje poznámky hneď pod súhrnom, oddelené od všeobecných informácií o knihe. */
+    .bd-notes { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--l-e7dfcf); border-radius: 16px; background: var(--b-fbf5eb); }
+    .bd-notes .book-details-section-title { margin: 0 0 6px; }
+    .bd-notes .book-details-empty { margin: 0; }
+    /* Podrobnosti o knihe (ISBN, strany, dátumy, vydavateľ) sú dole v rozbaľovacej časti. */
+    .bd-more-info { margin-top: 18px; border: 1px solid var(--l-e9e6de); border-radius: 16px; background: var(--b-fffefa); }
+    .bd-more-info > summary { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 10px; padding: 0 16px; cursor: pointer; font: 600 16px "Playfair Display", serif; list-style: none; }
+    .bd-more-info > summary::-webkit-details-marker { display: none; }
+    .bd-more-info > summary::after { content: "▾"; color: var(--t-81847b); font: 400 14px "DM Sans", sans-serif; transition: transform .15s; }
+    .bd-more-info[open] > summary::after { transform: rotate(180deg); }
+    .bd-more-info .book-details-meta { padding: 0 16px 16px; }
     .bd-annotation-toggle { min-height: 44px; margin-top: 2px; padding: 0 4px; color: var(--t-49624d); font-size: 13px; }
     .book-details-session { padding: 11px 13px; border-radius: 12px; }
     .book-details-session-copy strong { font-size: 14px; }
@@ -1365,6 +1370,8 @@
     .reading-session-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; padding: 4px 0 0; }
     .reading-session-actions .button { min-height: 56px; border-radius: 17px; font-size: 15px; }
     .reading-session-actions .button.primary { box-shadow: 0 8px 18px var(--s-24282226); }
+    .reading-session-form .session-delete { justify-self: start; min-height: 44px; padding: 0 4px; color: var(--t-a44f43); font-weight: 600; }
+    .reading-session-form .session-delete[hidden] { display: none; }
     /* Mesiac v režime čítania */
     .rs-icon { width: 48px; height: 48px; flex-basis: 48px; box-shadow: 0 4px 12px var(--s-24282212); transition: transform .15s, background .2s; }
     .rs-icon:hover { transform: translateY(-1px); }
@@ -1571,6 +1578,12 @@
     .toast-icon { width: 34px; height: 34px; flex: 0 0 34px; background: var(--b-49624d); color: var(--t-ffffff); }
     .toast[data-tone="warn"] { border-color: var(--l-dbb8ac); border-left-color: var(--l-a04c3f); box-shadow: 0 18px 44px var(--s-24282238), 0 0 0 4px var(--s-d9b46a33); }
     .toast[data-tone="warn"] .toast-icon { background: var(--b-a04c3f); color: var(--t-ffffff); }
+    /* Toast je ukotvený na left: 50 %, bez width by sa zmestil len do pravej polovice obrazovky a zalamoval sa na 3 riadky. */
+    .toast { box-sizing: border-box; width: max-content; max-width: min(620px, calc(100vw - 24px)); }
+    .toast-text { min-width: 0; }
+    /* Pozdrav patrí len na kartu Čítanie, na Poličke ostáva iba profil a tlačidlo +. */
+    .app.shelf-view-active .topbar .welcome { display: none; }
+    .app.shelf-view-active .topbar { justify-content: flex-end; margin-bottom: 10px; }
     /* ---- Kalendár čítania: mesiace vybraného roka ---- */
     .cal-year { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
     .cal-year button, .cal-year i { display: grid; min-height: 62px; align-content: center; justify-items: center; gap: 2px; padding: 6px 2px; border: 0; border-radius: 14px; background: var(--b-ece8dd); color: var(--t-5d6257); font-style: normal; }
@@ -1597,6 +1610,9 @@
     .loan-banner-title { margin: 0; color: var(--t-8a6420); font-size: 13px; font-weight: 700; }
     .loan-banner button { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; border: 0; border-radius: 12px; background: var(--b-fffefa); color: var(--t-242822); font-size: 13px; text-align: left; }
     .loan-banner button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .loan-banner-book { display: grid; min-width: 0; gap: 1px; }
+    .loan-banner button .loan-banner-book em { overflow: hidden; color: var(--t-81847b); font-size: 12px; font-style: normal; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+    .loan-banner.is-compact { padding: 6px; }
     .loan-banner button span { flex: 0 0 auto; color: var(--t-8a6420); font-weight: 700; }
     .loan-banner button.is-late span { color: var(--t-a04c3f); }
     .book-list-tag.is-loan, .bd-chip.is-loan { background: var(--b-faf0dc); color: var(--t-8a6420); }
@@ -1704,7 +1720,7 @@
         </div>
       </header>
       <section class="now-reading" id="now-reading" aria-labelledby="now-reading-title">
-        <div class="loan-banner" data-loan-banner aria-label="Termíny vrátenia" hidden></div>
+        <div class="loan-banner is-compact" data-loan-banner data-loan-compact aria-label="Termíny vrátenia" hidden></div>
         <div class="now-reading-head"><h2 id="now-reading-title">Práve čítam</h2><span id="now-reading-count"></span></div>
         <div class="now-reading-row" id="now-reading-row"></div>
       </section>
@@ -2158,6 +2174,7 @@
         <input id="reading-session-start-page" type="hidden">
       </div>
       <div class="field full"><label for="reading-session-date">Kedy</label><input class="form-control" id="reading-session-date" type="date" required></div>
+      <button class="button quiet danger session-delete field full" id="reading-session-delete" type="button" hidden>Vymazať záznam</button>
       <div class="reading-session-actions field full">
         <button class="button" id="reading-session-cancel" type="button">Zrušiť</button>
         <button class="button primary" type="submit">Uložiť čítanie</button>
@@ -2352,9 +2369,9 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=20"></script>
+  <script src="/i18n-en.js?v=21"></script>
   <script src="/capacitor.js?v=9.0.0"></script>
-  <script src="/native-android.js?v=5"></script>
+  <script src="/native-android.js?v=6"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
     const uiLanguage = localStorage.getItem("tycitaj-lang") === "en" ? "en" : "sk";
@@ -3311,13 +3328,20 @@
       const banners = document.querySelectorAll("[data-loan-banner]");
       const due = books.map((book) => ({ book, loan: loanInfo(book) })).filter((entry) => entry.loan && entry.loan.soon)
         .sort((left, right) => left.loan.days - right.loan.days);
+      // Pri požičanej knihe treba vidieť aj od koho; pri knihe požičanej niekomu je meno už v texte termínu.
+      const who = (loan) => loan.kind === "borrowed" && loan.who ? `<em>${escapeHtml(`od ${loan.who}`)}</em>` : "";
+      const row = ({ book, loan }) =>
+        `<button type="button" data-book-details="${escapeHtml(book.id)}"${loan.late ? ' class="is-late"' : ""}><span class="loan-banner-book"><strong>${escapeHtml(book.title)}</strong>${who(loan)}</span><span>${escapeHtml(loan.dueText)}</span></button>`;
       const group = (title, kind) => {
         const items = due.filter((entry) => entry.loan.kind === kind);
-        return items.length ? `<p class="loan-banner-title">${title}</p>${items.map(({ book, loan }) =>
-          `<button type="button" data-book-details="${escapeHtml(book.id)}"${loan.late ? ' class="is-late"' : ""}><strong>${escapeHtml(book.title)}</strong><span>${escapeHtml(loan.dueText)}</span></button>`).join("")}` : "";
+        return items.length ? `<p class="loan-banner-title">${title}</p>${items.map(row).join("")}` : "";
       };
-      const html = group("Mám vrátiť", "borrowed") + group("Majú mi vrátiť", "lent");
+      const fullHtml = group("Mám vrátiť", "borrowed") + group("Majú mi vrátiť", "lent");
+      // Na karte Čítanie len jeden riadok, aby ani 10 kníh z knižnice neodsunulo „Práve čítam“.
+      const compactHtml = due.length === 1 ? row(due[0]) : due.length ?
+        `<button type="button" data-loan-open-shelf${due.some((entry) => entry.loan.late) ? ' class="is-late"' : ""}><span class="loan-banner-book"><strong>${escapeHtml(`Blíži sa termín vrátenia pri ${due.length} knihách.`)}</strong><em>${escapeHtml("Zobraziť na poličke")}</em></span><span>${escapeHtml(due[0].loan.dueText)}</span></button>` : "";
       banners.forEach((banner) => {
+        const html = banner.hasAttribute("data-loan-compact") ? compactHtml : fullHtml;
         banner.hidden = !due.length;
         if (banner.renderedHtml !== html) {
           banner.renderedHtml = html;
@@ -4308,7 +4332,7 @@
       databazeknih: { name: "Databáze knih (CZ/SK)", mark: textMark("DK"), search: "https://www.databazeknih.cz/search?q=" },
       goodreads: { name: "Goodreads", mark: textMark("GR"), search: "https://www.goodreads.com/search?q=", isbn: true },
 
-      google: { name: "Google Books", mark: textMark("G"), search: "https://www.google.com/search?tbm=bks&q=", isbn: true },
+      google: { name: "Google Books", mark: textMark("G"), search: "https://www.google.com/search?tbm=bks&q=", byTitle: true },
       openlibrary: { name: "Open Library", mark: textMark("OL"), search: "https://openlibrary.org/search?q=", isbn: true }
     };
 
@@ -4325,7 +4349,11 @@
       const id = ratingSource();
       const source = RATING_SOURCES[id];
       const isbn = source.isbn ? martinusIsbn(book) : "";
-      const query = encodeURIComponent(isbn || [book.title, book.author].filter(Boolean).join(" "));
+      // Google pri samotnom ISBN vracia nerelevantné výsledky, preto hľadá "názov" a autora.
+      const titleQuery = source.byTitle && book.title
+        ? [`"${book.title}"`, book.author].filter(Boolean).join(" ")
+        : [book.title, book.author].filter(Boolean).join(" ");
+      const query = encodeURIComponent(isbn || titleQuery);
       if (id === "martinus") {
         const rating = bookRatingInfo({ ...book, rating: 0 }, cache || {});
         return { source, value: rating ? rating.value : 0, url: book.martinusUrl || `${source.search}${query}` };
@@ -5791,19 +5819,23 @@
           <div class="book-details-metric"><strong>${trackedPages}</strong><small>zapísaných strán</small></div>
           <div class="book-details-metric"><strong>${bookPace ? `${bookPace}` : "—"}</strong><small>strán za hodinu</small></div>
         </div>
+        <section class="bd-notes" aria-label="Moje poznámky">
+          <h3 class="book-details-section-title">Moje poznámky</h3>${notes ? `<p class="book-details-notes">${escapeHtml(notes)}</p>` : `<p class="book-details-empty">Zatiaľ bez poznámok. Pridáš ich cez „Upraviť“.</p>`}
+        </section>
         <div id="book-details-annotation"${description ? "" : " hidden"}>
           <h3 class="book-details-section-title">O knihe</h3>
           <p class="bd-annotation is-collapsed" id="book-details-annotation-text">${escapeHtml(description)}</p>
           <button class="button quiet bd-annotation-toggle" type="button" data-detail-more aria-expanded="false">Zobraziť viac</button>
         </div>
         ${dnfMarkup}
-        <h3 class="book-details-section-title">Moje poznámky</h3>${notes ? `<p class="book-details-notes">${escapeHtml(notes)}</p>` : `<p class="book-details-empty">Zatiaľ bez poznámok. Pridáš ich cez „Upraviť“.</p>`}
         ${loanSection}
-        <h3 class="book-details-section-title">Informácie o knihe</h3>
-        <dl class="book-details-meta" id="book-details-meta">${details.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>
         <h3 class="book-details-section-title">Čítacie záznamy</h3>
         <div class="book-details-sessions">${sessionMarkup}</div>
         ${moreSessions}
+        <details class="bd-more-info">
+          <summary>Podrobnosti o knihe</summary>
+          <dl class="book-details-meta" id="book-details-meta">${details.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>
+        </details>
         <div class="bd-actions">
           ${canRead ? `<button class="button primary bd-action-main" type="button" data-detail-read="${escapeHtml(book.id)}">${readLabel}</button>` : ""}
           <button class="button${canRead ? "" : " primary bd-action-main"}" type="button" data-detail-add-session="${escapeHtml(book.id)}">${PLUS_ICON}<span>Zapísať čítanie</span></button>
@@ -6104,6 +6136,7 @@
       $("#reading-session-book").disabled = Boolean(editingSession);
       $("#reading-session-title").textContent = editingSession ? "Upraviť čítanie" : "Doplniť čítanie";
       $("#reading-session-form button[type='submit']").textContent = editingSession ? "Uložiť zmeny" : "Uložiť čítanie";
+      $("#reading-session-delete").hidden = !editingSession;
       $("#reading-session-date").value = dateFieldValue(session && session.date);
       setDuration("reading-session", session ? Number(session.minutes) || 0 : 0);
       $("#reading-session-start-page").value = session && session.startPage !== undefined ? session.startPage : "";
@@ -6191,15 +6224,88 @@
         });
         readingSessionDialog.close();
         await loadBooks();
-        showToast(finished ? `Dočítané! „${book.title}“ je medzi prečítanými.` :
+        const savedText = finished ? `Dočítané! „${book.title}“ je medzi prečítanými.` :
           startsReading ? `Záznam bol uložený. „${book.title}“ je teraz medzi rozčítanými.` :
-          isEditing ? "Záznam bol upravený." : "Záznam bol pridaný.", "ok");
+          isEditing ? "Záznam bol upravený." : "Záznam bol pridaný.";
+        // Motivácia: po novom zázname ukázať aktuálnu sériu dní čítania.
+        const streak = isEditing ? 0 : getReadingStreaks().current;
+        showToast(streak > 1 ? `${savedText} Séria čítania: ${formatDayCount(streak)}.` : savedText, "ok");
       } catch (error) {
         showToast(`Záznam čítania sa nepodarilo uložiť: ${error.message}`);
       } finally {
         submit.disabled = false;
         submit.removeAttribute("aria-busy");
       }
+    }
+
+    // Vymazanie omylom zadaného záznamu: strana a stav knihy sa vrátia podľa zostávajúcich záznamov.
+    async function deleteReadingSession() {
+      if (!editingSession) return;
+      const book = books.find((item) => item.id === editingSession.bookId);
+      const removed = book && (book.sessions || [])[editingSession.index];
+      if (!removed) return showToast("Tento záznam sa už nenašiel.");
+      const confirmed = await askConfirm({
+        title: "Vymazať záznam?",
+        message: `Záznam čítania knihy „${book.title}“ sa natrvalo vymaže. Strana a stav knihy sa vrátia podľa ostatných záznamov.`,
+        confirmLabel: "Vymazať"
+      });
+      if (!confirmed) return;
+      const sessions = (book.sessions || []).filter((_, index) => index !== editingSession.index);
+      const pageOf = (session) => {
+        const page = Number(session && session.page);
+        return Number.isInteger(page) && page >= 0 ? page : 0;
+      };
+      const remainingPage = sessions.reduce((highest, session) => Math.max(highest, pageOf(session)), 0);
+      let currentPage = Number(book.currentPage) || 0;
+      // Strana sa vráti len vtedy, keď ju určil práve vymazaný záznam.
+      if (pageOf(removed) >= currentPage) currentPage = remainingPage;
+      const total = Number(book.totalPages) || 0;
+      const changes = { sessions, currentPage };
+      if (book.status === "Prečítané" && total > 0 && currentPage < total &&
+          (pageOf(removed) >= total || book.completedAt === removed.date)) {
+        changes.status = currentPage > 0 ? "Čítam" : "Chcem čítať";
+        changes.completedAt = "";
+      } else if (book.status === "Čítam" && !sessions.length && currentPage === 0) {
+        changes.status = "Chcem čítať";
+      }
+      const button = $("#reading-session-delete");
+      button.disabled = true;
+      try {
+        await api(`/api/books/${encodeURIComponent(book.id)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...book, ...changes })
+        });
+        readingSessionDialog.close();
+        await loadBooks();
+        showToast(changes.status ? `Záznam bol vymazaný. „${book.title}“ je teraz v stave ${changes.status}.` : "Záznam bol vymazaný.", "ok");
+      } catch (error) {
+        showToast(`Záznam sa nepodarilo vymazať: ${error.message}`);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    // Android appka: blob odkaz WebView nestiahne, súbor uloží natívne okno "Uložiť ako".
+    // Vráti true, keď je uložený; staršie APK bez tejto funkcie spadne späť na bežné stiahnutie.
+    async function saveFileNatively(blob, filename) {
+      const android = window.TycitajAndroid;
+      if (!android || typeof android.saveFile !== "function") return false;
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+      let result;
+      try {
+        result = await android.saveFile({ filename, mimeType: blob.type || "application/octet-stream", data });
+      } catch (error) {
+        if (error && error.code === "UNIMPLEMENTED") return false;
+        throw error;
+      }
+      if (!result || !result.saved) throw new Error("Uloženie bolo zrušené.");
+      return true;
     }
 
     async function exportLibrary() {
@@ -6223,6 +6329,10 @@
           count = Array.isArray(data.books) ? data.books.length : 0;
           blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
           filename = `tycitaj-zaloha-${new Date().toISOString().slice(0, 10)}.json`;
+        }
+        if (await saveFileNatively(blob, filename)) {
+          showToast(`Export ${format.toUpperCase()} uložený · ${count} kníh.`, "ok");
+          return;
         }
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -7051,6 +7161,7 @@
     }));
     $("#reading-session-close").addEventListener("click", () => readingSessionDialog.close());
     $("#reading-session-cancel").addEventListener("click", () => readingSessionDialog.close());
+    $("#reading-session-delete").addEventListener("click", deleteReadingSession);
     readingSessionDialog.addEventListener("close", () => {
       closeDropdowns();
       editingSession = null;
@@ -7508,6 +7619,10 @@
     });
     $("#lentOut").addEventListener("change", () => updateLoanFields(true));
     document.querySelectorAll("[data-loan-banner]").forEach((banner) => banner.addEventListener("click", (event) => {
+      if (event.target.closest("[data-loan-open-shelf]")) {
+        document.querySelector('.nav button[data-view="shelf"]').click();
+        return;
+      }
       const item = event.target.closest("[data-book-details]");
       const book = item && books.find((entry) => entry.id === item.dataset.bookDetails);
       if (book) openBookDetails(book);
@@ -7969,12 +8084,28 @@
       return element === readingScreen ? !element.hidden : element.open;
     }
 
+    // Mimo okien: späť z inej záložky vráti na domovskú záložku Čítanie. V Android appke na Čítaní
+    // prvé späť len upozorní a až druhé do 2 sekúnd appku zavrie (neodhlási).
+    const backExitsApp = Boolean(window.TycitajAndroid);
+    let exitGuard = true;
+
+    function activeView() {
+      const button = document.querySelector(".nav button.active");
+      return button ? button.dataset.view : "reading";
+    }
+
+    function wantsBackEntry() {
+      if ($("#app-shell").hidden) return backStack.length > 0;
+      return backStack.length > 0 || activeView() !== "reading" || (backExitsApp && exitGuard);
+    }
+
     function syncBackHistory() {
       backSyncQueued = false;
       const armed = Boolean(history.state && history.state.tycitajOverlay);
-      if (backStack.length && !armed) {
+      const wanted = wantsBackEntry();
+      if (wanted && !armed) {
         history.pushState({ ...(history.state || {}), tycitajOverlay: true }, "");
-      } else if (!backStack.length && armed) {
+      } else if (!wanted && armed) {
         ignoredPops += 1;
         history.back();
       }
@@ -7999,6 +8130,8 @@
     });
     document.querySelectorAll("dialog").forEach((dialog) => overlayObserver.observe(dialog, { attributes: true, attributeFilter: ["open"] }));
     overlayObserver.observe(readingScreen, { attributes: true, attributeFilter: ["hidden"] });
+    // Prepnutie záložky alebo prihlásenie mení, či má späť čo vrátiť.
+    new MutationObserver(queueBackSync).observe($("#app-shell"), { attributes: true, attributeFilter: ["class", "hidden"] });
 
     window.addEventListener("popstate", () => {
       if (ignoredPops) {
@@ -8007,7 +8140,21 @@
       }
       backSyncQueued = false;
       const top = backStack[backStack.length - 1];
-      if (!top) return;
+      if (!top) {
+        if ($("#app-shell").hidden) return;
+        if (activeView() !== "reading") {
+          document.querySelector('.nav button[data-view="reading"]').click();
+        } else if (backExitsApp && exitGuard) {
+          exitGuard = false;
+          showToast("Pre ukončenie stlač Späť ešte raz.", "ok");
+          setTimeout(() => {
+            exitGuard = true;
+            queueBackSync();
+          }, 2000);
+        }
+        queueBackSync();
+        return;
+      }
       if (top === readingScreen) {
         closeReadingScreen();
       } else {

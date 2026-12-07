@@ -1,11 +1,14 @@
 package eu.tyvymysli.tycitaj;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.util.Base64;
+import androidx.activity.result.ActivityResult;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -13,9 +16,12 @@ import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import java.io.IOException;
+import java.io.OutputStream;
 
 @CapacitorPlugin(
     name = "TyCitajTimer",
@@ -103,6 +109,42 @@ public class TyCitajTimerPlugin extends Plugin {
         } catch (Exception error) {
             call.reject("Nastavenia aplikácie sa nepodarilo otvoriť.", error);
         }
+    }
+
+    // Export knižnice: WebView súbor z blob: odkazu nestiahne, preto sa otvorí systémové okno "Uložiť ako"
+    // (bez povolení, funguje od Androidu 8) a súbor zapíše appka sama.
+    @PluginMethod
+    public void saveFile(PluginCall call) {
+        if (call.getString("data") == null) {
+            call.reject("Chýba obsah súboru.");
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(call.getString("mimeType", "application/octet-stream"));
+        intent.putExtra(Intent.EXTRA_TITLE, call.getString("filename", "tycitaj-zaloha"));
+        startActivityForResult(call, intent, "saveFileResult");
+    }
+
+    @ActivityCallback
+    private void saveFileResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject response = new JSObject();
+        Uri uri = result.getData() == null ? null : result.getData().getData();
+        if (result.getResultCode() != Activity.RESULT_OK || uri == null) {
+            response.put("saved", false);
+            call.resolve(response);
+            return;
+        }
+        try (OutputStream output = getContext().getContentResolver().openOutputStream(uri, "w")) {
+            if (output == null) throw new IOException("No output stream");
+            output.write(Base64.decode(call.getString("data", ""), Base64.DEFAULT));
+        } catch (Exception error) {
+            call.reject("Súbor sa nepodarilo uložiť.", error);
+            return;
+        }
+        response.put("saved", true);
+        call.resolve(response);
     }
 
     private void resolvePermission(PluginCall call, boolean granted) {

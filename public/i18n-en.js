@@ -1049,5 +1049,18 @@ window.TYCITAJ_EN = {
   "Samostatná aplikácia s čítacím časovačom a oznámeniami.": "A standalone app with the reading timer and notifications.",
   "Pozrieť aplikáciu a dostupnosť APK": "See the app and APK availability",
   "Túto knihu už máš v knižnici: „{}“.": "You already have this book in your library: “{}”.",
-  "Kniha sa našla v katalógu TyCitaj. Skontroluj údaje a ulož.": "The book was found in the TyCitaj catalogue. Check the data and save."
+  "Kniha sa našla v katalógu TyCitaj. Skontroluj údaje a ulož.": "The book was found in the TyCitaj catalogue. Check the data and save.",
+  "{} Séria čítania: {}.": "{} Reading streak: {}.",
+  "od {}": "from {}",
+  "Vymazať záznam": "Delete entry",
+  "Vymazať záznam?": "Delete entry?",
+  "Záznam čítania knihy „{}“ sa natrvalo vymaže. Strana a stav knihy sa vrátia podľa ostatných záznamov.": "The reading entry for “{}” will be deleted permanently. The book's page and status will follow the remaining entries.",
+  "Vymazať": "Delete",
+  "Záznam bol vymazaný. „{}“ je teraz v stave {}.": "The entry was deleted. “{}” is now {}.",
+  "Záznam bol vymazaný.": "The entry was deleted.",
+  "Záznam sa nepodarilo vymazať: {}": "The entry could not be deleted: {}",
+  "Pre ukončenie stlač Späť ešte raz.": "Press Back again to exit.",
+  "Export {} uložený": "{} export saved",
+  "Uloženie bolo zrušené.": "Saving was cancelled.",
+  "Podrobnosti o knihe": "Book details"
 };

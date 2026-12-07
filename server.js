@@ -871,7 +871,31 @@ function duplicateBookError(book) {
 
 app.get("/api/books", async (req, res, next) => {
   try {
-    const data = await readLibrary(req.user.email);
+    let data = await readLibrary(req.user.email);
+    if (new Set(data.books.map((book) => book.id)).size !== data.books.length) {
+      // Dve rôzne knihy s rovnakým ID: ťuknutie na jednu otváralo druhú. Oprava sa uloží raz.
+      data = await serializedWrite(async () => {
+        const fresh = await readLibrary(req.user.email);
+        // Pri oprave sa nič nezlučuje (ani pri rovnakom ISBN), druhá kniha len dostane nové ID.
+        const seen = new Set();
+        let duplicates = 0;
+        const books = fresh.books.map((book) => {
+          if (!seen.has(book.id)) {
+            seen.add(book.id);
+            return book;
+          }
+          duplicates += 1;
+          const renamed = { ...book, id: randomUUID() };
+          seen.add(renamed.id);
+          return renamed;
+        });
+        if (!duplicates) return fresh;
+        const repaired = { ...fresh, books };
+        await writeLibrary(repaired, req.user.email);
+        console.warn(`Knižnica: opravených ${duplicates} duplicitných ID kníh.`);
+        return repaired;
+      });
+    }
     res.json(data.books.map((book) => legacyFormats.has(book.format) || legacyStatuses.has(book.status)
       ? { ...book, format: legacyFormats.get(book.format) || book.format, status: legacyStatuses.get(book.status) || book.status }
       : book));
