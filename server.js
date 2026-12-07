@@ -113,6 +113,63 @@ app.get(Object.keys(legalPages), async (req, res, next) => {
   }
 });
 
+// ---- Zdieľané zoznamy kníh: používateľ sám zverejní poličku ako odkaz /s/<id> ----
+// Server ukladá len to, čo používateľ zdieľal (názov zoznamu, voliteľne krstné meno, knihy bez poznámok a čítania).
+const sharesDir = path.join(dataDir, "shares");
+const shareIdPattern = /^[A-Za-z0-9_-]{16,32}$/;
+const escapeShareHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+
+async function readShare(id) {
+  if (!shareIdPattern.test(String(id || ""))) return null;
+  try {
+    return JSON.parse(await fs.readFile(path.join(sharesDir, `${id}.json`), "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT") console.warn("Zdieľaný zoznam sa nepodarilo načítať:", error.message);
+    return null;
+  }
+}
+
+function publicShareBooks(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 1000).flatMap((book) => {
+    if (!book || typeof book !== "object") return [];
+    const title = String(book.title || "").replace(/\s+/g, " ").trim().slice(0, 300);
+    if (!title) return [];
+    const cover = String(book.cover || "");
+    return [{
+      title,
+      author: String(book.author || "").replace(/\s+/g, " ").trim().slice(0, 300),
+      isbn: isbn13(book.isbn) || "",
+      totalPages: Number(book.totalPages) > 0 ? Math.min(100000, Math.round(Number(book.totalPages))) : 0,
+      genres: (Array.isArray(book.genres) ? book.genres : []).map((genre) => String(genre).trim().slice(0, 60)).filter(Boolean).slice(0, 5),
+      // Verejne len obálky z voľných katalógov; obálky z Martinusu a nahrané fotky sa nezdieľajú.
+      cover: /^https:\/\//.test(cover) && !/^https:\/\/([^/]+\.)?mrtns\.sk\//.test(cover) ? cover.slice(0, 1000) : ""
+    }];
+  });
+}
+
+app.get("/s/:id", async (req, res, next) => {
+  try {
+    const share = await readShare(req.params.id);
+    if (!share) return res.status(404).type("text").send("Zdieľaný zoznam neexistuje alebo ho autor prestal zdieľať.");
+    const template = await fs.readFile(path.join(__dirname, "legal", "share.html"), "utf8");
+    const booksHtml = share.books.length ? `<ul class="share-list">${share.books.map((book) => {
+      const cover = book.cover ? `<img src="${escapeShareHtml(book.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : escapeShareHtml(book.title.slice(0, 1).toUpperCase());
+      const meta = [book.author, book.totalPages ? `${book.totalPages} strán` : "", book.genres.slice(0, 2).join(", ")].filter(Boolean).join(" · ");
+      return `<li class="share-book"><span class="share-cover">${cover}</span><div><strong>${escapeShareHtml(book.title)}</strong>${meta ? `<small>${escapeShareHtml(meta)}</small>` : ""}</div></li>`;
+    }).join("")}</ul>` : '<p class="share-empty">Zoznam je zatiaľ prázdny.</p>';
+    const count = share.books.length;
+    const owner = share.ownerName ? `Zdieľa ${share.ownerName} · ${count} ${count === 1 ? "kniha" : count >= 2 && count <= 4 ? "knihy" : "kníh"}` : `${count} ${count === 1 ? "kniha" : count >= 2 && count <= 4 ? "knihy" : "kníh"}`;
+    res.set("Cache-Control", "no-store");
+    res.type("html").send(template
+      .replaceAll("{{TITLE}}", escapeShareHtml(share.title))
+      .replaceAll("{{OWNER}}", escapeShareHtml(owner))
+      .replaceAll("{{ID}}", encodeURIComponent(share.id))
+      .replace("{{BOOKS}}", () => booksHtml));
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.use(express.static(path.join(__dirname, "public")));
 
 let writeQueue = Promise.resolve();
@@ -516,6 +573,91 @@ app.use(["/api/books", "/api/shelves", "/api/timer", "/api/import", "/api/export
       return res.status(410).json({ error: "Knižnica je uložená na tvojom Google Drive. Aktualizuj appku TyCitaj." });
     }
     next();
+  } catch (error) {
+    next(error);
+  }
+});
+
+function shareOwner(email) {
+  return createHash("sha256").update(`tycitaj-share:${String(email).trim().toLowerCase()}`).digest("hex");
+}
+
+async function listOwnShares(email) {
+  const owner = shareOwner(email);
+  let files = [];
+  try {
+    files = await fs.readdir(sharesDir);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  const shares = await Promise.all(files.filter((file) => file.endsWith(".json")).map((file) => readShare(file.slice(0, -5))));
+  return shares.filter((share) => share && share.owner === owner);
+}
+
+const shareSummary = (share) => ({ id: share.id, shelfKey: share.shelfKey, title: share.title, count: share.books.length, showName: Boolean(share.ownerName), updatedAt: share.updatedAt, url: `/s/${share.id}` });
+
+app.get("/api/shares", async (req, res, next) => {
+  try {
+    res.json({ shares: (await listOwnShares(req.user.email)).map(shareSummary) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Vytvorí alebo aktualizuje zdieľanie jednej poličky (jedna polička = jeden odkaz).
+app.post("/api/shares", async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const shelfKey = String(body.shelfKey || "").slice(0, 120);
+    const title = String(body.title || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!shelfKey || !title) return res.status(400).json({ error: "Chýba názov zdieľaného zoznamu." });
+    const result = await serializedWrite(async () => {
+      const own = await listOwnShares(req.user.email);
+      const existing = own.find((share) => share.shelfKey === shelfKey);
+      if (!existing && own.length >= 100) return { error: "Zdieľať môžeš najviac 100 zoznamov." };
+      const now = new Date().toISOString();
+      const firstName = String(req.user.name || "").trim().split(/\s+/)[0];
+      const share = {
+        id: existing ? existing.id : randomBytes(12).toString("base64url"),
+        owner: shareOwner(req.user.email),
+        shelfKey,
+        title,
+        ownerName: body.showName && firstName && !firstName.includes("@") ? firstName.slice(0, 40) : "",
+        books: publicShareBooks(body.books),
+        createdAt: existing ? existing.createdAt : now,
+        updatedAt: now
+      };
+      await fs.mkdir(sharesDir, { recursive: true });
+      const target = path.join(sharesDir, `${share.id}.json`);
+      const temporaryFile = `${target}.${randomUUID()}.tmp`;
+      await fs.writeFile(temporaryFile, `${JSON.stringify(share)}\n`, "utf8");
+      await fs.rename(temporaryFile, target);
+      return { share };
+    });
+    if (result.error) return res.status(400).json({ error: result.error });
+    res.json(shareSummary(result.share));
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.delete("/api/shares/:id", async (req, res, next) => {
+  try {
+    const share = await readShare(req.params.id);
+    if (!share || share.owner !== shareOwner(req.user.email)) return res.status(404).json({ error: "Zdieľaný zoznam sa nenašiel." });
+    await fs.rm(path.join(sharesDir, `${share.id}.json`), { force: true });
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Prihlásený používateľ si otvorí cudzí zdieľaný zoznam a môže si knihy pridať.
+app.get("/api/shares/:id", async (req, res, next) => {
+  try {
+    const share = await readShare(req.params.id);
+    if (!share) return res.status(404).json({ error: "Zdieľaný zoznam neexistuje alebo ho autor prestal zdieľať." });
+    res.json({ id: share.id, title: share.title, ownerName: share.ownerName, books: share.books, mine: share.owner === shareOwner(req.user.email) });
   } catch (error) {
     next(error);
   }
@@ -1428,13 +1570,13 @@ async function lookupBookLink(value) {
   return book;
 }
 
-// Vyhľadávanie v Google Books ide cez server, aby sa použil kľúč TyCitaj. Rovnaký dopyt sa 10 minút neopakuje.
+// Vyhľadávanie v Google Books ide cez server, aby sa použil kľúč TyCitaj. Rovnaký dopyt sa 6 hodín neopakuje.
 const googleBooksSearchCache = new Map();
 app.get("/api/lookup/google-books", async (req, res) => {
   const query = String(req.query.q || "").replace(/\s+/g, " ").trim().slice(0, 300);
   if (query.length < 2) return res.status(400).json({ error: "Zadaj názov, autora alebo ISBN." });
   const cached = googleBooksSearchCache.get(query);
-  if (cached && Date.now() - cached.at < 10 * 60 * 1000) return res.json(cached.data);
+  if (cached && Date.now() - cached.at < 6 * 60 * 60 * 1000) return res.json(cached.data);
   try {
     const data = await fetchCatalogJson(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=5`);
     if (googleBooksSearchCache.size > 500) googleBooksSearchCache.clear();
@@ -1671,12 +1813,17 @@ function withGoogleBooksKey(url) {
   return parsed.toString();
 }
 
-async function fetchCatalogJson(url) {
+async function fetchCatalogJson(url, attempt = 0) {
   url = withGoogleBooksKey(url);
   const response = await fetch(url, {
     headers: { Accept: "application/json", "User-Agent": "TyCitaj/1.0 (+local book library)" },
     signal: AbortSignal.timeout(10000)
   });
+  // Krátke obmedzenie (HTTP 429) často po chvíli pustí: jeden ďalší pokus o 1,5 s.
+  if (response.status === 429 && attempt === 0) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    return fetchCatalogJson(url, 1);
+  }
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
