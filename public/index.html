@@ -434,6 +434,41 @@
     .inline-search button.is-loading { display: inline-flex; align-items: center; gap: 7px; }
     .inline-search button.is-loading::before { width: 12px; height: 12px; border: 2px solid var(--l-c7d2c3); border-top-color: var(--l-49624d); border-radius: 50%; content: ""; animation: lookup-spin .75s linear infinite; }
     .field-help { display: block; margin-top: 5px; color: var(--t-81847b); font-size: 10px; line-height: 1.4; }
+    /* Oslava na celú obrazovku (séria, dočítaná kniha) */
+    dialog.celebrate-dialog { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; background: radial-gradient(circle at 50% 30%, var(--b-49624d), var(--b-2f4434) 70%); color: var(--t-fffefa); box-shadow: none; }
+    dialog.celebrate-dialog[open] { display: grid; place-items: center; overflow: hidden; animation: celebrate-in .35s ease-out; }
+    .celebrate-dialog::backdrop { background: var(--b-20231f70); }
+    .celebrate-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .confetti-piece { position: absolute; top: -24px; width: 9px; height: 14px; border-radius: 2px; background: currentColor; opacity: 0; animation: confetti-fall 3s ease-in forwards; }
+    .confetti-piece.is-gold { color: var(--t-c99a3a); }
+    .confetti-piece.is-cream { color: var(--t-d6d0c1); }
+    .confetti-piece.is-leaf { color: var(--t-8fa58a); width: 12px; height: 8px; border-radius: 0 8px 0 8px; }
+    .confetti-piece.is-white { color: var(--t-fffefa); width: 7px; height: 7px; border-radius: 50%; }
+    .celebrate-body { position: relative; display: grid; justify-items: center; gap: 14px; width: min(440px, calc(100vw - 40px)); padding: 24px 0 calc(24px + env(safe-area-inset-bottom)); text-align: center; }
+    .celebrate-eyebrow { margin: 0; color: var(--t-c99a3a); font-size: 12px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; }
+    .celebrate-badge { position: relative; display: grid; place-items: center; align-content: center; width: 176px; height: 176px; margin: 8px 0; border: 3px solid currentColor; border-radius: 50%; color: var(--t-c99a3a); animation: celebrate-pop .6s cubic-bezier(.2, 1.6, .4, 1) .1s both; }
+    .celebrate-badge::after { content: ""; position: absolute; inset: -14px; border: 2px solid currentColor; border-radius: 50%; opacity: 0; animation: celebrate-ring 1.8s ease-out .5s infinite; }
+    .celebrate-badge strong { font: 600 76px/1 "Playfair Display", serif; }
+    .celebrate-badge span { margin-top: 4px; color: var(--t-fffefa); font-size: 13px; font-weight: 600; letter-spacing: .4px; }
+    .celebrate-dialog[data-kind="book"] .celebrate-badge { width: 132px; height: 196px; border-radius: 10px; overflow: visible; }
+    .celebrate-dialog[data-kind="book"] .celebrate-badge::after { inset: -12px; border-radius: 16px; }
+    .celebrate-badge img, .celebrate-badge .timer-cover-placeholder { width: 100%; height: 100%; border-radius: 7px; object-fit: cover; }
+    .celebrate-badge .timer-cover-placeholder { display: grid; place-items: center; color: var(--t-fffefa); font: 600 54px "Playfair Display", serif; }
+    .celebrate-dialog h2 { margin: 6px 0 0; font: 600 clamp(28px, 7vw, 38px)/1.15 "Playfair Display", serif; letter-spacing: -.4px; }
+    .celebrate-message { max-width: 360px; margin: 0; color: var(--t-d6d0c1); font-size: 16px; line-height: 1.5; }
+    .celebrate-week { display: flex; gap: 10px; margin: 10px 0 6px; }
+    .celebrate-day { display: grid; justify-items: center; gap: 6px; color: var(--t-d6d0c1); font-size: 11px; font-weight: 600; }
+    .celebrate-day i { width: 26px; height: 26px; border: 2px solid currentColor; border-radius: 50%; opacity: .55; }
+    .celebrate-day.is-read i { border-color: var(--l-c99a3a); background: var(--b-c99a3a); opacity: 1; }
+    .celebrate-day.is-today { color: var(--t-fffefa); }
+    .celebrate-day.is-today.is-read i { animation: celebrate-pop .5s cubic-bezier(.2, 1.6, .4, 1) .7s both; }
+    .button.celebrate-close { min-width: 210px; min-height: 52px; margin-top: 12px; border-color: var(--l-c99a3a); background: var(--b-d9b46a); color: var(--t-242822); font-size: 16px; font-weight: 700; }
+    .button.celebrate-close:hover { background: var(--b-c99a3a); }
+    @keyframes celebrate-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes celebrate-pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @keyframes celebrate-ring { 0% { transform: scale(.92); opacity: .6; } 100% { transform: scale(1.25); opacity: 0; } }
+    @keyframes confetti-fall { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(var(--drift), 110vh) rotate(var(--spin)); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .celebrate-dialog[open], .celebrate-badge, .celebrate-badge::after, .celebrate-day i { animation: none !important; } .celebrate-confetti { display: none; } }
     .share-state { margin: 0; color: var(--t-5d6257); font-size: 14px; line-height: 1.5; }
     .share-link-field { display: flex; gap: 8px; }
     .share-link-field .form-control { min-width: 0; flex: 1; font-size: 13px; }
@@ -2309,6 +2344,17 @@
       </div>
     </form>
   </dialog>
+  <dialog class="celebrate-dialog" id="celebrate-dialog" aria-labelledby="celebrate-title" aria-describedby="celebrate-message">
+    <div class="celebrate-confetti" id="celebrate-confetti" aria-hidden="true"></div>
+    <div class="celebrate-body">
+      <p class="celebrate-eyebrow" id="celebrate-eyebrow">Séria čítania</p>
+      <div class="celebrate-badge" id="celebrate-badge"></div>
+      <h2 id="celebrate-title"></h2>
+      <p class="celebrate-message" id="celebrate-message"></p>
+      <div class="celebrate-week" id="celebrate-week" aria-label="Posledných 7 dní"></div>
+      <button class="button celebrate-close" id="celebrate-close" type="button">Paráda, ďalej</button>
+    </div>
+  </dialog>
   <dialog class="reading-session-dialog cozy-dialog share-dialog" id="share-dialog" aria-labelledby="share-dialog-title">
     <div class="modal-head book-details-head">
       <div><p class="book-details-eyebrow">Zdieľať poličku</p><h2 id="share-dialog-title">Polička</h2></div>
@@ -2477,7 +2523,7 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=26"></script>
+  <script src="/i18n-en.js?v=27"></script>
   <script src="/capacitor.js?v=9.0.0"></script>
   <script src="/native-android.js?v=8"></script>
   <script>
@@ -4691,16 +4737,24 @@
       }).join("") : `<p class="stats-empty">V tomto období zatiaľ nie je z čoho počítať. Zapni stopky alebo doplň čítanie.</p>`;
     }
 
-    function getReadingStreaks() {
+    const localDayNumber = (date) => Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+
+    // Dni (lokálny kalendár), v ktoré je zapísané čítanie.
+    function readingDayNumbers() {
       const dayNumbers = new Set();
       for (const book of books) {
         for (const session of Array.isArray(book.sessions) ? book.sessions : []) {
           if (!session.date || !(Number(session.minutes) > 0)) continue;
           const date = new Date(session.date);
           if (!Number.isFinite(date.getTime())) continue;
-          dayNumbers.add(Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000));
+          dayNumbers.add(localDayNumber(date));
         }
       }
+      return dayNumbers;
+    }
+
+    function getReadingStreaks() {
+      const dayNumbers = readingDayNumbers();
 
       const sortedDays = [...dayNumbers].sort((left, right) => left - right);
       let longest = 0;
@@ -7239,6 +7293,7 @@
       const submit = $("#reading-session-form button[type='submit']");
       submit.disabled = true;
       submit.setAttribute("aria-busy", "true");
+      const streakBefore = getReadingStreaks();
       try {
         await api(`/api/books/${encodeURIComponent(book.id)}`, {
           method: "PUT",
@@ -7250,9 +7305,19 @@
         const savedText = finished ? `Dočítané! „${book.title}“ je medzi prečítanými.` :
           startsReading ? `Záznam bol uložený. „${book.title}“ je teraz medzi rozčítanými.` :
           isEditing ? "Záznam bol upravený." : "Záznam bol pridaný.";
-        // Motivácia: po novom zázname ukázať aktuálnu sériu dní čítania.
-        const streak = isEditing ? 0 : getReadingStreaks().current;
-        showToast(streak > 1 ? `${savedText} Séria čítania: ${formatDayCount(streak)}.` : savedText, "ok");
+        // Odmena: dočítaná kniha alebo predĺžená séria dní čítania sa oslávi na celej obrazovke.
+        const streakAfter = isEditing ? { current: 0, longest: 0 } : getReadingStreaks();
+        const streakGrew = !isEditing && streakAfter.current >= 2 && streakAfter.current > streakBefore.current &&
+          localStorage.getItem("tycitaj-streak-celebrated") !== todayKey();
+        if (finished) {
+          if (streakGrew) localStorage.setItem("tycitaj-streak-celebrated", todayKey());
+          celebrateFinishedBook(book, streakGrew ? streakAfter.current : 0);
+        } else if (streakGrew) {
+          localStorage.setItem("tycitaj-streak-celebrated", todayKey());
+          celebrateStreak(streakAfter.current, streakAfter.current > streakBefore.longest && streakBefore.longest >= 2);
+        } else {
+          showToast(savedText, "ok");
+        }
       } catch (error) {
         showToast(`Záznam čítania sa nepodarilo uložiť: ${error.message}`);
       } finally {
@@ -7844,6 +7909,96 @@
       showToast("Úryvok je v poznámkach. Nezabudni knihu uložiť.", "ok");
     }
 
+    // ---- Oslava na celú obrazovku: séria dní čítania a dočítaná kniha ----
+    const todayKey = () => {
+      const now = new Date();
+      return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+    };
+
+    const STREAK_MILESTONES = {
+      3: ["Tri dni v rade!", "Z troch dní sa rodí zvyk. Drž sa ho."],
+      7: ["Celý týždeň čítania!", "Sedem dní v rade. Knihy sa stávajú súčasťou každého dňa."],
+      14: ["Dva týždne bez prestávky!", "Štrnásť dní za sebou. Toto je už poriadna čitateľská disciplína."],
+      21: ["Tri týždne v rade!", "Hovorí sa, že 21 dní stačí na nový zvyk. Tento je tvoj."],
+      30: ["Mesiac každodenného čítania!", "Tridsať dní v rade. Klobúk dole."],
+      50: ["50 dní v rade!", "Polstovka. Málokto vydrží tak dlho."],
+      100: ["100 dní v rade!", "Sto dní s knihou. Výnimočná vytrvalosť."],
+      200: ["200 dní v rade!", "Dvesto dní. Čítanie je u teba samozrejmosť."],
+      365: ["Celý rok čítania každý deň!", "365 dní v rade. Toto je legendárna séria."]
+    };
+
+    function renderCelebrationWeek() {
+      const days = readingDayNumbers();
+      const today = localDayNumber(new Date());
+      $("#celebrate-week").innerHTML = Array.from({ length: 7 }, (_, index) => {
+        const day = today - 6 + index;
+        const date = new Date(day * 86400000);
+        const label = new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()).toLocaleDateString(uiLocale(), { weekday: "narrow" });
+        return `<span class="celebrate-day${days.has(day) ? " is-read" : ""}${day === today ? " is-today" : ""}"><i></i>${escapeHtml(label)}</span>`;
+      }).join("");
+    }
+
+    function launchConfetti() {
+      const layer = $("#celebrate-confetti");
+      layer.innerHTML = "";
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const colors = ["gold", "cream", "leaf", "white"];
+      for (let index = 0; index < 46; index += 1) {
+        const piece = document.createElement("span");
+        piece.className = `confetti-piece is-${colors[index % colors.length]}`;
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.animationDelay = `${Math.random() * 0.9}s`;
+        piece.style.animationDuration = `${2.6 + Math.random() * 1.8}s`;
+        piece.style.setProperty("--spin", `${Math.round(Math.random() * 720 - 360)}deg`);
+        piece.style.setProperty("--drift", `${Math.round(Math.random() * 120 - 60)}px`);
+        layer.append(piece);
+      }
+    }
+
+    function showCelebration({ kind, eyebrow, badge, title, message }) {
+      const dialog = $("#celebrate-dialog");
+      dialog.dataset.kind = kind;
+      $("#celebrate-eyebrow").textContent = eyebrow;
+      $("#celebrate-badge").innerHTML = badge;
+      $("#celebrate-title").textContent = title;
+      $("#celebrate-message").textContent = message;
+      renderCelebrationWeek();
+      if (!dialog.open) dialog.showModal();
+      launchConfetti();
+      if (navigator.vibrate) navigator.vibrate([40, 60, 90]);
+      $("#celebrate-close").focus();
+    }
+
+    function celebrateStreak(days, newRecord) {
+      const milestone = STREAK_MILESTONES[days];
+      const [title, message] = milestone || (days === 2 ?
+        ["Druhý deň v rade!", "Séria sa začala. Zajtra pokračuj a nechaj ju rásť."] :
+        newRecord ? [`${days} dní v rade!`, "Ešte nikdy nebola tvoja séria taká dlhá. Nový osobný rekord."] :
+        ["Séria pokračuje!", `Už ${formatDayCount(days)} v rade s knihou. Takto ďalej.`]);
+      showCelebration({
+        kind: "streak",
+        eyebrow: newRecord ? "Nový osobný rekord" : milestone ? "Míľnik série" : "Séria čítania",
+        badge: `<strong>${days}</strong><span>${escapeHtml(days === 1 ? "deň" : days < 5 ? "dni v rade" : "dní v rade")}</span>`,
+        title,
+        message
+      });
+    }
+
+    function celebrateFinishedBook(book, streakDays) {
+      const year = new Date().getFullYear();
+      const readThisYear = books.filter((item) => item.status === "Prečítané" && item.completedAt && new Date(item.completedAt).getFullYear() === year).length;
+      const parts = [`„${book.title}“ pribudla medzi prečítané.`];
+      if (readThisYear > 0) parts.push(`Tento rok máš prečítané: ${formatBookCount(readThisYear)}.`);
+      if (streakDays) parts.push(`Séria čítania: ${formatDayCount(streakDays)}.`);
+      showCelebration({
+        kind: "book",
+        eyebrow: "Dočítané",
+        badge: timerBookCover(book),
+        title: "Kniha dočítaná!",
+        message: parts.join(" ")
+      });
+    }
+
     // ---- Zdieľanie poličky odkazom a pridanie kníh zo zdieľaného zoznamu ----
     let ownShares = null;
     let shareDialogShelf = null;
@@ -7879,9 +8034,6 @@
       }
     }
 
-    function formatBookCount(count) {
-      return `${count} ${count === 1 ? "kniha" : count >= 2 && count <= 4 ? "knihy" : "kníh"}`;
-    }
 
     async function openShareDialog() {
       shareDialogShelf = currentShelf();
@@ -8430,6 +8582,8 @@
     }
 
     $("#add-button").addEventListener("click", () => openBook());
+    $("#celebrate-close").addEventListener("click", () => $("#celebrate-dialog").close());
+    $("#celebrate-dialog").addEventListener("close", () => { $("#celebrate-confetti").innerHTML = ""; });
     $("#share-dialog-close").addEventListener("click", () => $("#share-dialog").close());
     $("#share-publish").addEventListener("click", publishShare);
     $("#share-stop").addEventListener("click", stopShare);
