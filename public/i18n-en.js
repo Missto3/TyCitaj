@@ -1273,6 +1273,7 @@ window.TYCITAJ_EN = {
   "Knihy na tejto poličke spravuje autor a aktualizujú sa samy. Ak ich chceš meniť sám, vypni odoberanie zmien.": "The author manages the books on this shelf and they update on their own. To change them yourself, turn off following.",
   "Knihy na tejto poličke spravuje autor. Ak ich chceš meniť sám, vypni odoberanie zmien.": "The author manages the books on this shelf. To change them yourself, turn off following.",
   "Poličku „{}“ už máš a odoberá zmeny. Je aktuálna.": "You already have the shelf “{}” and it follows changes. It is up to date.",
+  "Stopky sú pozastavené.": "The timer is paused.",
   "Autor prestal zdieľať poličku „{}“. Ostáva ti ako kópia.": "The author stopped sharing the shelf “{}”. You keep it as a copy.",
   "Polička „{}“ sa aktualizovala: pribudlo {n}, odobraté {n}.": "Shelf “{}” updated: {n} added, {n} removed.",
   "Polička „{}“ je pridaná (odoberá zmeny). Na poličku pribudlo: {n}.": "Shelf “{}” added (following changes). Books added to it: {n}.",

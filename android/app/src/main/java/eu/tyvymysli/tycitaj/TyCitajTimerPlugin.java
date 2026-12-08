@@ -81,7 +81,7 @@ public class TyCitajTimerPlugin extends Plugin {
             (totalPages > 0 ? "Strana " + page + " / " + totalPages : "Strana " + page) :
             "Čítanie práve prebieha";
         try {
-            ReadingTimerNotification.show(getContext(), title, content, startedAt);
+            ReadingTimerNotification.show(getContext(), title, content, startedAt, call.getLong("goalAt", 0L));
             ReadingGoalAlarm.sync(
                 getContext(),
                 call.getLong("goalAt", 0L),

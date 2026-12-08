@@ -38,6 +38,17 @@
                 </intent-filter>
         </activity>
 
+        <!-- Budík cieľa čítania cez zamknutú obrazovku (full-screen intent). -->
+        <activity
+            android:name=".GoalAlarmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <receiver
                 android:name=".ReadingTimerBootReceiver"
                 android:enabled="true"
@@ -80,4 +91,5 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 </manifest>

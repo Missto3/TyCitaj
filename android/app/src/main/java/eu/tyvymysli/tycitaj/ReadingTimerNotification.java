@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
@@ -24,6 +25,7 @@ final class ReadingTimerNotification {
     private static final String TITLE = "title";
     private static final String CONTENT = "content";
     private static final String STARTED_AT = "started_at";
+    private static final String GOAL_AT = "goal_at";
 
     private ReadingTimerNotification() {}
 
@@ -32,42 +34,60 @@ final class ReadingTimerNotification {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
     }
 
-    static void show(Context context, String title, String content, long startedAt) {
+    /**
+     * Shows the running reading timer. While a reading goal lies ahead the main value counts down to it,
+     * afterwards it shows the time read. The time appears once: on Android 17+ as the style's metric,
+     * on older versions as the header chronometer.
+     */
+    static void show(Context context, String title, String content, long startedAt, long goalAt) {
         if (!hasPermission(context)) return;
         createChannel(context);
-        long start = Math.min(startedAt, System.currentTimeMillis());
-        Intent launchIntent = new Intent(context, MainActivity.class);
-        launchIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent contentIntent = PendingIntent.getActivity(
-            context,
-            NOTIFICATION_ID,
-            launchIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
+        long now = System.currentTimeMillis();
+        long start = Math.min(startedAt, now);
+        boolean countdown = goalAt > now;
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setSubText(content)
-            .setContentIntent(contentIntent)
+            .setContentIntent(appIntent(context, null, NOTIFICATION_ID))
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setWhen(start)
-            .setUsesChronometer(true)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
-            .setShowWhen(true)
-            .setRequestPromotedOngoing(true);
-        // Android 17 and newer can show the stopwatch itself as the main value.
+            .setRequestPromotedOngoing(true)
+            // The page owns the timer state, so both buttons open the app and let it act.
+            .addAction(0, "Pozastaviť", appIntent(context, "tycitaj://timer/pause", NOTIFICATION_ID + 1))
+            .addAction(0, "Ukončiť a uložiť", appIntent(context, "tycitaj://timer/stop", NOTIFICATION_ID + 2));
         if (Build.VERSION.SDK_INT >= 37) {
-            builder.setStyle(new NotificationCompat.MetricStyle()
-                .addMetric(new NotificationCompat.Metric(
-                    NotificationCompat.Metric.TimeDifference.forStopwatch(
-                        Instant.ofEpochMilli(start),
+            NotificationCompat.MetricStyle style = new NotificationCompat.MetricStyle();
+            if (countdown) {
+                style.addMetric(new NotificationCompat.Metric(
+                    NotificationCompat.Metric.TimeDifference.forTimer(
+                        Instant.ofEpochMilli(goalAt),
                         NotificationCompat.Metric.TimeDifference.FORMAT_CHRONOMETER
                     ),
-                    "Čítanie"
-                )));
+                    "Do cieľa"
+                ));
+            }
+            style.addMetric(new NotificationCompat.Metric(
+                NotificationCompat.Metric.TimeDifference.forStopwatch(
+                    Instant.ofEpochMilli(start),
+                    NotificationCompat.Metric.TimeDifference.FORMAT_CHRONOMETER
+                ),
+                "Čítanie"
+            ));
+            // The first metric is the critical one and also fills the status bar chip.
+            builder.setStyle(style)
+                .setSubText(content)
+                .setWhen(start)
+                .setShowWhen(false)
+                .setUsesChronometer(false);
+        } else {
+            builder.setContentText(countdown ? content + " · do cieľa" : content)
+                .setWhen(countdown ? goalAt : start)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(countdown);
         }
         Notification notification = builder.build();
 
@@ -77,8 +97,25 @@ final class ReadingTimerNotification {
             .putString(TITLE, title)
             .putString(CONTENT, content)
             .putLong(STARTED_AT, start)
+            .putLong(GOAL_AT, goalAt)
             .apply();
         context.getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, notification);
+    }
+
+    /** Opens the app; with a tycitaj://timer/... address the page pauses or stops the timer. */
+    private static PendingIntent appIntent(Context context, String address, int requestCode) {
+        Intent intent = new Intent(context, MainActivity.class);
+        if (address != null) {
+            intent.setAction(Intent.ACTION_VIEW);
+            intent.setData(Uri.parse(address));
+        }
+        intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
     }
 
     static void cancel(Context context) {
@@ -89,10 +126,12 @@ final class ReadingTimerNotification {
             .remove(TITLE)
             .remove(CONTENT)
             .remove(STARTED_AT)
+            .remove(GOAL_AT)
             .apply();
     }
 
-    static void restoreAfterBoot(Context context) {
+    /** Shows the stored timer again, e.g. after a reboot or when the goal is reached and the countdown ends. */
+    static void restore(Context context) {
         SharedPreferences preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
         if (!preferences.getBoolean(ACTIVE, false) || !hasPermission(context)) return;
         long startedAt = preferences.getLong(STARTED_AT, 0L);
@@ -101,8 +140,13 @@ final class ReadingTimerNotification {
             context,
             preferences.getString(TITLE, "TyCitaj"),
             preferences.getString(CONTENT, "Čítanie práve prebieha"),
-            startedAt
+            startedAt,
+            preferences.getLong(GOAL_AT, 0L)
         );
+    }
+
+    static void restoreAfterBoot(Context context) {
+        restore(context);
     }
 
     private static void createChannel(Context context) {

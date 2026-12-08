@@ -174,9 +174,29 @@
     return true;
   }
 
+  // Tlačidlá v notifikácii stopiek: tycitaj://timer/pause a tycitaj://timer/stop. Stránka ich vykoná, keď je pripravená.
+  function timerActionFromUrl(rawUrl) {
+    try {
+      const url = new URL(rawUrl);
+      if (url.protocol !== "tycitaj:" || url.hostname !== "timer") return "";
+      const action = url.pathname.replace(/^\/+/, "");
+      return action === "pause" || action === "stop" ? action : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function runTimerAction(rawUrl) {
+    const action = timerActionFromUrl(rawUrl);
+    if (!action) return false;
+    sessionStorage.setItem("tycitaj-timer-action", action);
+    window.dispatchEvent(new Event("tycitaj-timer-action"));
+    return true;
+  }
+
   async function handleAppUrlEvent(event) {
     if (!event || !event.url) return;
-    if (openShareLink(event.url)) return;
+    if (openShareLink(event.url) || runTimerAction(event.url)) return;
     await handleAppUrl(event.url);
   }
 
@@ -184,6 +204,12 @@
   async function handleLaunchUrl(launch) {
     if (!launch || !launch.url) return;
     // Spustenie odkazom na poličku: spracuje sa raz za beh appky (po presmerovaní sa launch URL vracia znova).
+    if (timerActionFromUrl(launch.url)) {
+      if (sessionStorage.getItem("tycitaj-native-timer-launch") === launch.url) return;
+      sessionStorage.setItem("tycitaj-native-timer-launch", launch.url);
+      runTimerAction(launch.url);
+      return;
+    }
     if (shareIdFromUrl(launch.url)) {
       if (sessionStorage.getItem("tycitaj-native-share-launch") === launch.url) return;
       sessionStorage.setItem("tycitaj-native-share-launch", launch.url);

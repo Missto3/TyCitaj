@@ -8,13 +8,23 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
+import android.net.Uri;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
 
-/** Alerts the reader when the reading goal is reached while the app is in the background or not running. */
+/**
+ * Alerts the reader when the reading goal is reached while the app is in the background or not running.
+ * It behaves like an alarm clock: alarm sound, the screen turns on and a full-screen alarm shows
+ * on the lock screen (GoalAlarmActivity), with a button to turn it off.
+ */
 final class ReadingGoalAlarm {
-    private static final String CHANNEL_SOUND = "reading_goal";
-    private static final String CHANNEL_QUIET = "reading_goal_quiet";
+    // Channels cannot change sound or audio usage later, hence new IDs for the alarm-style alert.
+    private static final String CHANNEL_SOUND = "reading_goal_alarm";
+    private static final String CHANNEL_QUIET = "reading_goal_alarm_quiet";
+    private static final String[] OLD_CHANNELS = { "reading_goal", "reading_goal_quiet" };
+    static final String ACTION_DISMISS = "eu.tyvymysli.tycitaj.GOAL_DISMISS";
     private static final int NOTIFICATION_ID = 7432;
     private static final String PREFERENCES = "tycitaj_reading_goal";
     private static final String GOAL_AT = "goal_at";
@@ -22,7 +32,9 @@ final class ReadingGoalAlarm {
     private static final String SOUND = "sound";
     private static final String TITLE = "title";
     private static final String TEXT = "text";
-    private static final long[] VIBRATION = { 0, 200, 100, 200, 100, 400 };
+    private static final long[] VIBRATION = { 0, 400, 200, 400, 200, 800 };
+    // The alarm stops ringing on its own after a while, like a clock alarm.
+    private static final long RING_TIMEOUT = 2 * 60 * 1000L;
 
     private ReadingGoalAlarm() {}
 
@@ -55,6 +67,7 @@ final class ReadingGoalAlarm {
 
     static void dismiss(Context context) {
         notificationManager(context).cancel(NOTIFICATION_ID);
+        GoalAlarmActivity.closeIfOpen();
     }
 
     static void restore(Context context) {
@@ -64,10 +77,20 @@ final class ReadingGoalAlarm {
         if (goalAt > 0L && !preferences.getBoolean(FIRED, false)) schedule(context, goalAt);
     }
 
+    static String title(Context context) {
+        return preferences(context).getString(TITLE, "TyCitaj");
+    }
+
+    static String text(Context context) {
+        return preferences(context).getString(TEXT, "");
+    }
+
     static void fire(Context context) {
         SharedPreferences preferences = preferences(context);
         if (preferences.getLong(GOAL_AT, 0L) <= 0L || preferences.getBoolean(FIRED, false)) return;
         preferences.edit().putBoolean(FIRED, true).apply();
+        // The countdown in the timer notification is over: show the time read instead.
+        ReadingTimerNotification.restore(context);
         // The open app shows its own dialog with sound.
         if (MainActivity.isVisible() || !ReadingTimerNotification.hasPermission(context)) return;
 
@@ -81,17 +104,42 @@ final class ReadingGoalAlarm {
             launchIntent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
-        Notification notification = new NotificationCompat.Builder(context, sound ? CHANNEL_SOUND : CHANNEL_QUIET)
+        Intent alarmScreen = new Intent(context, GoalAlarmActivity.class);
+        alarmScreen.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+        PendingIntent fullScreenIntent = PendingIntent.getActivity(
+            context,
+            NOTIFICATION_ID + 1,
+            alarmScreen,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        PendingIntent dismissIntent = PendingIntent.getBroadcast(
+            context,
+            NOTIFICATION_ID + 2,
+            new Intent(context, ReadingGoalReceiver.class).setAction(ACTION_DISMISS),
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, sound ? CHANNEL_SOUND : CHANNEL_QUIET)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(preferences.getString(TITLE, "TyCitaj"))
-            .setContentText(preferences.getString(TEXT, ""))
+            .setContentTitle(title(context))
+            .setContentText(text(context))
             .setContentIntent(contentIntent)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
             .setAutoCancel(true)
-            .build();
+            .setTimeoutAfter(RING_TIMEOUT)
+            .addAction(0, "Vypnúť", dismissIntent)
+            .addAction(0, "Otvoriť TyCitaj", contentIntent);
+        // Android 14+ lets the user turn full-screen alerts off; then it is a heads-up notification with sound.
+        if (canUseFullScreenIntent(context)) builder.setFullScreenIntent(fullScreenIntent, true);
+        Notification notification = builder.build();
+        // Rings until turned off or until the timeout, like an alarm clock.
+        if (sound) notification.flags |= Notification.FLAG_INSISTENT;
         notificationManager(context).notify(NOTIFICATION_ID, notification);
+    }
+
+    static boolean canUseFullScreenIntent(Context context) {
+        return Build.VERSION.SDK_INT < 34 || notificationManager(context).canUseFullScreenIntent();
     }
 
     private static void schedule(Context context, long goalAt) {
@@ -114,11 +162,20 @@ final class ReadingGoalAlarm {
     }
 
     private static void createChannels(Context context) {
+        NotificationManager manager = notificationManager(context);
+        for (String old : OLD_CHANNELS) manager.deleteNotificationChannel(old);
         NotificationChannel loud = new NotificationChannel(
             CHANNEL_SOUND,
             "Cieľ čítania",
             NotificationManager.IMPORTANCE_HIGH
         );
+        Uri alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+        if (alarmSound == null) alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        // Alarm usage: it rings at alarm volume, also when the ringer is set to vibrate.
+        loud.setSound(alarmSound, new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build());
         NotificationChannel quiet = new NotificationChannel(
             CHANNEL_QUIET,
             "Cieľ čítania bez zvuku",
@@ -130,7 +187,8 @@ final class ReadingGoalAlarm {
             channel.enableVibration(true);
             channel.setVibrationPattern(VIBRATION);
             channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-            notificationManager(context).createNotificationChannel(channel);
+            channel.setBypassDnd(false);
+            manager.createNotificationChannel(channel);
         }
     }
 

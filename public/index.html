@@ -2632,9 +2632,9 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=35"></script>
+  <script src="/i18n-en.js?v=36"></script>
   <script src="/capacitor.js?v=9.0.0"></script>
-  <script src="/native-android.js?v=10"></script>
+  <script src="/native-android.js?v=11"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
     const uiLanguage = localStorage.getItem("tycitaj-lang") === "en" ? "en" : "sk";
@@ -4052,6 +4052,8 @@
         $("#app-shell").hidden = false;
         void openPendingSharedList().finally(() => syncFollowedShelves());
         $("#auth-screen").hidden = true;
+        timerActionsReady = true;
+        runPendingTimerAction();
       } catch (error) {
         if (await showOfflineAccount(error)) return;
         showAuthScreen("Prihlásenie sa nepodarilo overiť.", error.message, false, true);
@@ -9302,6 +9304,26 @@
         console.warn("Stav stopiek sa nepodarilo zistiť.", error);
       }
     }
+
+    // Tlačidlá v notifikácii stopiek (Android): appka sa otvorí a stopky pozastaví alebo ukončí a uloží.
+    // Pri studenom štarte sa akcia vykoná až po prihlásení a načítaní kníh.
+    let timerActionsReady = false;
+    function runPendingTimerAction() {
+      const action = sessionStorage.getItem("tycitaj-timer-action");
+      if (!action || !timerActionsReady || demoMode) return;
+      sessionStorage.removeItem("tycitaj-timer-action");
+      if (action === "pause") {
+        if (!timer.startedAt) return;
+        timer.elapsed += Math.floor((Date.now() - timer.startedAt) / 1000);
+        timer.startedAt = null;
+        persistTimer();
+        updateTimerDisplay();
+        showToast("Stopky sú pozastavené.", "ok");
+        return;
+      }
+      if (action === "stop" && (timer.startedAt || timer.elapsed)) void saveTimer();
+    }
+    window.addEventListener("tycitaj-timer-action", runPendingTimerAction);
 
     function restoreTimer() {
       try {
