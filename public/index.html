@@ -1367,6 +1367,15 @@
     .rating-star { width: 40px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--t-d6d0c1); font-size: 28px; line-height: 1; transition: transform .12s; }
     .rating-star:hover { transform: scale(1.15); }
     .rating-star.is-full { color: var(--t-c99a3a); }
+    /* Moje hodnotenie: ťuknutie alebo ťahanie prstom po hviezdičkách, krok 0,25. */
+    .rating-slider { display: inline-flex; margin-left: -4px; padding: 2px 0; border-radius: 10px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    .rating-slider:focus-visible { outline: 2px solid var(--l-49624d); outline-offset: 2px; }
+    .rs-star { position: relative; display: inline-block; width: 36px; height: 42px; color: var(--t-d6d0c1); font-size: 31px; line-height: 42px; text-align: center; transition: transform .12s; }
+    .rs-fill { position: absolute; top: 0; left: 0; height: 100%; overflow: hidden; color: var(--t-c99a3a); }
+    .rs-fill > span { display: block; width: 36px; text-align: center; }
+    .rating-slider.is-dragging .rs-star { transform: scale(1.06); }
+    .bd-rating-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+    .bd-rating-clear { min-height: 32px; padding: 0 6px; border: 0; background: none; color: var(--t-81847b); font-size: 12px; text-decoration: underline; }
     .rating-star.is-half { background: linear-gradient(90deg, var(--b-c99a3a) 50%, var(--b-d6d0c1) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .title-result { grid-template-columns: 46px minmax(0, 1fr) auto; }
     .title-result-copy { min-width: 0; }
@@ -2096,6 +2105,8 @@
       <div class="field full title-search-field" data-find="title"><button class="button" type="button" id="lookup-title">Vyhľadať knihu</button><div class="lookup-status" id="title-catalog-status" role="status" aria-live="polite" hidden></div><div class="title-results" id="title-results" hidden></div></div>
       <div class="field full" data-find="link"><label for="martinusUrl">Odkaz na knihu</label><div class="inline-search"><input class="form-control" id="martinusUrl" name="martinusUrl" type="url" placeholder="https://…"><button type="button" id="martinus-import">Načítať údaje</button></div><div class="lookup-status" id="martinus-status" role="status" aria-live="polite" hidden></div></div>
       <button class="button quiet field full add-manual" id="add-manual" type="button">Nenašla sa? Vyplniť údaje manuálne</button>
+      <h3 class="form-section field full">O knihe</h3>
+      <div class="field full"><label for="description">Anotácia</label><textarea class="form-control" id="description" name="description" rows="4" maxlength="5000" placeholder="O čom kniha je (doplní sa z katalógu, môžeš ju upraviť)"></textarea></div>
       <h3 class="form-section field full">Stav a zaradenie</h3>
       <fieldset class="field full choice-field">
         <legend class="choice-field-title" id="status-label">Stav čítania</legend>
@@ -2159,7 +2170,7 @@
       <div class="field full"><label class="sr-only" for="notes">Moje poznámky</label><textarea class="form-control" id="notes" name="notes" maxlength="20000" placeholder="Myšlienky, obľúbené citáty…"></textarea>
         <div class="notes-scan" id="notes-scan-row" hidden><button class="button quiet" id="notes-scan" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 9h8M8 12h8M8 15h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Odfotiť úryvok zo stránky</button><input id="notes-scan-file" type="file" accept="image/*" capture="environment" hidden></div>
       </div>
-      <h3 class="form-section field full form-section-ids">ISBN a odkaz</h3>
+      <h3 class="form-section field full form-section-ids">Podrobnosti o knihe: ISBN a odkaz</h3>
       <div class="form-footer"><div><button class="button danger" id="delete-book" type="button" hidden>Odstrániť</button></div><div><button class="button" type="button" id="cancel-form">Zrušiť</button><button class="button primary" type="submit">Uložiť knihu</button></div></div>
     </form>
   </dialog>
@@ -2585,9 +2596,9 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=30"></script>
+  <script src="/i18n-en.js?v=32"></script>
   <script src="/capacitor.js?v=9.0.0"></script>
-  <script src="/native-android.js?v=8"></script>
+  <script src="/native-android.js?v=9"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
     const uiLanguage = localStorage.getItem("tycitaj-lang") === "en" ? "en" : "sk";
@@ -5544,7 +5555,7 @@
     // Na kartičke sú hviezdičky vždy hodnotením čitateľa; hodnotenie z Martinusu je pri tlačidle M.
     function cardRatingMarkup(book) {
       const value = Math.max(0, Math.min(5, Number(book.rating) || 0));
-      const label = value ? value.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "";
+      const label = value ? value.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : "";
       return `<div class="card-rating is-own${value ? "" : " is-empty"}" title="${value ? "Moje hodnotenie" : "Zatiaľ bez môjho hodnotenia"}"><span class="rating-stars" aria-hidden="true">★★★★★<span style="width:${Math.round((value / 5) * 100)}%">★★★★★</span></span>${label ? `<strong>${escapeHtml(label)}</strong>` : ""}</div>`;
     }
 
@@ -5622,14 +5633,59 @@
       syncDropdown(select);
     }
 
+    function ratingText(value) {
+      return value ? `${value.toLocaleString(uiLocale(), { maximumFractionDigits: 2 })} z 5` : "Ťukni alebo potiahni prstom po hviezdičkách";
+    }
+
+    function ratingFillWidths(value) {
+      return [1, 2, 3, 4, 5].map((star) => `${Math.round(Math.max(0, Math.min(1, value - star + 1)) * 100)}%`);
+    }
+
     function myRatingMarkup(book) {
       const rating = Number(book.rating) || 0;
-      const stars = [1, 2, 3, 4, 5].map((star) => {
-        const state = rating >= star ? " is-full" : rating >= star - 0.5 ? " is-half" : "";
-        return `<button class="rating-star${state}" type="button" data-star="${star}" aria-label="${star} z 5 hviezdičiek">★</button>`;
-      }).join("");
-      const label = rating ? `${rating.toLocaleString(uiLocale())} z 5` : "Ťukni na hviezdičku";
-      return `<div class="bd-my-rating"><span class="bd-my-rating-title">Moje hodnotenie</span><div class="rating-input" role="group" aria-label="Moje hodnotenie knihy">${stars}</div><span class="bd-rating-note" id="book-details-my-rating-label">${escapeHtml(label)}</span></div>`;
+      const stars = ratingFillWidths(rating).map((width) =>
+        `<span class="rs-star" aria-hidden="true">★<span class="rs-fill" style="width:${width}"><span>★</span></span></span>`).join("");
+      return `<div class="bd-my-rating"><span class="bd-my-rating-title">Moje hodnotenie</span><div class="bd-rating-row"><div class="rating-slider" id="my-rating" role="slider" tabindex="0" aria-label="Moje hodnotenie knihy" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${rating}" aria-valuetext="${escapeHtml(ratingText(rating))}" data-rating="${rating}">${stars}</div><button class="bd-rating-clear" type="button" data-rating-clear${rating ? "" : " hidden"}>Zrušiť hodnotenie</button></div><span class="bd-rating-note" id="book-details-my-rating-label">${escapeHtml(ratingText(rating))}</span></div>`;
+    }
+
+    // Náhľad hodnotenia počas ťahania (bez ukladania).
+    function previewMyRating(slider, value) {
+      ratingFillWidths(value).forEach((width, index) => {
+        slider.children[index].querySelector(".rs-fill").style.width = width;
+      });
+      slider.setAttribute("aria-valuenow", String(value));
+      slider.setAttribute("aria-valuetext", ratingText(value));
+      const label = $("#book-details-my-rating-label");
+      if (label) label.textContent = ratingText(value);
+    }
+
+    // Pozícia prsta na hodnotenie: hviezdičky sa vyplnia po prst, zaokrúhlené na štvrtiny, najmenej 0,25.
+    function ratingFromPointer(slider, clientX) {
+      const box = slider.getBoundingClientRect();
+      const ratio = (clientX - box.left) / (box.width || 1);
+      return Math.max(0.25, Math.min(5, Math.round(ratio * 5 * 4) / 4));
+    }
+
+    async function saveMyRating(bookId, rating) {
+      const book = books.find((item) => item.id === bookId);
+      if (!book || rating === (Number(book.rating) || 0)) return;
+      try {
+        await api(`/api/books/${encodeURIComponent(book.id)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...book, rating })
+        });
+        await loadBooks();
+        const updated = books.find((item) => item.id === book.id);
+        if (updated && bookDetailsDialog.open) {
+          const scroll = $("#book-details-content").scrollTop;
+          openBookDetails(updated);
+          $("#book-details-content").scrollTop = scroll;
+        }
+        showToast(rating ? `Tvoje hodnotenie: ${rating.toLocaleString(uiLocale(), { maximumFractionDigits: 2 })} z 5.` : "Hodnotenie bolo zrušené.");
+      } catch (error) {
+        showToast(`Hodnotenie sa nepodarilo uložiť: ${error.message}`);
+      }
     }
 
     async function searchTitleOnMartinus() {
@@ -6765,6 +6821,7 @@
       pendingBookMeta = { ...(pendingBookMeta || {}) };
       if (book.rating && Number(book.rating.value) > 0) pendingBookMeta.martinusRating = book.rating;
       if (book.description) pendingBookMeta.description = String(book.description);
+      if (book.description && !$("#description").value.trim()) $("#description").value = String(book.description);
       updateCoverPreview();
     }
 
@@ -7219,6 +7276,7 @@
       $("#genres").value = book ? bookGenres(book).join(", ") : "";
       $("#tags").value = book ? bookTags(book).join(", ") : "";
       renderTagSuggestions();
+      $("#description").value = book ? bookDescription(book) : "";
       if (book) $("#notes").value = bookNotes(book);
       syncChoiceControls();
       updateCoverPreview();
@@ -9254,6 +9312,8 @@
       data.genres = String(data.genres || "").split(",").map((genre) => genre.trim()).filter(Boolean).slice(0, 10);
       data.tags = String(data.tags || "").split(",").map((tag) => tag.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 30);
       if (pendingBookMeta) Object.assign(data, pendingBookMeta);
+      // Anotácia z formulára má prednosť pred údajmi z katalógu (používateľ ju mohol upraviť).
+      data.description = $("#description").value.trim();
       if (!editingId) delete data.id;
       const existing = books.find((book) => book.id === editingId);
       data.sessions = existing ? existing.sessions || [] : [];
@@ -9850,32 +9910,53 @@
       window.visualViewport.addEventListener("resize", syncKeyboardInset);
       window.visualViewport.addEventListener("scroll", syncKeyboardInset);
     }
-    $("#book-details-content").addEventListener("click", async (event) => {
-      const star = event.target.closest("[data-star]");
-      if (!star) return;
-      const book = books.find((item) => item.id === $("#book-details-content").dataset.bookId);
-      if (!book) return;
-      const box = star.getBoundingClientRect();
-      const half = event.clientX && event.clientX - box.left < box.width / 2;
-      let rating = Number(star.dataset.star) - (half ? 0.5 : 0);
-      if (rating === (Number(book.rating) || 0)) rating = 0;
-      try {
-        await api(`/api/books/${encodeURIComponent(book.id)}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...book, rating })
-        });
-        await loadBooks();
-        const updated = books.find((item) => item.id === book.id);
-        if (updated && bookDetailsDialog.open) {
-          const scroll = $("#book-details-content").scrollTop;
-          openBookDetails(updated);
-          $("#book-details-content").scrollTop = scroll;
-        }
-        showToast(rating ? `Tvoje hodnotenie: ${rating.toLocaleString(uiLocale())} z 5.` : "Hodnotenie bolo zrušené.");
-      } catch (error) {
-        showToast(`Hodnotenie sa nepodarilo uložiť: ${error.message}`);
-      }
+    // Hodnotenie: prst položený na hviezdičky a posúvaný doľava/doprava mení hodnotu po 0,25,
+    // uloží sa po zdvihnutí prsta. Klávesy šípok menia hodnotu tiež.
+    let ratingDrag = null;
+    let ratingKeyTimer = 0;
+    $("#book-details-content").addEventListener("pointerdown", (event) => {
+      const slider = event.target.closest(".rating-slider");
+      if (!slider || (event.pointerType === "mouse" && event.button !== 0)) return;
+      ratingDrag = { slider, pointerId: event.pointerId, value: ratingFromPointer(slider, event.clientX), bookId: $("#book-details-content").dataset.bookId };
+      slider.classList.add("is-dragging");
+      try { slider.setPointerCapture(event.pointerId); } catch { /* starší prehliadač */ }
+      previewMyRating(slider, ratingDrag.value);
+    });
+    $("#book-details-content").addEventListener("pointermove", (event) => {
+      if (!ratingDrag || event.pointerId !== ratingDrag.pointerId) return;
+      const value = ratingFromPointer(ratingDrag.slider, event.clientX);
+      if (value === ratingDrag.value) return;
+      ratingDrag.value = value;
+      previewMyRating(ratingDrag.slider, value);
+      if (navigator.vibrate) navigator.vibrate(4);
+    });
+    const finishRatingDrag = (event, save) => {
+      if (!ratingDrag || event.pointerId !== ratingDrag.pointerId) return;
+      const { slider, value, bookId } = ratingDrag;
+      ratingDrag = null;
+      slider.classList.remove("is-dragging");
+      if (save) void saveMyRating(bookId, value);
+      else previewMyRating(slider, Number(slider.dataset.rating) || 0);
+    };
+    $("#book-details-content").addEventListener("pointerup", (event) => finishRatingDrag(event, true));
+    // Zvislé posúvanie okna (pan-y) ťahanie zruší; hodnotenie sa vráti na pôvodné.
+    $("#book-details-content").addEventListener("pointercancel", (event) => finishRatingDrag(event, false));
+    $("#book-details-content").addEventListener("keydown", (event) => {
+      const slider = event.target.closest(".rating-slider");
+      if (!slider) return;
+      const step = { ArrowRight: 0.25, ArrowUp: 0.25, ArrowLeft: -0.25, ArrowDown: -0.25 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const current = Number(slider.getAttribute("aria-valuenow")) || 0;
+      const value = Math.max(0, Math.min(5, current + step));
+      previewMyRating(slider, value);
+      clearTimeout(ratingKeyTimer);
+      const bookId = $("#book-details-content").dataset.bookId;
+      ratingKeyTimer = setTimeout(() => { void saveMyRating(bookId, value); }, 700);
+    });
+    $("#book-details-content").addEventListener("click", (event) => {
+      if (!event.target.closest("[data-rating-clear]")) return;
+      void saveMyRating($("#book-details-content").dataset.bookId, 0);
     });
     $("#scan-list").addEventListener("click", () => openBarcodeScanner("shelf"));
     $("#export-format-switch").addEventListener("click", (event) => {

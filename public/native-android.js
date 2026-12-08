@@ -183,6 +183,21 @@
   if (appStateListener && typeof appStateListener.catch === "function") {
     appStateListener.catch((error) => console.error("Android návrat do aplikácie sa nepodarilo zachytiť:", error));
   }
+  // Systémové späť: kým má appka vlastný záznam v histórii (otvorené okno, iná záložka, prvé späť
+  // na Čítaní), spracuje ho index.html cez popstate. Inak appku pošle na plochu. Predvolené
+  // správanie WebView sa nepoužije, lebo staršie záznamy (prihlásenie, odkazy) appku nepustili von.
+  const backListener = App.addListener("backButton", (event) => {
+    const armed = Boolean(history.state && history.state.tycitajOverlay);
+    const appRoot = location.pathname === "/" || location.pathname === "/index.html";
+    if (armed || (!appRoot && event && event.canGoBack)) {
+      history.back();
+      return;
+    }
+    Promise.resolve(App.minimizeApp()).catch(() => App.exitApp());
+  });
+  if (backListener && typeof backListener.catch === "function") {
+    backListener.catch((error) => console.error("Android tlačidlo späť sa nepodarilo zachytiť:", error));
+  }
   const launchUrl = App.getLaunchUrl();
   if (launchUrl && typeof launchUrl.then === "function") {
     launchUrl.then(handleLaunchUrl)

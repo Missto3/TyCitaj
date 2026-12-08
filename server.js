@@ -1181,7 +1181,7 @@ function normalizeBook(input, existing = {}) {
   if (legacyFormats.has(book.format)) book.format = legacyFormats.get(book.format);
   book.format = allowedFormats.has(book.format) ? book.format : "Mäkká väzba";
   if (book.rating !== undefined) {
-    const rating = Math.round(Number(book.rating) * 2) / 2;
+    const rating = Math.round(Number(book.rating) * 4) / 4;
     book.rating = Number.isFinite(rating) && rating > 0 && rating <= 5 ? rating : 0;
   }
   if (book.martinusRating !== undefined) {
