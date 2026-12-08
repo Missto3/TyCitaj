@@ -96,6 +96,7 @@ function getBookStatus(book) {
 
 function getBookFormat(book) {
   const types = [...(Array.isArray(book.book_types) ? book.book_types : []), book.book_type];
+  if (types.some((type) => /audio/i.test(String(type)))) return "Audiokniha";
   if (types.some((type) => /ebook|e-book/i.test(String(type)))) return "E-kniha";
   return types.some((type) => /hardcover/i.test(String(type))) ? "Pevná väzba" : "Mäkká väzba";
 }
@@ -336,6 +337,7 @@ function bookmoryStatus(status) {
 
 function bookmoryBookType(book) {
   if (book.format === "E-kniha") return "eBook";
+  if (book.format === "Audiokniha") return "audioBook";
   return book.format === "Pevná väzba" ? "hardCover" : "paperBook";
 }
 

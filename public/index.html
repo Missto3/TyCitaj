@@ -46,7 +46,9 @@
     .nav-label { margin: 0 0 10px 12px; color: var(--t-a4a59e); font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
     .nav { display: grid; gap: 6px; }
     .nav button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--t-777a72); text-align: left; }
-    .nav button.active, .nav button:hover { color: var(--t-49624d); background: var(--b-e7ece3); }
+    .nav button.active { color: var(--t-49624d); background: var(--b-e7ece3); }
+    /* Na dotykovom displeji ostáva :hover na naposledy ťuknutom tlačidle (aj po geste späť), preto len pre myš. */
+    @media (hover: hover) { .nav button:hover { color: var(--t-49624d); background: var(--b-e7ece3); } }
     .nav-icon { width: 19px; font-size: 17px; text-align: center; }
     .side-bottom { margin-top: auto; }
     .side-note { padding: 16px; border-radius: 13px; background: var(--b-f5f3ed); color: var(--t-76776f); font-size: 12px; line-height: 1.55; }
@@ -479,12 +481,21 @@
     .notes-scan .button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; font-size: 13px; }
     .notes-scan .ui-icon { width: 18px; height: 18px; }
     .ocr-dialog textarea { min-height: 170px; line-height: 1.5; }
+    .passage-dialog { width: min(520px, calc(100vw - 24px)); }
+    .passage-stage { position: relative; overflow: hidden; min-height: 180px; border-radius: 12px; background: var(--b-242822); }
+    #passage-video { display: block; width: 100%; max-height: 62vh; object-fit: contain; }
+    .passage-crop { position: relative; width: fit-content; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+    #passage-canvas { display: block; max-width: 100%; max-height: 62vh; }
+    .passage-selection { position: absolute; border: 2px solid var(--l-ffffff); border-radius: 6px; box-shadow: 0 0 0 999px var(--s-00000055); pointer-events: none; }
+    .passage-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .passage-actions .button { flex: 1 1 0; }
     .choice-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .choice-field { min-width: 0; margin: 0; padding: 0; border: 0; }
     .choice-field-title { display: block; margin-bottom: 6px; color: var(--t-5d6158); font-size: 11px; font-weight: 600; }
     .choice-source { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
     .choice-group { display: grid; gap: 5px; }
     .choice-group.format-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .import-confirm-actions .button.primary { order: 3; }
     .choice-group.ownership-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .choice-group.status-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .page-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 14px; }
@@ -800,6 +811,15 @@
     .shelf-heading-side { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
     .shelf-heading-side .shelf-add { min-height: 40px; padding: 0 14px; border-radius: 12px; font-size: 13px; }
     .shelf-heading-actions .button { min-height: 40px; padding: 0 14px; border-radius: 12px; font-size: 13px; }
+    .shelf-heading-actions .button svg { width: 16px; height: 16px; flex: 0 0 16px; }
+    .shelf-heading-actions .button.quiet { border-color: var(--l-e9e6de); background: var(--b-fffefa); color: var(--t-242822); }
+    @media (max-width: 600px) {
+      .shelf-heading { flex-wrap: wrap; align-items: flex-start; }
+      .shelf-heading > div:first-child { flex: 1 1 100%; min-width: 0; }
+      .shelf-heading-side, .shelf-heading-actions { width: 100%; }
+      .shelf-heading-actions:empty { display: none; }
+      .shelf-heading-actions .button { flex: 1 1 0; min-width: 0; padding: 0 10px; }
+    }
     .shelf-chip.is-custom { border-style: dashed; }
     .shelf-chip.is-custom[aria-pressed="true"] { border-style: solid; }
     .shelf-more-options button.shelf-new { border-style: dashed; color: var(--t-49624d); font-weight: 600; }
@@ -809,7 +829,7 @@
     .bd-chip.is-tag { border: 1px dashed var(--l-49624d); background: var(--b-fffefa); color: var(--t-49624d); }
     .shelf-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
     .shelf-filter-fields[hidden] { display: none; }
-    .shelf-picker-list { display: grid; max-height: min(52vh, 460px); gap: 6px; overflow-y: auto; overscroll-behavior: contain; }
+    .shelf-picker-list { display: grid; max-height: min(40vh, 420px); gap: 6px; overflow-y: auto; overscroll-behavior: contain; }
     .shelf-pick { display: flex; min-height: 52px; align-items: center; gap: 12px; padding: 6px 10px; border: 1px solid var(--l-e9e6de); border-radius: 14px; background: var(--b-fffefa); cursor: pointer; }
     .shelf-pick input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; accent-color: var(--t-49624d); }
     .shelf-pick-cover { display: grid; width: 30px; height: 44px; flex: 0 0 30px; place-items: center; overflow: hidden; border-radius: 5px; background: var(--b-e8e1d5); color: var(--t-49624d); font: 600 14px "Playfair Display", serif; }
@@ -819,6 +839,21 @@
     .shelf-pick-copy small { overflow: hidden; color: var(--t-81847b); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
     .shelf-pick:has(input:checked) { border-color: var(--l-49624d); background: var(--b-eaf0e6); }
     .shelf-picker-body .search { margin: 0; }
+    /* .field label (display: block, malé písmo) inak prebije .shelf-pick a názvy kníh nebolo vidieť. */
+    .shelf-picker-list label.shelf-pick { display: flex; margin: 0; color: var(--t-242822); font-size: 14px; font-weight: 400; }
+    .shelf-picker-add { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--l-c4cfbf); border-radius: 14px; background: var(--b-f5f8f2); }
+    .shelf-picker-add strong { color: var(--t-242822); font-size: 14px; }
+    .shelf-picker-add small { color: var(--t-81847b); font-size: 12px; line-height: 1.4; }
+    .shelf-picker-add-row { display: flex; gap: 8px; }
+    .shelf-picker-add-row input { min-width: 0; flex: 1 1 auto; }
+    .shelf-picker-add-row .button { flex: 0 0 auto; }
+    .shelf-picker-section { margin: 4px 0 0; color: var(--t-81847b); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+    /* Vlastná polička: útulná hlavička ako karta a jedno tlačidlo na pridanie kníh. */
+    .shelf-heading.is-custom-shelf { padding: 16px 18px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: linear-gradient(135deg, var(--b-fffefa), var(--b-eaf0e6)); }
+    .shelf-heading.is-custom-shelf .shelf-add { display: none; }
+    .empty.shelf-empty { display: grid; justify-items: center; gap: 10px; padding: 36px 20px; background: var(--b-fffefa); }
+    .empty.shelf-empty strong { color: var(--t-242822); font: 600 19px "Playfair Display", serif; }
+    .shelf-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
     #shelf-more-reset { justify-self: start; }
     @media (max-width: 600px) {
       .reading-today { grid-template-columns: 1fr; gap: 10px; }
@@ -1311,7 +1346,7 @@
     .status-icon .ui-icon { width: 13px; height: 13px; }
     .choice-symbol { display: grid; place-items: center; }
     .choice-symbol .ui-icon { width: 20px; height: 20px; }
-    .choice-group.format-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .choice-group.format-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .rs-icon .ui-icon { width: 22px; height: 22px; }
     .reading-screen-tools button, .rs-save { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
     .reading-screen-tools .ui-icon { width: 16px; height: 16px; }
@@ -1865,7 +1900,7 @@
             <label class="list-filter">Stav<select id="list-filter-status"><option value="">Všetky stavy</option><option>Čítam</option><option>Chcem čítať</option><option>Pozastavené</option><option>Nedočítané</option><option>Čaká na vydanie</option><option>Prečítané</option></select></label>
             <label class="list-filter">Žáner<select id="list-filter-genre"><option value="">Všetky žánre</option></select></label>
             <label class="list-filter">Vlastníctvo<select id="list-filter-ownership"><option value="">Všetko</option><option>Vlastním</option><option>Nevlastním</option><option value="Požičané">Mám požičanú</option><option value="Požičaná niekomu">Požičaná niekomu</option></select></label>
-            <label class="list-filter">Formát<select id="list-filter-format"><option value="">Všetky formáty</option><option>Mäkká väzba</option><option>Pevná väzba</option><option>E-kniha</option></select></label>
+            <label class="list-filter">Formát<select id="list-filter-format"><option value="">Všetky formáty</option><option>Mäkká väzba</option><option>Pevná väzba</option><option>E-kniha</option><option>Audiokniha</option></select></label>
             <label class="list-filter">Štítok<select id="list-filter-tag"><option value="">Všetky štítky</option></select></label>
             <label class="list-filter">Zoradiť<select id="list-sort"><option value="activity">Posledná aktivita</option><option value="title">Názov A – Z</option><option value="author">Autor A – Z</option><option value="added">Najnovšie pridané</option><option value="completed">Naposledy dočítané</option><option value="pages">Počet strán</option></select></label>
             <button class="button quiet" id="list-filter-reset" type="button" hidden>Zrušiť filtre</button>
@@ -1993,6 +2028,7 @@
             <a class="button" id="drive-open-folder" href="https://drive.google.com/" target="_blank" rel="noopener" hidden>Otvoriť na Drive</a>
             <button class="button primary" id="drive-allow" type="button" hidden>Povoliť Google Drive</button>
             <button class="button" id="drive-sync-now" type="button">Synchronizovať</button>
+            <button class="button" id="drive-recover" type="button">Hľadať stratené knihy</button>
           </div>
         </div>
         <div class="profile-row">
@@ -2008,7 +2044,7 @@
           </div>
         </div>
         <div class="profile-row">
-          <div class="profile-row-copy"><strong>Importovať súbor</strong><small>JSON záloha TyCitaj, CSV (TyCitaj, Goodreads, StoryGraph) alebo záloha z Bookmory. Na prípone súboru nezáleží. Import nahradí celú aktuálnu knižnicu.</small></div>
+          <div class="profile-row-copy"><strong>Importovať súbor</strong><small>JSON záloha TyCitaj, CSV (TyCitaj, Goodreads, StoryGraph) alebo záloha z Bookmory. Na prípone súboru nezáleží. Môžeš pridať len nové knihy, alebo nahradiť celú knižnicu.</small></div>
           <div class="profile-row-actions">
             <button class="button" id="import-library" type="button">Vybrať súbor</button>
             <input id="library-import-file" type="file" hidden>
@@ -2078,11 +2114,12 @@
       <div class="field full choice-settings">
         <fieldset class="choice-field">
           <legend class="choice-field-title" id="format-label">Formát</legend>
-          <select class="choice-source" id="format" name="format" hidden><option>Mäkká väzba</option><option>Pevná väzba</option><option>E-kniha</option></select>
+          <select class="choice-source" id="format" name="format" hidden><option>Mäkká väzba</option><option>Pevná väzba</option><option>E-kniha</option><option>Audiokniha</option></select>
           <div class="choice-group format-choices" role="radiogroup" aria-labelledby="format-label" data-choice-group="format">
             <button class="choice-button" type="button" role="radio" data-choice-value="Mäkká väzba"><span class="choice-symbol" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5C10 6 7.4 5.6 4 6v12c3.4-.4 6 0 8 1.5 2-1.5 4.6-1.9 8-1.5V6c-3.4-.4-6 0-8 1.5zM12 7.5v12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="choice-label">Mäkká väzba</span></button>
             <button class="choice-button" type="button" role="radio" data-choice-value="Pevná väzba"><span class="choice-symbol" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h11a1 1 0 0 1 1 1v15H7.5A1.5 1.5 0 0 1 6 18.5zM6 17h12M10 4v13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="choice-label">Pevná väzba</span></button>
             <button class="choice-button" type="button" role="radio" data-choice-value="E-kniha"><span class="choice-symbol" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM10 17.5h4M9.5 7.5h5M9.5 10.5h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="choice-label">E-kniha</span></button>
+            <button class="choice-button" type="button" role="radio" data-choice-value="Audiokniha"><span class="choice-symbol" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2zM20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="choice-label">Audiokniha</span></button>
           </div>
         </fieldset>
         <fieldset class="choice-field">
@@ -2254,11 +2291,13 @@
     </div>
     <div class="import-confirm-content">
       <p id="import-confirm-message"></p>
-      <p class="import-confirm-warning">Týmto sa nahradia všetky knihy a čítacie záznamy v aktuálnej knižnici; zmaže sa aj neuložený časovač. Ak chceš dáta zachovať, najprv exportuj zálohu.</p>
+      <p><strong>Pridať len nové knihy:</strong> tvoja knižnica ostane, pribudnú len knihy, ktoré v nej ešte nie sú.</p>
+      <p class="import-confirm-warning"><strong>Nahradiť knižnicu:</strong> nahradia sa všetky knihy a čítacie záznamy v aktuálnej knižnici; zmaže sa aj neuložený časovač. Ak chceš dáta zachovať, najprv exportuj zálohu.</p>
     </div>
     <div class="import-confirm-actions">
       <button class="button" id="import-confirm-cancel" type="button">Zrušiť</button>
       <button class="button danger" id="import-confirm-accept" type="button">Nahradiť knižnicu</button>
+      <button class="button primary" id="import-merge" type="button">Pridať len nové knihy</button>
     </div>
   </dialog>
   <dialog class="import-confirm-dialog" id="sync-conflict-dialog" aria-labelledby="sync-conflict-title">
@@ -2333,7 +2372,7 @@
       <div class="field full shelf-filter-fields" id="shelf-filter-fields" hidden>
         <label class="list-filter">Stav<select class="form-control" id="shelf-filter-status"><option value="">Všetky stavy</option><option>Čítam</option><option>Chcem čítať</option><option>Pozastavené</option><option>Nedočítané</option><option>Čaká na vydanie</option><option>Prečítané</option></select></label>
         <label class="list-filter">Vlastníctvo<select class="form-control" id="shelf-filter-ownership"><option value="">Všetko</option><option>Vlastním</option><option>Nevlastním</option><option value="Požičané">Mám požičanú</option><option value="Požičaná niekomu">Požičaná niekomu</option></select></label>
-        <label class="list-filter">Formát<select class="form-control" id="shelf-filter-format"><option value="">Všetky formáty</option><option>Mäkká väzba</option><option>Pevná väzba</option><option>E-kniha</option></select></label>
+        <label class="list-filter">Formát<select class="form-control" id="shelf-filter-format"><option value="">Všetky formáty</option><option>Mäkká väzba</option><option>Pevná väzba</option><option>E-kniha</option><option>Audiokniha</option></select></label>
         <label class="list-filter">Žáner<select class="form-control" id="shelf-filter-genre"><option value="">Všetky žánre</option></select></label>
         <label class="list-filter">Štítok<select class="form-control" id="shelf-filter-tag"><option value="">Všetky štítky</option></select></label>
       </div>
@@ -2375,6 +2414,23 @@
       </div>
     </div>
   </dialog>
+  <dialog class="scanner-dialog passage-dialog" id="passage-dialog" aria-labelledby="passage-dialog-title">
+    <div class="modal-head"><h2 id="passage-dialog-title">Odfoť stranu knihy</h2><button class="modal-close" id="passage-close" type="button" aria-label="Zavrieť">×</button></div>
+    <div class="scanner-panel">
+      <div class="passage-stage" id="passage-stage" data-step="camera">
+        <video id="passage-video" autoplay muted playsinline></video>
+        <div class="passage-crop" id="passage-crop" hidden><canvas id="passage-canvas"></canvas><span class="passage-selection" id="passage-selection" hidden></span></div>
+      </div>
+      <p class="lookup-status" id="passage-status" role="status" aria-live="polite"></p>
+      <div class="passage-actions">
+        <button class="button" id="passage-gallery" type="button">Z galérie</button>
+        <button class="button primary" id="passage-shoot" type="button">Odfotiť</button>
+        <button class="button" id="passage-again" type="button" hidden>Odfotiť znova</button>
+        <button class="button primary" id="passage-read" type="button" hidden>Rozpoznať text</button>
+      </div>
+      <input id="passage-file" type="file" accept="image/*" hidden>
+    </div>
+  </dialog>
   <dialog class="reading-session-dialog cozy-dialog ocr-dialog" id="ocr-dialog" aria-labelledby="ocr-dialog-title">
     <div class="modal-head book-details-head">
       <div><p class="book-details-eyebrow">Úryvok do poznámok</p><h2 id="ocr-dialog-title">Rozpoznaný text</h2></div>
@@ -2396,6 +2452,12 @@
       <button class="modal-close" id="shelf-picker-close" type="button" aria-label="Zavrieť">×</button>
     </div>
     <div class="reading-session-form shelf-picker-body">
+      <div class="shelf-picker-add field full">
+        <strong>Kniha, ktorú ešte nemáš</strong>
+        <small>Vlož odkaz na knihu (e‑shop, katalóg), ISBN alebo názov. Pridá sa na poličku ako Chcem čítať.</small>
+        <div class="shelf-picker-add-row"><input class="form-control" id="shelf-picker-link" type="text" inputmode="url" autocomplete="off" placeholder="Odkaz, ISBN alebo názov" aria-label="Odkaz, ISBN alebo názov knihy"><button class="button primary" id="shelf-picker-new" type="button">Nájsť</button></div>
+      </div>
+      <p class="shelf-picker-section field full">Z mojej knižnice</p>
       <label class="search field full"><span aria-hidden="true">⌕</span><input id="shelf-picker-search" type="search" placeholder="Hľadať názov alebo autora…" aria-label="Hľadať knihu"></label>
       <div class="shelf-picker-list field full" id="shelf-picker-list" role="group" aria-label="Knihy"></div>
       <div class="reading-session-actions field full">
@@ -2523,7 +2585,7 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=27"></script>
+  <script src="/i18n-en.js?v=30"></script>
   <script src="/capacitor.js?v=9.0.0"></script>
   <script src="/native-android.js?v=8"></script>
   <script>
@@ -2675,6 +2737,7 @@
     let shelvesLoaded = false;
     let editingShelfId = "";
     let pickerShelfName = "";
+    let recoveringBooks = false;
     const filterDefinitions = [
       { key: "status", label: "Stav", description: "stav čítania" },
       { key: "ownership", label: "Vlastníctvo", description: "vlastníctvo" },
@@ -2752,6 +2815,7 @@
       if (localLibrary.driveFolderId) folder.href = `https://drive.google.com/drive/folders/${encodeURIComponent(localLibrary.driveFolderId)}`;
       $("#drive-allow").hidden = driveStatus !== "auth";
       $("#drive-sync-now").disabled = Boolean(driveSyncRunning) || !navigator.onLine;
+      $("#drive-recover").disabled = recoveringBooks || !navigator.onLine;
     }
 
     async function updateSyncStatus() {
@@ -2851,7 +2915,7 @@
         ownership: ["Vlastním", "Nevlastním", "Požičané"].includes(input.ownership) ? input.ownership : "Nevlastním",
         status: ["Čítam", "Chcem čítať", "Pozastavené", "Nedočítané", "Čaká na vydanie", "Prečítané"].includes(input.status) ? input.status :
           input.status === `V ${"očakávaní"}` ? "Čaká na vydanie" : "Chcem čítať",
-        format: ["Pevná väzba", "Mäkká väzba", "E-kniha"].includes(input.format) ? input.format : "Mäkká väzba",
+        format: ["Pevná väzba", "Mäkká väzba", "E-kniha", "Audiokniha"].includes(input.format) ? input.format : "Mäkká väzba",
         isbn: String(input.isbn || "").trim().slice(0, 40),
         martinusUrl: String(input.martinusUrl || "").trim().slice(0, 2000),
         notes: String(input.notes || "").slice(0, 20000),
@@ -3229,6 +3293,8 @@
         if (method === "GET") return bookId ? library.books.find((book) => book.id === bookId) || null : library.books;
         if (method === "POST") {
           const book = makeLocalBook(parseBookPayload(options));
+          // Nová kniha nikdy neprevezme ID inej knihy (inak by sa pri synchronizácii zliali do jednej).
+          if (library.books.some((item) => item.id === book.id)) book.id = createLocalId();
           const duplicate = findLocalDuplicate(book);
           if (duplicate) throw new Error(`Kniha „${duplicate.title}“ už v knižnici existuje.`);
           delete library.deleted[book.id];
@@ -3415,14 +3481,37 @@
 
     const bookTime = (book) => Date.parse(book && book.updatedAt) || 0;
 
+    // Dve rôzne knihy s rovnakým ID sa pri zlučovaní nesmú zliať do jednej. Druhá dostane odvodené ID
+    // (id-2, id-3…), ktoré vyjde rovnako v každom zariadení, takže sa pri synchronizácii nezdvojí.
+    function uniqueBookIds(list) {
+      const all = new Set();
+      for (const book of Array.isArray(list) ? list : []) if (book && book.id) all.add(book.id);
+      const seen = new Set();
+      let changed = 0;
+      const result = (Array.isArray(list) ? list : []).map((book) => {
+        if (!book || typeof book !== "object" || !book.id) return book;
+        if (!seen.has(book.id)) {
+          seen.add(book.id);
+          return book;
+        }
+        let suffix = 2;
+        while (seen.has(`${book.id}-${suffix}`) || all.has(`${book.id}-${suffix}`)) suffix += 1;
+        changed += 1;
+        const renamed = { ...book, id: `${book.id}-${suffix}` };
+        seen.add(renamed.id);
+        return renamed;
+      });
+      return { books: result, changed };
+    }
+
     // Spojenie knižnice v zariadení a na Drive: pri každej knihe vyhrá novšia úprava, vymazanie platí,
     // ak je novšie než posledná úprava knihy. Poličky a stopky: novší stav vyhráva.
     function mergeLibraries(local, remote) {
       const deleted = { ...(remote.deleted && typeof remote.deleted === "object" ? remote.deleted : {}) };
       for (const [id, at] of Object.entries(local.deleted || {})) if (!deleted[id] || deleted[id] < at) deleted[id] = at;
       const byId = new Map();
-      for (const book of local.books) byId.set(book.id, book);
-      for (const book of remote.books) {
+      for (const book of uniqueBookIds(local.books).books) byId.set(book.id, book);
+      for (const book of uniqueBookIds(remote.books).books) {
         if (!book || typeof book !== "object" || !book.id) continue;
         const mine = byId.get(book.id);
         if (!mine || bookTime(book) > bookTime(mine)) byId.set(book.id, book);
@@ -3538,7 +3627,7 @@
       const pending = await getPendingChanges(email).catch(() => []);
       const byId = new Map(localLibrary.books.map((book) => [book.id, book]));
       if (!legacy.migrated) {
-        for (const book of legacy.books || []) {
+        for (const book of uniqueBookIds(legacy.books).books) {
           const mine = byId.get(book.id);
           if (!mine || bookTime(book) > bookTime(mine)) byId.set(book.id, book);
         }
@@ -3571,6 +3660,120 @@
       await offlineStore.deleteCache(offlineCacheKey("books", email)).catch(() => {});
     }
 
+    // ---- Obnova kníh, ktoré zmizli pri zlúčení kníh s rovnakým ID (presun na Drive, december 2026) ----
+
+    function sameBookIdentity(left, right) {
+      const leftIsbn = String(left.isbn || "").toUpperCase().replace(/[^0-9X]/g, "");
+      const rightIsbn = String(right.isbn || "").toUpperCase().replace(/[^0-9X]/g, "");
+      if (leftIsbn && rightIsbn && leftIsbn === rightIsbn) return true;
+      return normalizeLocalDuplicateText(left.title) === normalizeLocalDuplicateText(right.title) &&
+        normalizeLocalDuplicateText(left.author) === normalizeLocalDuplicateText(right.author);
+    }
+
+    // Staršie verzie library.json na Drive (Drive si pamätá históriu verzií súboru).
+    async function driveRevisionBooks() {
+      if (!localLibrary.driveFileId) return [];
+      const fileUrl = `${DRIVE_FILES}/${encodeURIComponent(localLibrary.driveFileId)}`;
+      const response = await driveFetch(`${fileUrl}/revisions?fields=revisions(id,modifiedTime)&pageSize=200`);
+      if (!response.ok) return [];
+      const revisions = ((await response.json()).revisions || []).slice(-30);
+      const result = [];
+      for (const revision of revisions) {
+        const download = await driveFetch(`${fileUrl}/revisions/${encodeURIComponent(revision.id)}?alt=media`);
+        if (!download.ok) continue;
+        try {
+          const data = JSON.parse(await download.text());
+          if (data && Array.isArray(data.books)) result.push(data.books);
+        } catch {
+          // Poškodená verzia sa preskočí.
+        }
+      }
+      return result;
+    }
+
+    // Kniha zo zálohy chýba, ak ju knižnica nemá (podľa ID ani podľa názvu, autora a ISBN) a používateľ ju nevymazal.
+    // Knihy, ktoré mali v zálohe rovnaké ID ako iná kniha, sa porovnávajú len podľa názvu, autora a ISBN.
+    function findLostBooks(sources) {
+      const current = localLibrary.books;
+      const deleted = localLibrary.deleted || {};
+      const found = [];
+      for (const list of sources) {
+        const counts = new Map();
+        for (const book of list) if (book && book.id) counts.set(book.id, (counts.get(book.id) || 0) + 1);
+        for (const book of list) {
+          if (!book || typeof book !== "object" || !book.id || !String(book.title || "").trim()) continue;
+          if (deleted[book.id]) continue;
+          if (counts.get(book.id) === 1 && current.some((item) => item.id === book.id)) continue;
+          if (current.some((item) => sameBookIdentity(item, book))) continue;
+          const earlier = found.findIndex((item) => sameBookIdentity(item, book));
+          if (earlier === -1) found.push(book);
+          else if (bookTime(book) > bookTime(found[earlier])) found[earlier] = book;
+        }
+      }
+      return found;
+    }
+
+    async function recoverLostBooks(manual = false) {
+      if (!driveMode || !localLibrary || demoMode || !currentAccount || recoveringBooks) return;
+      if (!manual && localLibrary.lostBooksChecked) return;
+      if (!navigator.onLine) {
+        if (manual) showToast("Hľadanie stratených kníh vyžaduje internet.");
+        return;
+      }
+      const email = currentAccount.email;
+      recoveringBooks = true;
+      renderDriveSyncRow();
+      try {
+        const sources = [];
+        try {
+          const backup = await api("/api/legacy-library/backup");
+          for (const list of (backup && backup.lists) || []) if (Array.isArray(list)) sources.push(list);
+        } catch (error) {
+          console.warn("Zálohu knižnice zo servera sa nepodarilo načítať.", error);
+        }
+        try {
+          sources.push(...await driveRevisionBooks());
+        } catch (error) {
+          console.warn("Staršie verzie knižnice na Google Drive sa nepodarilo načítať.", error);
+        }
+        if (!currentAccount || currentAccount.email !== email) return;
+        const lost = findLostBooks(sources);
+        localLibrary.lostBooksChecked = true;
+        await saveLocalLibrary();
+        if (!lost.length) {
+          if (manual) showToast("Nenašli sa žiadne stratené knihy.", "ok");
+          return;
+        }
+        const names = lost.slice(0, 8).map((book) => `„${book.title}“`).join(", ");
+        const more = lost.length > 8 ? ` a ďalšie (${lost.length - 8})` : "";
+        const confirmed = await askConfirm({
+          title: "Obnoviť chýbajúce knihy?",
+          message: `V zálohe sa našli knihy, ktoré v knižnici chýbajú: ${names}${more}.`,
+          confirmLabel: `Obnoviť (${lost.length})`,
+          cancelLabel: "Teraz nie",
+          tone: "primary"
+        });
+        if (!confirmed || !currentAccount || currentAccount.email !== email) return;
+        const now = new Date().toISOString();
+        const ids = new Set(localLibrary.books.map((book) => book.id));
+        const restored = lost.map((book) => {
+          const id = ids.has(book.id) ? createLocalId() : book.id;
+          ids.add(id);
+          delete localLibrary.deleted[id];
+          return { ...book, id, updatedAt: now };
+        });
+        localLibrary.books = [...restored, ...localLibrary.books];
+        await commitLocalLibrary();
+        showToast(`Obnovené knihy: ${restored.length}.`, "ok");
+      } catch (error) {
+        console.warn("Obnova kníh zlyhala.", error);
+        if (manual) showToast(`Obnova kníh zlyhala: ${error.message}`);
+      } finally {
+        recoveringBooks = false;
+        renderDriveSyncRow();
+      }
+    }
+
     async function finishLegacyMigration() {
       try {
         await api("/api/legacy-library/done", { method: "POST" });
@@ -3587,13 +3790,22 @@
       // Po opätovnom pripojení ostáva knižnica z pamäte (môže v nej bežať synchronizácia).
       if (!localLibrary || localLibrary.email !== email) localLibrary = { ...(await readLocalLibrary(email) || emptyLocalLibrary()), email };
       if (!localLibrary.migrated && !localLibrary.legacyCleanup) await migrateLegacyLibrary(email);
+      const repaired = uniqueBookIds(localLibrary.books);
+      if (repaired.changed) {
+        localLibrary.books = repaired.books;
+        localLibrary.changeSeq += 1;
+        await saveLocalLibrary();
+        console.warn(`Knižnica: opravených ${repaired.changed} kníh s rovnakým ID.`);
+      }
       setLocalBooks(localLibrary.books);
       customShelves = localLibrary.shelves;
       shelvesLoaded = true;
       render();
       // Nové zariadenie: počká na knižnicu z Drive. Inak sa zobrazí hneď a synchronizuje sa na pozadí.
-      if (!localLibrary.books.length || !localLibrary.driveVersion) await driveSync();
-      else void driveSync();
+      const syncing = driveSync();
+      if (!localLibrary.books.length || !localLibrary.driveVersion) await syncing;
+      // Po synchronizácii raz skontroluje, či pri starších chybách nezmizli knihy (záloha na serveri, história na Drive).
+      Promise.resolve(syncing).then(() => recoverLostBooks()).catch((error) => console.warn("Kontrola chýbajúcich kníh zlyhala.", error));
     }
 
     function requestDriveAccess() {
@@ -4278,13 +4490,15 @@
         $("#shelf-more-panel").renderedHtml = panelHtml;
         $("#shelf-more-panel").innerHTML = panelHtml;
       }
-      const shareAction = demoMode ? "" : '<button class="button quiet" type="button" data-shelf-share>Zdieľať</button>';
-      const actions = (current.shelf ? `${current.shelf.kind === "tag" ? '<button class="button" type="button" data-shelf-pick>Pridať knihy</button>' : ""}<button class="button quiet" type="button" data-shelf-edit>Upraviť</button>` : "") + shareAction;
+      const actionIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
+      const shareAction = demoMode ? "" : `<button class="button quiet" type="button" data-shelf-share>${actionIcon("M12 15V4M8 8l4-4 4 4M5 13v6h14v-6")}Zdieľať</button>`;
+      const actions = (current.shelf ? `${current.shelf.kind === "tag" ? `<button class="button primary" type="button" data-shelf-pick>${actionIcon("M12 5v14M5 12h14")}Pridať knihy</button>` : ""}<button class="button quiet" type="button" data-shelf-edit>${actionIcon("M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z")}Upraviť</button>` : "") + shareAction;
       if ($("#shelf-heading-actions").renderedHtml !== actions) {
         $("#shelf-heading-actions").renderedHtml = actions;
         $("#shelf-heading-actions").innerHTML = actions;
       }
       $("#shelf-title").textContent = current.shelf || current.key === "loan" || current.key.startsWith("status:") ? current.name : "Moja polička";
+      $(".shelf-heading").classList.toggle("is-custom-shelf", Boolean(current.shelf && current.shelf.kind === "tag"));
       return current;
     }
 
@@ -4440,11 +4654,39 @@
       $("#shelf-picker-save").textContent = `Uložiť (${checked.size})`;
     }
 
+    // Kniha, ktorá ešte nie je v knižnici: formulár knihy so štítkom poličky, stavom Chcem čítať
+    // a rovno spustené hľadanie podľa toho, čo používateľ vložil (odkaz, ISBN alebo názov).
+    function addNewBookToShelf(name, value) {
+      const query = String(value || "").trim();
+      openBook(null);
+      $("#tags").value = name;
+      renderTagSuggestions();
+      setChoiceValue("status", "Chcem čítať");
+      setChoiceValue("ownership", "Nevlastním");
+      updateLoanFields();
+      const digits = query.toUpperCase().replace(/[^0-9X]/g, "");
+      if (/^https?:\/\//i.test(query)) {
+        setAddMethod("link");
+        $("#martinusUrl").value = query;
+        void importFromMartinus();
+      } else if (query && (digits.length === 10 || digits.length === 13) && /^[0-9Xx\s-]+$/.test(query)) {
+        setAddMethod("isbn");
+        $("#isbn").value = digits;
+        void lookupBooks(`isbn:${digits}`, $("#lookup-isbn"));
+      } else if (query) {
+        setAddMethod("title");
+        $("#title").value = query;
+        void searchTitleOnMartinus();
+      }
+    }
+
     function openShelfPicker(name) {
       pickerShelfName = name;
       $("#shelf-picker-title").textContent = name;
       $("#shelf-picker-search").value = "";
+      $("#shelf-picker-link").value = "";
       shelfPickerDialog.selectedIds = books.filter((book) => bookTags(book).some((tag) => sameName(tag, name))).map((book) => book.id);
+      shelfPickerDialog.initialIds = [...shelfPickerDialog.selectedIds];
       renderShelfPicker();
       shelfPickerDialog.showModal();
     }
@@ -5333,7 +5575,7 @@
       databazeknih: { name: "Databáze knih (CZ/SK)", mark: textMark("DK"), search: "https://www.databazeknih.cz/search?q=" },
       goodreads: { name: "Goodreads", mark: textMark("GR"), search: "https://www.goodreads.com/search?q=", isbn: true },
 
-      google: { name: "Google Books", mark: textMark("G"), search: "https://www.google.com/search?tbm=bks&q=", byTitle: true },
+      google: { name: "Google", mark: textMark("G"), search: "https://www.google.com/search?q=", byTitle: true },
       openlibrary: { name: "Open Library", mark: textMark("OL"), search: "https://openlibrary.org/search?q=", isbn: true }
     };
 
@@ -5352,7 +5594,7 @@
       const isbn = source.isbn ? martinusIsbn(book) : "";
       // Google pri samotnom ISBN vracia nerelevantné výsledky, preto hľadá "názov" a autora.
       const titleQuery = source.byTitle && book.title
-        ? [`"${book.title}"`, book.author].filter(Boolean).join(" ")
+        ? [`"${book.title}"`, String(book.author || "").split(/\s*[,;&]\s*|\s+a\s+/)[0]].filter(Boolean).join(" ")
         : [book.title, book.author].filter(Boolean).join(" ");
       const query = encodeURIComponent(isbn || titleQuery);
       if (id === "martinus") {
@@ -6588,7 +6830,7 @@
           </div>
           <button class="book-card-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button>
         </article>`;
-      }).join("") : shelf.shelf && shelf.shelf.kind === "tag" && !search ? `<div class="empty"><strong>Polička je zatiaľ prázdna.</strong>Pridaj knihy tlačidlom „Pridať knihy“ alebo štítkom pri úprave knihy.</div>` : `<div class="empty"><strong>${books.length ? "Nenašli sa žiadne knihy." : "Tvoja polička čaká na prvú knihu."}</strong>${books.length ? "Skús upraviť filtre alebo hľadaný výraz." : "Pridaj knihu a začni si budovať svoju knižnicu."}</div>`;
+      }).join("") : shelf.shelf && shelf.shelf.kind === "tag" && !search ? `<div class="empty shelf-empty"><strong>Polička je zatiaľ prázdna</strong><span>Vyber knihy, ktoré už máš, alebo pridaj novú cez odkaz či ISBN.</span><div class="shelf-empty-actions"><button class="button primary" type="button" data-empty-pick>Vybrať z mojich kníh</button><button class="button" type="button" data-empty-link>Pridať cez odkaz alebo ISBN</button></div></div>` : `<div class="empty"><strong>${books.length ? "Nenašli sa žiadne knihy." : "Tvoja polička čaká na prvú knihu."}</strong>${books.length ? "Skús upraviť filtre alebo hľadaný výraz." : "Pridaj knihu a začni si budovať svoju knižnicu."}</div>`;
       const bookCount = books.length === 1 ? "1 kniha" : books.length > 1 && books.length < 5 ? `${books.length} knihy` : `${books.length} kníh`;
       renderListFilterOptions();
       const listBooks = filteredListBooks();
@@ -6963,6 +7205,8 @@
       $("#title-results").hidden = true;
       ["martinus-status", "title-catalog-status", "isbn-catalog-status"].forEach((id) => setLookupStatus(id, ""));
       editingId = book ? book.id : null;
+      // form.reset() skryté pole nevymaže: nová kniha inak dostala ID naposledy upravovanej knihy.
+      form.elements.namedItem("id").value = book ? book.id : "";
       coverData = book ? book.cover || "" : "";
       $("#modal-title").textContent = book ? book.title : "Pridať knihu";
       $("#modal-eyebrow").textContent = book ? "Úprava knihy" : "Nová kniha";
@@ -7526,6 +7770,7 @@
         const text = value.toLowerCase();
         if (!text) return "";
         if (/hard/.test(text)) return "Pevná väzba";
+        if (/audio/.test(text)) return "Audiokniha";
         if (/e-?book|kindle|digital|electronic/.test(text)) return "E-kniha";
         return "Mäkká väzba";
       };
@@ -7651,6 +7896,55 @@
         pendingImportPayload = null;
         $("#library-import-file").value = "";
         showToast(`Súbor sa nepodarilo načítať: ${error.message}`);
+      }
+    }
+
+    // Import bez mazania: pridajú sa len knihy, ktoré v knižnici ešte nie sú (podľa ISBN alebo názvu a autora).
+    async function importNewBooksOnly() {
+      const button = $("#import-merge");
+      if (button.disabled) return;
+      if (!pendingImportFormat || pendingImportPayload === null) {
+        return showToast("Najprv vyber platnú JSON, CSV alebo Bookmory zálohu.");
+      }
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      try {
+        let incoming = pendingImportPayload;
+        if (pendingImportFormat === "bookmory") {
+          incoming = (await api("/api/files/import", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ format: "bookmory", file: pendingImportPayload })
+          })).books || [];
+        }
+        const accepted = [];
+        let added = 0;
+        let skipped = 0;
+        let failed = 0;
+        for (const input of incoming) {
+          if (!input || typeof input !== "object" || !String(input.title || "").trim()) continue;
+          if (findLocalDuplicate(input) || accepted.some((book) => sameBookIdentity(book, input))) {
+            skipped += 1;
+            continue;
+          }
+          const { id, ...book } = input;
+          try {
+            await api("/api/books", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(book) });
+            accepted.push(book);
+            added += 1;
+          } catch (error) {
+            if (/už v knižnici existuje/.test(error.message)) skipped += 1;
+            else failed += 1;
+          }
+        }
+        importConfirmDialog.close();
+        await loadBooks();
+        showToast(`Pridané nové knihy: ${added}. Už v knižnici: ${skipped}.${failed ? ` Nepodarilo sa pridať: ${failed}.` : ""}`, failed ? "warn" : "ok");
+      } catch (error) {
+        showToast(`Import sa nepodarilo dokončiť: ${error.message}`);
+      } finally {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
       }
     }
 
@@ -7897,6 +8191,197 @@
       }
     }
 
+    // ---- Odfotenie úryvku: kamera priamo v appke (výber súboru v Androide ponúkal len galériu),
+    // potom používateľ prstom vyberie len riadky, ktoré chce rozpoznať ----
+    let passageStream = null;
+    let passageImage = null;
+    let passageSelection = null;
+    let passageDrag = null;
+
+    function setPassageStep(step, status) {
+      $("#passage-stage").dataset.step = step;
+      $("#passage-video").hidden = step !== "camera";
+      $("#passage-crop").hidden = step !== "crop";
+      $("#passage-shoot").hidden = step !== "camera";
+      $("#passage-gallery").hidden = step !== "camera";
+      $("#passage-again").hidden = step !== "crop";
+      $("#passage-read").hidden = step !== "crop";
+      $("#passage-status").textContent = status || "";
+    }
+
+    function stopPassageCamera() {
+      if (passageStream) passageStream.getTracks().forEach((track) => track.stop());
+      passageStream = null;
+      $("#passage-video").srcObject = null;
+    }
+
+    async function startPassageCamera() {
+      stopPassageCamera();
+      setPassageStep("camera", "Pripravujem kameru…");
+      $("#passage-shoot").disabled = true;
+      if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setPassageStep("camera", "Kamera tu nie je dostupná. Vyber fotku z galérie.");
+        return;
+      }
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } } });
+      } catch (error) {
+        const blocked = error && (error.name === "NotAllowedError" || error.name === "SecurityError");
+        setPassageStep("camera", blocked
+          ? "TyCitaj nemá prístup ku kamere. Povoľ ho v nastaveniach aplikácie (Povolenia → Fotoaparát) alebo vyber fotku z galérie."
+          : "Kameru sa nepodarilo spustiť. Vyber fotku z galérie.");
+        return;
+      }
+      if (!$("#passage-dialog").open) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      passageStream = stream;
+      const video = $("#passage-video");
+      video.srcObject = stream;
+      try {
+        await video.play();
+      } catch {
+        // Video sa spustí samo (autoplay).
+      }
+      $("#passage-shoot").disabled = false;
+      setPassageStep("camera", "Namier na stranu knihy a odfoť ju. Potom vyberieš, ktorú časť chceš.");
+    }
+
+    function openPassageDialog() {
+      passageImage = null;
+      passageSelection = null;
+      $("#passage-dialog").showModal();
+      void startPassageCamera();
+    }
+
+    function showPassageCrop(source, width, height) {
+      const scale = Math.min(1, 2400 / Math.max(width, height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
+      passageImage = canvas;
+      passageSelection = null;
+      stopPassageCamera();
+      const view = $("#passage-canvas");
+      const fit = Math.min(1, 1200 / Math.max(canvas.width, canvas.height));
+      view.width = Math.round(canvas.width * fit);
+      view.height = Math.round(canvas.height * fit);
+      view.getContext("2d").drawImage(canvas, 0, 0, view.width, view.height);
+      updatePassageSelection();
+      setPassageStep("crop", "Potiahni prstom cez riadky, ktoré chceš rozpoznať. Bez výberu sa rozpozná celá fotka.");
+    }
+
+    function shootPassage() {
+      const video = $("#passage-video");
+      if (!video.videoWidth) return;
+      showPassageCrop(video, video.videoWidth, video.videoHeight);
+    }
+
+    function loadPassageFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => {
+        showPassageCrop(image, image.naturalWidth, image.naturalHeight);
+        URL.revokeObjectURL(url);
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(url);
+        showToast("Fotku sa nepodarilo načítať.", "warn");
+      };
+      image.src = url;
+      $("#passage-file").value = "";
+    }
+
+    // Výber je v bodoch fotky; obdĺžnik nad náhľadom sa kreslí v percentách, takže sedí pri každej šírke.
+    function updatePassageSelection() {
+      const box = $("#passage-selection");
+      box.hidden = !passageSelection || !passageImage;
+      if (box.hidden) return;
+      const { x, y, w, h } = passageSelection;
+      box.style.left = `${(x / passageImage.width) * 100}%`;
+      box.style.top = `${(y / passageImage.height) * 100}%`;
+      box.style.width = `${(w / passageImage.width) * 100}%`;
+      box.style.height = `${(h / passageImage.height) * 100}%`;
+    }
+
+    function passagePoint(event) {
+      const rect = $("#passage-canvas").getBoundingClientRect();
+      const clamp = (value) => Math.max(0, Math.min(1, value));
+      return {
+        x: clamp((event.clientX - rect.left) / (rect.width || 1)) * passageImage.width,
+        y: clamp((event.clientY - rect.top) / (rect.height || 1)) * passageImage.height
+      };
+    }
+
+    function movePassageSelection(event) {
+      if (!passageDrag || !passageImage) return;
+      const point = passagePoint(event);
+      passageSelection = {
+        x: Math.min(point.x, passageDrag.x),
+        y: Math.min(point.y, passageDrag.y),
+        w: Math.abs(point.x - passageDrag.x),
+        h: Math.abs(point.y - passageDrag.y)
+      };
+      updatePassageSelection();
+    }
+
+    function endPassageSelection(event) {
+      if (!passageDrag) return;
+      movePassageSelection(event);
+      passageDrag = null;
+      // Ťuknutie bez potiahnutia zruší výber (rozpozná sa celá fotka).
+      if (passageSelection && (passageSelection.w < passageImage.width * 0.04 || passageSelection.h < passageImage.height * 0.02)) passageSelection = null;
+      updatePassageSelection();
+      $("#passage-status").textContent = passageSelection
+        ? "Rozpozná sa len vybraná časť. Nový výber urobíš ďalším potiahnutím."
+        : "Potiahni prstom cez riadky, ktoré chceš rozpoznať. Bez výberu sa rozpozná celá fotka.";
+    }
+
+    function showRecognizedPassage(text) {
+      $("#ocr-text").value = text;
+      const page = Number($("#currentPage").value) || 0;
+      $("#ocr-page").value = page > 0 ? String(page) : "";
+      $("#ocr-dialog").showModal();
+      $("#ocr-text").focus();
+    }
+
+    async function readPassage() {
+      if (!passageImage) return;
+      const area = passageSelection || { x: 0, y: 0, w: passageImage.width, h: passageImage.height };
+      // Malý výber (pár riadkov) sa zväčší, ML Kit potom číta spoľahlivejšie.
+      const zoom = Math.min(3, Math.max(1, 1400 / Math.max(area.w, area.h)));
+      const crop = document.createElement("canvas");
+      crop.width = Math.max(1, Math.round(area.w * zoom));
+      crop.height = Math.max(1, Math.round(area.h * zoom));
+      const context = crop.getContext("2d");
+      context.imageSmoothingQuality = "high";
+      context.drawImage(passageImage, area.x, area.y, area.w, area.h, 0, 0, crop.width, crop.height);
+      const image = crop.toDataURL("image/jpeg", 0.92).split(",")[1];
+      const button = $("#passage-read");
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      $("#passage-status").textContent = "Rozpoznávam text…";
+      try {
+        const result = await window.TycitajAndroid.recognizeText({ image });
+        const text = cleanRecognizedText(result && result.text);
+        if (!text) {
+          $("#passage-status").textContent = "V tejto časti sa nenašiel text. Vyber väčšiu časť alebo odfoť stranu ostrejšie.";
+          return;
+        }
+        $("#passage-dialog").close();
+        showRecognizedPassage(text);
+      } catch (error) {
+        $("#passage-status").textContent = `Text sa nepodarilo rozpoznať: ${error.message}`;
+      } finally {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+      }
+    }
+
     function addOcrTextToNotes() {
       const text = $("#ocr-text").value.replace(/\s+/g, " ").trim();
       if (!text) return;
@@ -8093,7 +8578,7 @@
       }
     }
 
-    // Odkaz /?share=<id> zo zdieľanej stránky: po prihlásení ponúkne pridať knihy do Chcem čítať.
+    // Odkaz /?share=<id> zo zdieľanej stránky: po prihlásení ponúkne pridať zdieľanú poličku.
     const pendingShareParam = new URLSearchParams(window.location.search).get("share");
     if (pendingShareParam && /^[A-Za-z0-9_-]{16,32}$/.test(pendingShareParam)) {
       localStorage.setItem("tycitaj-pending-share", pendingShareParam);
@@ -8117,35 +8602,69 @@
         showToast(`„${share.title}“ je tvoj zdieľaný zoznam.`);
         return;
       }
-      const fresh = share.books.filter((book) => !findLocalDuplicate(book));
+      // Zdieľaná polička sa pridá ako polička s rovnakým názvom: nové knihy pribudnú do Chcem čítať,
+      // knihy, ktoré už príjemca má, dostanú len štítok poličky. Polička potom ukáže to isté ako u autora.
       const owner = share.ownerName ? ` od používateľa ${share.ownerName}` : "";
-      if (!fresh.length) {
-        showToast(`Všetky knihy zo zoznamu „${share.title}“${owner} už máš v knižnici.`);
-        return;
-      }
+      const existingShelf = customShelves.find((shelf) => shelf.kind === "tag" && sameName(shelf.name, share.title));
+      const shelfName = existingShelf ? existingShelf.name : uniqueShelfName(share.title, share.ownerName);
+      const owned = [...new Map(share.books.map((book) => findLocalDuplicate(book)).filter(Boolean).map((book) => [book.id, book])).values()];
+      const fresh = share.books.filter((book) => !findLocalDuplicate(book));
+      const details = [`Polička „${shelfName}“${owner}: ${formatBookCount(share.books.length)}.`];
+      if (fresh.length) details.push(`Nové knihy (${fresh.length}) pribudnú do stavu Chcem čítať.`);
+      if (owned.length) details.push(`Už máš v knižnici: ${formatBookCount(owned.length)}, tie sa len pridajú na poličku.`);
       const confirmed = await askConfirm({
-        title: `Pridať knihy zo zoznamu „${share.title}“?`,
-        message: `Do stavu Chcem čítať sa pridá ${formatBookCount(fresh.length)}${owner}.${share.books.length > fresh.length ? ` ${formatBookCount(share.books.length - fresh.length)} už v knižnici máš.` : ""}`,
-        confirmLabel: "Pridať knihy",
+        title: existingShelf ? `Doplniť poličku „${shelfName}“?` : `Pridať poličku „${shelfName}“?`,
+        message: details.map(translateUi).join(" "),
+        confirmLabel: existingShelf ? "Doplniť poličku" : "Pridať poličku",
         tone: "primary"
       });
       if (!confirmed) return;
-      let added = 0;
-      for (const book of fresh) {
-        try {
-          await api("/api/books", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ...book, status: "Chcem čítať", ownership: "Nevlastním", format: "Mäkká väzba" })
-          });
-          added += 1;
-        } catch (error) {
-          console.warn("Knihu zo zdieľaného zoznamu sa nepodarilo pridať.", error);
+      try {
+        let shelf = existingShelf;
+        if (!shelf) {
+          shelf = { id: createLocalId(), name: shelfName, kind: "tag" };
+          await saveShelves([...customShelves, shelf]);
         }
+        let added = 0;
+        for (const book of fresh) {
+          try {
+            await api("/api/books", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ...book, tags: [shelfName], status: "Chcem čítať", ownership: "Nevlastním", format: "Mäkká väzba" })
+            });
+            added += 1;
+          } catch (error) {
+            console.warn("Knihu zo zdieľaného zoznamu sa nepodarilo pridať.", error);
+          }
+        }
+        const untagged = owned.filter((book) => !bookTags(book).some((tag) => sameName(tag, shelfName)));
+        await updateBookTags(untagged.map((book) => ({ book, tags: [...bookTags(book), shelfName] })));
+        await loadBooks();
+        shelfKey = `shelf:${shelf.id}`;
+        localStorage.setItem("tycitaj-shelf", shelfKey);
+        showView("shelf");
+        render();
+        showToast(`Polička „${shelfName}“ je pridaná. Nové knihy: ${added}, z knižnice: ${untagged.length}.`, "ok");
+      } catch (error) {
+        showToast(`Poličku sa nepodarilo pridať: ${error.message}`);
       }
-      await loadBooks();
-      render();
-      showToast(`Pridané do Chcem čítať: ${formatBookCount(added)}.`, "ok");
+    }
+
+    // Názov pre prevzatú poličku, ak je rovnaký názov už obsadený (stav, filter): doplní meno autora alebo číslo.
+    function uniqueShelfName(title, ownerName) {
+      const base = String(title || "Zdieľaná polička").replace(/\s+/g, " ").trim().slice(0, 40) || "Zdieľaná polička";
+      const taken = (name) => [...PRESET_SHELVES, ...MORE_STATUSES, "Požičané"].some((preset) => sameName(preset, name)) ||
+        customShelves.some((shelf) => sameName(shelf.name, name));
+      if (!taken(base)) return base;
+      if (ownerName) {
+        const withOwner = `${base.slice(0, 40 - ownerName.length - 3)} (${ownerName})`;
+        if (!taken(withOwner)) return withOwner;
+      }
+      for (let number = 2; ; number += 1) {
+        const numbered = `${base.slice(0, 40 - String(number).length - 1)} ${number}`;
+        if (!taken(numbered)) return numbered;
+      }
     }
 
     async function searchShelfByIsbn(isbn) {
@@ -8512,7 +9031,24 @@
           } catch (error) {
             console.warn("Vyhľadanie na Martinuse zlyhalo, skúšam katalógy.", error);
           }
-          setLookupStatus(statusId, "Na Martinuse sa nenašla, hľadám v Google Books a Open Library…", "is-loading");
+          // Slovenské a české knihy, ktoré Martinus nevráti (alebo zlyhá), často nájde Databáze knih aj s obálkou.
+          setLookupStatus(statusId, "Na Martinuse sa nenašla, hľadám na Databáze knih…", "is-loading");
+          try {
+            const response = await fetch("/api/lookup/databazeknih-isbn", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ isbn: isbnQuery })
+            });
+            if (response.ok) {
+              applyMartinusBook(await response.json());
+              await completeBookFromCatalogs();
+              setLookupStatus(statusId, "Kniha sa našla na Databáze knih. Skontroluj údaje (počet strán) a ulož.", "is-success");
+              return;
+            }
+          } catch (error) {
+            console.warn("Vyhľadanie na Databáze knih zlyhalo, skúšam katalógy.", error);
+          }
+          setLookupStatus(statusId, "Hľadám v Google Books a Open Library…", "is-loading");
         }
         const googleUrl = `/api/lookup/google-books?q=${encodeURIComponent(searchQuery)}`;
         const openLibraryUrl = `https://openlibrary.org/search.json?q=${encodeURIComponent(searchQuery)}&limit=5&fields=title,author_name,isbn,number_of_pages_median`;
@@ -8599,12 +9135,32 @@
     $("#share-send").addEventListener("click", () => {
       navigator.share({ title: $("#share-dialog-title").textContent, url: $("#share-link").value }).catch(() => {});
     });
-    $("#notes-scan").addEventListener("click", () => $("#notes-scan-file").click());
+    $("#notes-scan").addEventListener("click", openPassageDialog);
     $("#notes-scan-file").addEventListener("change", (event) => { void recognizeNotesPhoto(event.target.files && event.target.files[0]); });
     $("#ocr-retake").addEventListener("click", () => {
       $("#ocr-dialog").close();
-      $("#notes-scan-file").click();
+      openPassageDialog();
     });
+    $("#passage-close").addEventListener("click", () => $("#passage-dialog").close());
+    $("#passage-dialog").addEventListener("close", () => {
+      stopPassageCamera();
+      passageDrag = null;
+    });
+    $("#passage-shoot").addEventListener("click", shootPassage);
+    $("#passage-gallery").addEventListener("click", () => $("#passage-file").click());
+    $("#passage-file").addEventListener("change", (event) => loadPassageFile(event.target.files && event.target.files[0]));
+    $("#passage-again").addEventListener("click", () => { void startPassageCamera(); });
+    $("#passage-read").addEventListener("click", () => { void readPassage(); });
+    $("#passage-crop").addEventListener("pointerdown", (event) => {
+      if (!passageImage) return;
+      event.preventDefault();
+      passageDrag = passagePoint(event);
+      passageSelection = null;
+      $("#passage-crop").setPointerCapture(event.pointerId);
+    });
+    $("#passage-crop").addEventListener("pointermove", movePassageSelection);
+    $("#passage-crop").addEventListener("pointerup", endPassageSelection);
+    $("#passage-crop").addEventListener("pointercancel", endPassageSelection);
     $("#ocr-dialog-close").addEventListener("click", () => $("#ocr-dialog").close());
     $("#ocr-form").addEventListener("submit", (event) => {
       event.preventDefault();
@@ -8698,6 +9254,7 @@
       data.genres = String(data.genres || "").split(",").map((genre) => genre.trim()).filter(Boolean).slice(0, 10);
       data.tags = String(data.tags || "").split(",").map((tag) => tag.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 30);
       if (pendingBookMeta) Object.assign(data, pendingBookMeta);
+      if (!editingId) delete data.id;
       const existing = books.find((book) => book.id === editingId);
       data.sessions = existing ? existing.sessions || [] : [];
       data.lentOut = data.ownership === "Vlastním" && $("#lentOut").checked;
@@ -8890,6 +9447,32 @@
     $("#shelf-picker-save").addEventListener("click", saveShelfPicker);
     $("#shelf-picker-close").addEventListener("click", () => shelfPickerDialog.close());
     $("#shelf-picker-cancel").addEventListener("click", () => shelfPickerDialog.close());
+    // Kniha, ktorá ešte nie je v knižnici: bežné pridanie knihy so štítkom tejto poličky.
+    $("#shelf-picker-new").addEventListener("click", async () => {
+      const name = pickerShelfName;
+      const value = $("#shelf-picker-link").value;
+      // Zaškrtnuté knihy sa pred otvorením formulára uložia, aby sa výber nestratil.
+      const before = new Set(shelfPickerDialog.initialIds || []);
+      const after = new Set(shelfPickerDialog.selectedIds || []);
+      const changed = before.size !== after.size || [...after].some((id) => !before.has(id));
+      if (changed) await saveShelfPicker();
+      if (shelfPickerDialog.open) shelfPickerDialog.close();
+      addNewBookToShelf(name, value);
+    });
+    $("#shelf-picker-link").addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      $("#shelf-picker-new").click();
+    });
+    $("#book-grid").addEventListener("click", (event) => {
+      const current = currentShelf();
+      if (!current.shelf || current.shelf.kind !== "tag") return;
+      if (event.target.closest("[data-empty-pick]")) openShelfPicker(current.shelf.name);
+      if (event.target.closest("[data-empty-link]")) {
+        openShelfPicker(current.shelf.name);
+        $("#shelf-picker-link").focus();
+      }
+    });
     $("#tags").addEventListener("input", renderTagSuggestions);
     $("#tag-suggest").addEventListener("click", (event) => {
       const add = event.target.closest("[data-add-tag]");
@@ -9599,6 +10182,8 @@
       await driveSync();
       if (driveStatus === "") showToast("Knižnica je synchronizovaná s Google Drive.");
     });
+    $("#drive-recover").addEventListener("click", () => { void recoverLostBooks(true); });
+    $("#import-merge").addEventListener("click", () => { void importNewBooksOnly(); });
     window.addEventListener("online", () => { if (driveMode) scheduleDriveSync(500); });
     $("#sync-retry").addEventListener("click", async () => {
       if (driveMode) {

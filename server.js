@@ -15,7 +15,7 @@ const dataDir = path.dirname(dataFile);
 const allowedOwnership = new Set(["Vlastním", "Nevlastním", "Požičané"]);
 const allowedStatuses = new Set(["Čítam", "Chcem čítať", "Pozastavené", "Nedočítané", "Čaká na vydanie", "Prečítané"]);
 const legacyStatuses = new Map([["V očakávaní", "Čaká na vydanie"]]);
-const allowedFormats = new Set(["Pevná väzba", "Mäkká väzba", "E-kniha"]);
+const allowedFormats = new Set(["Pevná väzba", "Mäkká väzba", "E-kniha", "Audiokniha"]);
 const legacyFormats = new Map([["Papierová", "Mäkká väzba"]]);
 const allowedMartinusHosts = new Set(["martinus.sk", "www.martinus.sk"]);
 const sessions = new Map();
@@ -34,6 +34,9 @@ const brandSourceEmails = new Set((process.env.BRAND_SOURCES_EMAIL || primaryEma
   .split(",")
   .map((email) => email.trim().toLowerCase())
   .filter(Boolean));
+
+// Obálky z Martinusu a Databáze knih vidia len povolené účty a nikdy sa nezdieľajú verejne.
+const brandCoverPattern = /^https:\/\/([^/]+\.)?(mrtns\.sk|databazeknih\.cz)\//;
 
 function canUseBrandSources(email) {
   return brandSourceEmails.has(String(email || "").trim().toLowerCase());
@@ -142,20 +145,34 @@ function publicShareBooks(list) {
       totalPages: Number(book.totalPages) > 0 ? Math.min(100000, Math.round(Number(book.totalPages))) : 0,
       genres: (Array.isArray(book.genres) ? book.genres : []).map((genre) => String(genre).trim().slice(0, 60)).filter(Boolean).slice(0, 5),
       // Verejne len obálky z voľných katalógov; obálky z Martinusu a nahrané fotky sa nezdieľajú.
-      cover: /^https:\/\//.test(cover) && !/^https:\/\/([^/]+\.)?mrtns\.sk\//.test(cover) ? cover.slice(0, 1000) : ""
+      cover: /^https:\/\//.test(cover) && !brandCoverPattern.test(cover) ? cover.slice(0, 1000) : ""
     }];
   });
 }
 
-app.get("/s/:id", async (req, res, next) => {
+// Názov poličky v odkaze (/s/<id>/<nazov>) je len pre čitateľnosť, zoznam sa hľadá podľa ID.
+function shareSlug(title) {
+  return String(title || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/g, "");
+}
+
+function shareUrl(share) {
+  const slug = shareSlug(share.title);
+  return `/s/${share.id}${slug ? `/${slug}` : ""}`;
+}
+
+app.get(["/s/:id", "/s/:id/:slug"], async (req, res, next) => {
   try {
     const share = await readShare(req.params.id);
     if (!share) return res.status(404).type("text").send("Zdieľaný zoznam neexistuje alebo ho autor prestal zdieľať.");
     const template = await fs.readFile(path.join(__dirname, "legal", "share.html"), "utf8");
-    const booksHtml = share.books.length ? `<ul class="share-list">${share.books.map((book) => {
-      const cover = book.cover ? `<img src="${escapeShareHtml(book.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : escapeShareHtml(book.title.slice(0, 1).toUpperCase());
-      const meta = [book.author, book.totalPages ? `${book.totalPages} strán` : "", book.genres.slice(0, 2).join(", ")].filter(Boolean).join(" · ");
-      return `<li class="share-book"><span class="share-cover">${cover}</span><div><strong>${escapeShareHtml(book.title)}</strong>${meta ? `<small>${escapeShareHtml(meta)}</small>` : ""}</div></li>`;
+    // Knihy ako na poličke v appke: obálky v mriežke, bez obálky farebná obálka s názvom.
+    const booksHtml = share.books.length ? `<ul class="share-grid">${share.books.map((book, index) => {
+      const cover = book.cover
+        ? `<img src="${escapeShareHtml(book.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+        : `<span class="share-cover-text"><b>${escapeShareHtml(book.title)}</b>${book.author ? `<i>${escapeShareHtml(book.author)}</i>` : ""}</span>`;
+      const meta = [book.author, book.totalPages ? `${book.totalPages} strán` : ""].filter(Boolean).join(" · ");
+      return `<li class="share-book"><span class="share-cover${book.cover ? "" : ` is-blank tone-${index % 4}`}">${cover}</span><strong>${escapeShareHtml(book.title)}</strong>${meta ? `<small>${escapeShareHtml(meta)}</small>` : ""}</li>`;
     }).join("")}</ul>` : '<p class="share-empty">Zoznam je zatiaľ prázdny.</p>';
     const count = share.books.length;
     const owner = share.ownerName ? `Zdieľa ${share.ownerName} · ${count} ${count === 1 ? "kniha" : count >= 2 && count <= 4 ? "knihy" : "kníh"}` : `${count} ${count === 1 ? "kniha" : count >= 2 && count <= 4 ? "knihy" : "kníh"}`;
@@ -530,7 +547,42 @@ app.get("/api/legacy-library", async (req, res, next) => {
   try {
     if (await isMigratedToDrive(req.user.email)) return res.json({ migrated: true, books: [] });
     const data = await readLibrary(req.user.email);
-    res.json({ migrated: false, books: data.books, shelves: normalizeShelves(data.shelves), timer: await readTimerState(req.user.email) });
+    // Knihy s rovnakým ID by sa v appke zliali do jednej; každá dostane vlastné ID.
+    res.json({ migrated: false, books: withUniqueBookIds(data.books).books, shelves: normalizeShelves(data.shelves), timer: await readTimerState(req.user.email) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Záloha knižnice, ktorá ostala na serveri po presune na Drive (library-pred-drive-*.json).
+// Appka z nej obnoví knihy, ktoré pri presune zmizli (zlúčenie kníh s rovnakým ID).
+app.get("/api/legacy-library/backup", async (req, res, next) => {
+  try {
+    const email = req.user.email;
+    const candidates = [];
+    const collect = async (dir, prefix) => {
+      let files;
+      try {
+        files = await fs.readdir(dir);
+      } catch (error) {
+        if (error.code === "ENOENT") return;
+        throw error;
+      }
+      for (const file of files) {
+        if (file.startsWith(`${prefix}-pred-drive-`) && file.endsWith(".json")) candidates.push(path.join(dir, file));
+      }
+    };
+    await collect(path.dirname(userLibraryFile(email)), "library");
+    if (String(email).trim().toLowerCase() === primaryEmail) await collect(path.dirname(dataFile), path.basename(dataFile, ".json"));
+    const lists = [];
+    for (const file of candidates.sort().reverse().slice(0, 3)) {
+      try {
+        lists.push((await readLibraryFile(file)).books);
+      } catch (error) {
+        console.warn("Zálohu knižnice sa nepodarilo prečítať:", path.basename(file), error.message);
+      }
+    }
+    res.json({ lists });
   } catch (error) {
     next(error);
   }
@@ -594,7 +646,7 @@ async function listOwnShares(email) {
   return shares.filter((share) => share && share.owner === owner);
 }
 
-const shareSummary = (share) => ({ id: share.id, shelfKey: share.shelfKey, title: share.title, count: share.books.length, showName: Boolean(share.ownerName), updatedAt: share.updatedAt, url: `/s/${share.id}` });
+const shareSummary = (share) => ({ id: share.id, shelfKey: share.shelfKey, title: share.title, count: share.books.length, showName: Boolean(share.ownerName), updatedAt: share.updatedAt, url: shareUrl(share) });
 
 app.get("/api/shares", async (req, res, next) => {
   try {
@@ -1274,6 +1326,23 @@ function findDuplicateBook(books, candidate, excludedId = "") {
   }) || null;
 }
 
+// Pri oprave sa nič nezlučuje (ani pri rovnakom ISBN), druhá kniha s rovnakým ID len dostane nové ID.
+function withUniqueBookIds(list) {
+  const seen = new Set();
+  let duplicates = 0;
+  const books = (Array.isArray(list) ? list : []).map((book) => {
+    if (!book || !book.id || !seen.has(book.id)) {
+      if (book && book.id) seen.add(book.id);
+      return book;
+    }
+    duplicates += 1;
+    const renamed = { ...book, id: randomUUID() };
+    seen.add(renamed.id);
+    return renamed;
+  });
+  return { books, duplicates };
+}
+
 function duplicateBookError(book) {
   return `Kniha „${book.title}“ už v knižnici existuje.`;
 }
@@ -1285,19 +1354,7 @@ app.get("/api/books", async (req, res, next) => {
       // Dve rôzne knihy s rovnakým ID: ťuknutie na jednu otváralo druhú. Oprava sa uloží raz.
       data = await serializedWrite(async () => {
         const fresh = await readLibrary(req.user.email);
-        // Pri oprave sa nič nezlučuje (ani pri rovnakom ISBN), druhá kniha len dostane nové ID.
-        const seen = new Set();
-        let duplicates = 0;
-        const books = fresh.books.map((book) => {
-          if (!seen.has(book.id)) {
-            seen.add(book.id);
-            return book;
-          }
-          duplicates += 1;
-          const renamed = { ...book, id: randomUUID() };
-          seen.add(renamed.id);
-          return renamed;
-        });
+        const { books, duplicates } = withUniqueBookIds(fresh.books);
         if (!duplicates) return fresh;
         const repaired = { ...fresh, books };
         await writeLibrary(repaired, req.user.email);
@@ -1601,7 +1658,7 @@ app.get("/api/catalog/isbn/:isbn", (req, res) => {
   const entry = catalogBooks.get(isbn);
   if (!entry) return res.status(404).json({ error: "Kniha v katalógu TyCitaj nie je." });
   // Obálky z Martinusu dostanú len účty so značkovými zdrojmi.
-  const cover = /^https:\/\/([^/]+\.)?mrtns\.sk\//.test(entry.cover) && !canUseBrandSources(req.user.email) ? "" : entry.cover;
+  const cover = brandCoverPattern.test(entry.cover) && !canUseBrandSources(req.user.email) ? "" : entry.cover;
   res.json({ isbn: entry.isbn, title: entry.title, author: entry.author, totalPages: entry.totalPages, cover, genres: entry.genres });
 });
 
@@ -1614,7 +1671,77 @@ app.post("/api/lookup/complete", async (req, res) => {
   };
   if (!book.title && !isbn13(book.isbn)) return res.status(400).json({ error: "Chýba názov alebo ISBN knihy." });
   const found = await findCatalogBook(book);
-  res.json(found ? { totalPages: found.totalPages, genres: found.genres, description: found.description, cover: found.cover } : {});
+  const result = found ? { totalPages: found.totalPages, genres: found.genres, description: found.description, cover: found.cover } : {};
+  // Slovenské a české knihy často nemajú obálku vo voľných katalógoch; povolené účty ju dostanú z Databáze knih.
+  if (!result.cover && canUseBrandSources(req.user.email)) {
+    try {
+      const extra = await findDatabazeKnihBook(book);
+      if (extra) {
+        result.cover = extra.cover;
+        if (!result.description) result.description = extra.description;
+        if (!(result.genres && result.genres.length)) result.genres = extra.genres;
+      }
+    } catch (error) {
+      console.warn("Databáze knih neodpovedá:", error.message);
+    }
+  }
+  res.json(result);
+});
+
+// Kniha z Databáze knih (JSON-LD na stránke knihy): podľa ISBN, inak podľa názvu so zhodou autora.
+async function findDatabazeKnihBook(book) {
+  const isbn = isbn13(book.isbn);
+  const load = async (url) => {
+    const page = await fetchPublicResource(url, "text/html", 4 * 1024 * 1024);
+    return { html: page.bytes.toString("utf8"), url: page.url.toString() };
+  };
+  const authorsOf = (schema) => [].concat(schema.author || []).map((author) => author && author.name || author || "").filter(Boolean).join(", ");
+  const toBook = (schema, url) => {
+    const image = Array.isArray(schema.image) ? schema.image[0] : schema.image;
+    return {
+      title: String(schema.name || "").trim(),
+      author: authorsOf(schema),
+      isbn: isbn13(schema.isbn) || isbn || "",
+      cover: typeof image === "string" && /^https:\/\/www\.databazeknih\.cz\/img\//.test(image) ? image : "",
+      genres: [].concat(schema.genre || []).map((genre) => String(genre).trim()).filter(Boolean).slice(0, 5),
+      description: typeof schema.description === "string" ? schema.description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 1500) : "",
+      databazeknihUrl: url.split("?")[0],
+      ratings: { databazeknih: siteRatingFromSchema(schema, url.split("?")[0]) }
+    };
+  };
+  if (isbn) {
+    const page = await load(`https://www.databazeknih.cz/search?q=${isbn}`);
+    const schema = bookSchemasFromHtml(page.html)[0];
+    if (schema && /\/prehled-knihy\//.test(page.url) && (!schema.isbn || isbn13(schema.isbn) === isbn)) return toBook(schema, page.url);
+  }
+  if (!book.title) return null;
+  const search = await load(`https://www.databazeknih.cz/search?q=${encodeURIComponent([book.title, book.author].filter(Boolean).join(" "))}`);
+  const direct = bookSchemasFromHtml(search.html)[0];
+  const candidates = direct && /\/prehled-knihy\//.test(search.url) ? [{ schema: direct, url: search.url }] : [];
+  if (!candidates.length) {
+    const links = [...new Set([...search.html.matchAll(/href="(\/prehled-knihy\/[a-z0-9-]+)"/g)].map((match) => match[1]))].slice(0, 3);
+    for (const link of links) {
+      const page = await load(`https://www.databazeknih.cz${link}`);
+      const schema = bookSchemasFromHtml(page.html)[0];
+      if (schema) candidates.push({ schema, url: page.url });
+    }
+  }
+  const hit = candidates.find(({ schema }) => titlesMatch(schema.name, book.title) && authorsMatch(book.author, authorsOf(schema)));
+  return hit ? toBook(hit.schema, hit.url) : null;
+}
+
+app.post("/api/lookup/databazeknih-isbn", async (req, res) => {
+  if (!canUseBrandSources(req.user.email)) return res.status(403).json({ error: "Tento zdroj nie je pre tvoj účet dostupný." });
+  const isbn = isbn13(req.body && req.body.isbn);
+  if (!isbn) return res.status(400).json({ error: "Zadaj platné ISBN‑10 alebo ISBN‑13." });
+  try {
+    const book = await findDatabazeKnihBook({ isbn });
+    if (!book) return res.status(404).json({ error: "Kniha s týmto ISBN sa na Databáze knih nenašla." });
+    res.json(book);
+  } catch (error) {
+    console.error("Nepodarilo sa vyhľadať knihu na Databáze knih:", error);
+    res.status(502).json({ error: "Databáze knih sa nepodarilo prehľadať." });
+  }
 });
 
 app.post("/api/lookup/link", async (req, res) => {
@@ -2130,6 +2257,8 @@ app.post("/api/books", async (req, res, next) => {
       const data = await readLibrary(req.user.email);
       duplicate = findDuplicateBook(data.books, book);
       if (duplicate) return;
+      // Nová kniha nikdy neprevezme ID inej knihy.
+      if (data.books.some((item) => item.id === book.id)) book.id = randomUUID();
       data.books.unshift(book);
       await writeLibrary(data, req.user.email);
     });
@@ -2220,7 +2349,7 @@ function exportCsv(books) {
     return `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}`;
   };
   const shelves = { "Prečítané": "read", "Čítam": "currently-reading", "Pozastavené": "paused", "Nedočítané": "did-not-finish", "Chcem čítať": "to-read", "Čaká na vydanie": "to-read", "V očakávaní": "to-read" };
-  const bindings = { "Pevná väzba": "Hardcover", "Mäkká väzba": "Paperback", "E-kniha": "ebook", "Papierová": "Paperback" };
+  const bindings = { "Pevná väzba": "Hardcover", "Mäkká väzba": "Paperback", "E-kniha": "ebook", "Audiokniha": "Audiobook", "Papierová": "Paperback" };
   const header = ["Title", "Author", "ISBN", "ISBN13", "My Rating", "Average Rating", "Binding", "Number of Pages", "Date Read", "Date Added",
     "Exclusive Shelf", "Bookshelves", "My Review", "Stav", "Aktuálna strana", "Minúty čítania", "Počet čítaní", "Vlastníctvo", "Odkaz", "Štítky"];
   const rows = books.map((book) => {
