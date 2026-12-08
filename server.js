@@ -1285,6 +1285,13 @@ function normalizeShelves(value) {
     seen.add(key);
     const id = /^[\w-]{1,60}$/.test(String(item.id || "")) ? String(item.id) : randomUUID();
     const shelf = { id, name, kind: item.kind === "filter" ? "filter" : "tag" };
+    // Polička prevzatá zo zdieľaného zoznamu: odkaz na zdroj, či odoberá zmeny, a knihy zdroja pri poslednej synchronizácii.
+    if (shelf.kind === "tag" && /^[A-Za-z0-9_-]{16,32}$/.test(String(item.shareId || ""))) {
+      shelf.shareId = String(item.shareId);
+      shelf.follow = item.follow === true;
+      shelf.syncedKeys = (Array.isArray(item.syncedKeys) ? item.syncedKeys : [])
+        .map((key) => String(key).slice(0, 200)).filter(Boolean).slice(0, 1000);
+    }
     if (shelf.kind === "filter") {
       const source = item.filter && typeof item.filter === "object" ? item.filter : {};
       shelf.filter = {};
