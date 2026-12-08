@@ -109,6 +109,12 @@
   <h1>{{TITLE}}</h1>
   <p class="share-owner">{{OWNER}}</p>
   <div class="share-actions"><a class="share-button" href="/?share={{ID}}">Pridať túto poličku do TyCitaj</a></div>
+  <script>
+    // V appke TyCitaj sa namiesto webovej stránky hneď ponúkne pridanie poličky.
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
+      window.location.replace("/?share={{ID}}");
+    }
+  </script>
   {{BOOKS}}
   <p class="muted">Zoznam ukazuje stav v čase, keď ho autor naposledy zdieľal. TyCitaj je appka na evidenciu kníh a čítania.</p>
 </main>

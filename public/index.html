@@ -1162,6 +1162,15 @@
     .shelf-follow[hidden] { display: none; }
     .field .shelf-follow label, .shelf-follow label { display: flex; gap: 10px; margin: 0; color: var(--t-242822); font-size: 14px; font-weight: 400; }
     .shelf-follow small { display: block; margin-top: 2px; color: var(--t-81847b); font-size: 12px; line-height: 1.4; }
+    .shelf-follow-lock { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--b-f5f2eb); color: var(--t-5d6158); font-size: 13px; line-height: 1.45; }
+    .shelf-follow-lock[hidden] { display: none; }
+    /* Okno poličky: tlačidlá Zrušiť/Uložiť sú vždy na obrazovke, zoznam kníh sa posúva pod nimi. */
+    #shelf-dialog .reading-session-actions { position: sticky; bottom: -18px; z-index: 2; margin: 0 -18px -18px; padding: 12px 18px 18px; background: var(--b-fffefa); box-shadow: 0 -10px 18px -14px var(--s-24282216); }
+    #shelf-dialog .shelf-picker-list { max-height: min(32vh, 340px); }
+    @media (max-width: 640px) {
+      #shelf-dialog .reading-session-actions { bottom: -14px; margin: 0 -14px -14px; padding: 10px 14px 14px; }
+      #shelf-dialog .shelf-picker-list { max-height: 30vh; }
+    }
     .confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 20px 22px 22px; }
     .confirm-actions .button { min-height: 50px; border-radius: 14px; font-size: 14px; }
     .goal-done-dialog .confirm-icon::before { content: "✓"; }
@@ -2412,8 +2421,9 @@
         <small class="field-help" id="shelf-kind-help"></small>
       </div>
       <div class="field full shelf-follow" id="shelf-follow-row" hidden>
-        <label><input type="checkbox" id="shelf-follow"><span><strong>Odoberať zmeny od autora</strong><small id="shelf-follow-help">Keď autor na zdieľanej poličke pridá alebo odoberie knihu, zmení sa to aj tu. Bez zaškrtnutia je to tvoja kópia.</small></span></label>
+        <label><input type="checkbox" id="shelf-follow"><span><strong>Odoberať zmeny od autora</strong><small id="shelf-follow-help">Keď autor na zdieľanej poličke pridá alebo odoberie knihu, zmení sa to aj tu. Bez zaškrtnutia je to tvoja kópia a knihy na nej meníš sám.</small></span></label>
       </div>
+      <p class="field full shelf-follow-lock" id="shelf-follow-lock" hidden>Knihy na tejto poličke spravuje autor a aktualizujú sa samy. Ak ich chceš meniť sám, vypni odoberanie zmien.</p>
       <div class="field full shelf-books" id="shelf-books">
         <p class="shelf-books-count" id="shelf-books-count"></p>
         <label class="search"><span aria-hidden="true">⌕</span><input id="shelf-picker-search" type="search" placeholder="Hľadať názov alebo autora…" aria-label="Hľadať knihu"></label>
@@ -2622,9 +2632,9 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=34"></script>
+  <script src="/i18n-en.js?v=35"></script>
   <script src="/capacitor.js?v=9.0.0"></script>
-  <script src="/native-android.js?v=9"></script>
+  <script src="/native-android.js?v=10"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
     const uiLanguage = localStorage.getItem("tycitaj-lang") === "en" ? "en" : "sk";
@@ -4615,6 +4625,18 @@
       $("#shelf-kind-help").textContent = kind === "filter" ?
         "Polička sa plní sama: ukáže všetky knihy, ktoré spĺňajú zvolené filtre." :
         "Zaškrtni knihy nižšie. Knihu, ktorú ešte nemáš, pridáš cez odkaz alebo ISBN.";
+      applyShelfFollowLock();
+    }
+
+    // Polička, ktorá odoberá zmeny od autora, sa ručne nemení: knihy riadi autor. Po vypnutí odoberania sa odomkne.
+    function applyShelfFollowLock() {
+      const locked = !$("#shelf-follow-row").hidden && $("#shelf-follow").checked;
+      const kind = (document.querySelector('[data-shelf-kind][aria-pressed="true"]') || {}).dataset;
+      const manual = !kind || kind.shelfKind !== "filter";
+      $("#shelf-follow-lock").hidden = !locked;
+      $("#shelf-books").hidden = !manual || locked;
+      $("#shelf-kind-help").hidden = locked;
+      document.querySelectorAll("[data-shelf-kind]").forEach((button) => { button.disabled = locked; });
     }
 
     function openShelfDialog(shelf = null, options = {}) {
@@ -4629,11 +4651,13 @@
       const stored = shelf && customShelves.find((item) => item.id === shelf.id);
       $("#shelf-follow-row").hidden = !(stored && stored.shareId);
       $("#shelf-follow").checked = Boolean(stored && stored.follow);
+      applyShelfFollowLock();
       $("#shelf-picker-search").value = "";
       $("#shelf-picker-link").value = "";
       renderShelfPicker();
       shelfDialog.showModal();
       if (options.focusBooks && !$("#shelf-books").hidden) $("#shelf-books").scrollIntoView({ block: "start" });
+      if (options.focusBooks && !$("#shelf-follow-lock").hidden) showToast("Knihy na tejto poličke spravuje autor. Ak ich chceš meniť sám, vypni odoberanie zmien.");
     }
 
     async function saveShelfDialog(event) {
@@ -4707,6 +4731,11 @@
         }
         editingShelfId = shelf.id;
         shelfDialog.dataset.originalName = name;
+        // Znova zapnuté odoberanie: polička sa hneď zosúladí so zdrojom.
+        if (shelf.follow && !(stored && stored.follow)) {
+          followSyncAt = 0;
+          void syncFollowedShelves();
+        }
         return shelf;
       } catch (error) {
         showToast(`Poličku sa nepodarilo uložiť: ${error.message}`);
@@ -8685,6 +8714,7 @@
           body: JSON.stringify({ shelfKey: shelf.key, title: shelf.name, showName: $("#share-show-name").checked, books: shelfShareBooks(shelf) })
         });
         ownShares = [...(ownShares || []).filter((item) => item.id !== share.id), share];
+        ownSharesCache = null;
         renderShareDialog();
         showToast("Zoznam je zdieľaný. Pošli odkaz, komu chceš.", "ok");
       } catch (error) {
@@ -8706,6 +8736,7 @@
       try {
         await api(`/api/shares/${encodeURIComponent(share.id)}`, { method: "DELETE" });
         ownShares = ownShares.filter((item) => item.id !== share.id);
+        ownSharesCache = null;
         renderShareDialog();
         showToast("Polička sa už nezdieľa.", "ok");
       } catch (error) {
@@ -8744,7 +8775,7 @@
     function scheduleShareRefresh() {
       if (demoMode || !currentAccount) return;
       clearTimeout(shareRefreshTimer);
-      shareRefreshTimer = setTimeout(() => { void refreshOwnShares(); }, 3000);
+      shareRefreshTimer = setTimeout(() => { shareRefreshTimer = 0; void refreshOwnShares(); }, 3000);
     }
 
     async function refreshOwnShares() {
@@ -8787,14 +8818,14 @@
       if (changed) localStorage.setItem(hashKey, JSON.stringify(hashes));
     }
 
-    // U príjemcu: poličky, ktoré odoberajú zmeny, sa pri otvorení appky (a po návrate, najviac raz za 10 minút)
-    // porovnajú so zdieľaným zoznamom. Pribudnuté knihy sa pridajú, odobraté z poličky zmiznú.
-    // Knihy, ktoré si príjemca na poličku pridal sám, ani knihy v knižnici sa nemenia.
+    // U príjemcu: poličky, ktoré odoberajú zmeny, sa samy porovnajú so zdieľaným zoznamom: pri otvorení appky,
+    // po návrate do nej a každé 2 minúty, kým je appka na obrazovke (najviac raz za minútu).
+    // Pribudnuté knihy sa pridajú, odobraté z poličky zmiznú. Knihy v knižnici sa nemažú.
     let followSyncAt = 0;
     let followSyncRunning = false;
     async function syncFollowedShelves() {
       if (demoMode || !currentAccount || !navigator.onLine || followSyncRunning) return;
-      if (Date.now() - followSyncAt < 10 * 60 * 1000) return;
+      if (Date.now() - followSyncAt < 60 * 1000) return;
       followSyncRunning = true;
       try {
         await waitForShelves();
@@ -8834,8 +8865,20 @@
       }
     }
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") void syncFollowedShelves();
+      if (document.visibilityState === "visible") {
+        void syncFollowedShelves();
+        return;
+      }
+      // Autor odchádza z appky: čakajúca zmena zdieľanej poličky sa odošle hneď.
+      if (shareRefreshTimer) {
+        clearTimeout(shareRefreshTimer);
+        shareRefreshTimer = 0;
+        void refreshOwnShares();
+      }
     });
+    setInterval(() => {
+      if (document.visibilityState === "visible") void syncFollowedShelves();
+    }, 2 * 60 * 1000);
 
     // Premietne zdieľaný zoznam do poličky. previousKeys = knihy zo zdroja pri minulej synchronizácii:
     // pridajú sa len knihy, ktoré v zdroji pribudli, a odoberú len tie, ktoré zo zdroja zmizli.
@@ -8898,6 +8941,18 @@
       }
       if (share.mine) {
         showToast(`„${share.title}“ je tvoj zdieľaný zoznam.`);
+        return;
+      }
+      // Polička už odoberá zmeny: nič sa nepýta, len sa hneď aktualizuje a otvorí.
+      const followedShelf = customShelves.find((shelf) => shelf.kind === "tag" && shelf.shareId === share.id && shelf.follow);
+      if (followedShelf) {
+        followSyncAt = 0;
+        await syncFollowedShelves();
+        shelfKey = `shelf:${followedShelf.id}`;
+        localStorage.setItem("tycitaj-shelf", shelfKey);
+        showView("shelf");
+        render();
+        showToast(`Poličku „${followedShelf.name}“ už máš a odoberá zmeny. Je aktuálna.`, "ok");
         return;
       }
       // Zdieľaná polička sa pridá ako polička s rovnakým názvom: nové knihy pribudnú do Chcem čítať,
@@ -9725,6 +9780,7 @@
     $("#shelf-form").addEventListener("submit", saveShelfDialog);
     $("#shelf-delete").addEventListener("click", deleteShelf);
     $("#shelf-dialog-close").addEventListener("click", () => shelfDialog.close());
+    $("#shelf-follow").addEventListener("change", applyShelfFollowLock);
     $("#shelf-cancel").addEventListener("click", () => shelfDialog.close());
     document.querySelectorAll("[data-shelf-kind]").forEach((button) => button.addEventListener("click", () => {
       const kind = button.dataset.shelfKind;

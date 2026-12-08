@@ -155,13 +155,41 @@
     }
   }
 
+  // Odkaz na zdieľanú poličku (https://<server>/s/<id>) otvorený v appke: ponuka na pridanie poličky.
+  function shareIdFromUrl(rawUrl) {
+    try {
+      const url = new URL(rawUrl);
+      if (url.protocol !== "https:" || url.host !== window.location.host) return "";
+      const match = url.pathname.match(/^\/s\/([A-Za-z0-9_-]{16,32})(?:\/|$)/);
+      return match ? match[1] : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function openShareLink(rawUrl) {
+    const id = shareIdFromUrl(rawUrl);
+    if (!id) return false;
+    window.location.replace(`/?share=${encodeURIComponent(id)}`);
+    return true;
+  }
+
   async function handleAppUrlEvent(event) {
-    if (event && event.url) await handleAppUrl(event.url);
+    if (!event || !event.url) return;
+    if (openShareLink(event.url)) return;
+    await handleAppUrl(event.url);
   }
 
   // Android returns the same launch URL after every page reload, so each login return is processed only once.
   async function handleLaunchUrl(launch) {
     if (!launch || !launch.url) return;
+    // Spustenie odkazom na poličku: spracuje sa raz za beh appky (po presmerovaní sa launch URL vracia znova).
+    if (shareIdFromUrl(launch.url)) {
+      if (sessionStorage.getItem("tycitaj-native-share-launch") === launch.url) return;
+      sessionStorage.setItem("tycitaj-native-share-launch", launch.url);
+      openShareLink(launch.url);
+      return;
+    }
     let state;
     try {
       state = new URL(launch.url).searchParams.get("state") || "";

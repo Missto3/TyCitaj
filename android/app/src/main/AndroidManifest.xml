@@ -28,6 +28,14 @@
                     <category android:name="android.intent.category.BROWSABLE" />
                     <data android:scheme="tycitaj" android:host="auth" />
                 </intent-filter>
+
+                <!-- Odkazy na zdieľané poličky otvorí appka (overené cez /.well-known/assetlinks.json). -->
+                <intent-filter android:autoVerify="true">
+                    <action android:name="android.intent.action.VIEW" />
+                    <category android:name="android.intent.category.DEFAULT" />
+                    <category android:name="android.intent.category.BROWSABLE" />
+                    <data android:scheme="https" android:host="tycitaj.tyvymysli.eu" android:pathPrefix="/s/" />
+                </intent-filter>
         </activity>
 
         <receiver

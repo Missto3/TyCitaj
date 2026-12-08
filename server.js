@@ -187,6 +187,17 @@ app.get(["/s/:id", "/s/:id/:slug"], async (req, res, next) => {
   }
 });
 
+// Android App Links: odkazy https://<server>/s/... sa otvoria v nainštalovanej appke TyCitaj.
+// Odtlačok je verejný SHA-256 certifikátu, ktorým GitHub Actions podpisuje APK.
+const ANDROID_APP_CERT_SHA256 = "A2:E2:0B:0D:2E:8A:E0:CA:55:C2:2C:E0:C4:A8:F8:BB:DF:6D:39:B0:82:E5:95:34:1B:D2:51:D8:9F:74:87:F3";
+app.get("/.well-known/assetlinks.json", (req, res) => {
+  res.set("Cache-Control", "public, max-age=3600");
+  res.json([{
+    relation: ["delegate_permission/common.handle_all_urls"],
+    target: { namespace: "android_app", package_name: "eu.tyvymysli.tycitaj", sha256_cert_fingerprints: [ANDROID_APP_CERT_SHA256] }
+  }]);
+});
+
 app.use(express.static(path.join(__dirname, "public")));
 
 let writeQueue = Promise.resolve();
