@@ -63,6 +63,11 @@
                 android:name=".ReadingGoalReceiver"
                 android:exported="false" />
 
+        <!-- Pozastaviť / Pokračovať v notifikácii stopiek bez otvorenia appky. -->
+        <receiver
+                android:name=".ReadingTimerActionReceiver"
+                android:exported="false" />
+
         <receiver
                 android:name=".LoanReminderReceiver"
                 android:exported="false" />

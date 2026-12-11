@@ -59,6 +59,28 @@ final class ReadingGoalAlarm {
         if (!preferences.getBoolean(FIRED, false)) schedule(context, goalAt);
     }
 
+    /**
+     * Paused timer: the alarm must not ring, but its sound, title and text stay for the moment the timer resumes.
+     * The goal time is cleared, so the resumed goal counts as a new one and gets scheduled.
+     */
+    static void suspend(Context context) {
+        alarmManager(context).cancel(alarmIntent(context));
+        preferences(context).edit().putLong(GOAL_AT, 0L).putBoolean(FIRED, false).apply();
+        dismiss(context);
+    }
+
+    /** Paused by the page: same as {@link #suspend(Context)}, with the texts the page sent. */
+    static void suspend(Context context, boolean sound, String title, String text) {
+        preferences(context).edit().putBoolean(SOUND, sound).putString(TITLE, title).putString(TEXT, text).apply();
+        suspend(context);
+    }
+
+    /** Timer resumed from the notification: the goal is the remaining time from now on. */
+    static void resume(Context context, long goalAt) {
+        SharedPreferences preferences = preferences(context);
+        sync(context, goalAt, preferences.getBoolean(SOUND, true), title(context), text(context));
+    }
+
     static void cancel(Context context) {
         alarmManager(context).cancel(alarmIntent(context));
         preferences(context).edit().clear().apply();

@@ -160,7 +160,8 @@
     try {
       const url = new URL(rawUrl);
       if (url.protocol !== "https:" || url.host !== window.location.host) return "";
-      const match = url.pathname.match(/^\/s\/([A-Za-z0-9_-]{16,32})(?:\/|$)/);
+      // /s/<nazov>-<kód>, /s/<kód> alebo starý /s/<dlhé ID>/<nazov>; kód z odkazu vyhľadá server.
+      const match = url.pathname.match(/^\/s\/([A-Za-z0-9_-]{6,120})(?:\/|$)/);
       return match ? match[1] : "";
     } catch {
       return "";
@@ -266,6 +267,9 @@
     beginLogin,
     requestNotificationPermission: () => Timer.requestNotificationPermission(),
     syncTimer: (state) => Timer.syncTimer(state),
+    // Pozastaviť / Pokračovať z notifikácie: Android ich vykoná sám, stránka si udalosti vyzdvihne.
+    takeTimerEvents: () => Timer.takeTimerEvents(),
+    onTimerAction: (callback) => Timer.addListener("timerAction", callback),
     syncLoanReminders: (reminders) => Timer.syncLoanReminders({ reminders }),
     openAppSettings: () => Timer.openAppSettings(),
     saveFile: (options) => Timer.saveFile(options),

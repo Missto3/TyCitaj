@@ -52,10 +52,68 @@ public class TyCitajTimerPlugin extends Plugin {
         resolvePermission(call, getPermissionState("notifications") == PermissionState.GRANTED);
     }
 
+    // The plugin instance of the running WebView; null while the app is not running.
+    private static volatile TyCitajTimerPlugin instance;
+
+    @Override
+    public void load() {
+        instance = this;
+    }
+
+    /** Tells an open page that the timer was paused or resumed in the notification. */
+    static void notifyTimerAction() {
+        TyCitajTimerPlugin plugin = instance;
+        if (plugin != null) plugin.notifyListeners("timerAction", new JSObject());
+    }
+
+    /** Pause and resume taps from the notification that the page has not applied yet: [{ type, at }]. */
+    @PluginMethod
+    public void takeTimerEvents(PluginCall call) {
+        JSObject result = new JSObject();
+        try {
+            result.put("events", new JSArray(ReadingTimerNotification.takeEvents(getContext())));
+        } catch (org.json.JSONException error) {
+            result.put("events", new JSArray());
+        }
+        call.resolve(result);
+    }
+
     @PluginMethod
     public void syncTimer(PluginCall call) {
         Boolean runningValue = call.getBoolean("running");
         boolean running = Boolean.TRUE.equals(runningValue);
+        // Paused timer: the notification stays with the time read and "Pokračovať".
+        if (!running && Boolean.TRUE.equals(call.getBoolean("paused", false))) {
+            if (!ReadingTimerNotification.hasPermission(getContext())) {
+                resolvePermission(call, false);
+                return;
+            }
+            String title = call.getString("title", "TyCitaj").trim();
+            int page = call.getInt("page", 0);
+            int totalPages = call.getInt("totalPages", 0);
+            String content = page > 0 ?
+                (totalPages > 0 ? "Strana " + page + " / " + totalPages : "Strana " + page) :
+                "Čítanie je pozastavené";
+            ReadingGoalAlarm.suspend(
+                getContext(),
+                Boolean.TRUE.equals(call.getBoolean("goalSound", true)),
+                call.getString("goalTitle", "TyCitaj"),
+                call.getString("goalText", "")
+            );
+            try {
+                ReadingTimerNotification.showPaused(
+                    getContext(),
+                    title.isEmpty() ? "TyCitaj" : title,
+                    content,
+                    call.getLong("elapsedMs", 0L),
+                    call.getLong("goalRemaining", 0L)
+                );
+                resolvePermission(call, true);
+            } catch (SecurityException error) {
+                call.reject("Android nepovolil zobrazenie notifikácie časovača.", error);
+            }
+            return;
+        }
         if (!running) {
             ReadingTimerNotification.cancel(getContext());
             ReadingGoalAlarm.cancel(getContext());
@@ -193,6 +251,7 @@ public class TyCitajTimerPlugin extends Plugin {
     protected void handleOnDestroy() {
         if (textRecognizer != null) textRecognizer.close();
         textRecognizer = null;
+        if (instance == this) instance = null;
         super.handleOnDestroy();
     }
 

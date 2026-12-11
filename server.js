@@ -119,10 +119,14 @@ app.get(Object.keys(legalPages), async (req, res, next) => {
 // ---- Zdieľané zoznamy kníh: používateľ sám zverejní poličku ako odkaz /s/<id> ----
 // Server ukladá len to, čo používateľ zdieľal (názov zoznamu, voliteľne krstné meno, knihy bez poznámok a čítania).
 const sharesDir = path.join(dataDir, "shares");
-const shareIdPattern = /^[A-Za-z0-9_-]{16,32}$/;
+// Nové zoznamy majú krátky kód (6 znakov bez zameniteľných 0/o/1/l/i), staré dlhé ID ostávajú platné.
+const shareCodeAlphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+const shareCodePattern = /^[a-hjkmnp-z2-9]{6}$/;
+const shareIdPattern = /^(?:[a-hjkmnp-z2-9]{6}|[A-Za-z0-9_-]{16,32})$/;
 const escapeShareHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
-async function readShare(id) {
+// Súbor zoznamu tak, ako je uložený; pri starom dlhom ID to môže byť len odkaz { aliasOf } na nový kód.
+async function readShareFile(id) {
   if (!shareIdPattern.test(String(id || ""))) return null;
   try {
     return JSON.parse(await fs.readFile(path.join(sharesDir, `${id}.json`), "utf8"));
@@ -130,6 +134,56 @@ async function readShare(id) {
     if (error.code !== "ENOENT") console.warn("Zdieľaný zoznam sa nepodarilo načítať:", error.message);
     return null;
   }
+}
+
+async function readShare(id) {
+  const share = await readShareFile(id);
+  if (share && share.aliasOf) {
+    const target = await readShareFile(share.aliasOf);
+    return target && !target.aliasOf ? target : null;
+  }
+  return share;
+}
+
+// Odkaz môže byť /s/<kód>, /s/<nazov-poličky>-<kód> alebo starý /s/<dlhé ID>.
+async function resolveShare(token) {
+  const raw = String(token || "").slice(0, 200);
+  const direct = await readShare(raw);
+  if (direct) return direct;
+  const match = raw.match(/-([a-hjkmnp-z2-9]{6})$/);
+  return match ? readShare(match[1]) : null;
+}
+
+async function newShareCode() {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const bytes = randomBytes(6);
+    const code = [...bytes].map((byte) => shareCodeAlphabet[byte % shareCodeAlphabet.length]).join("");
+    try {
+      await fs.access(path.join(sharesDir, `${code}.json`));
+    } catch {
+      return code;
+    }
+  }
+  throw new Error("Nepodarilo sa vytvoriť kód zdieľaného zoznamu.");
+}
+
+async function writeShareFile(id, data) {
+  await fs.mkdir(sharesDir, { recursive: true });
+  const target = path.join(sharesDir, `${id}.json`);
+  const temporaryFile = `${target}.${randomUUID()}.tmp`;
+  await fs.writeFile(temporaryFile, `${JSON.stringify(data)}\n`, "utf8");
+  await fs.rename(temporaryFile, target);
+}
+
+// Starý zoznam s dlhým ID dostane krátky kód. Starý súbor ostane ako odkaz, aby fungovali
+// už poslané odkazy aj poličky príjemcov, ktoré odoberajú zmeny.
+async function migrateShareToCode(share) {
+  if (shareCodePattern.test(share.id)) return share;
+  const code = await newShareCode();
+  const migrated = { ...share, id: code, previousIds: [...new Set([...(share.previousIds || []), share.id])] };
+  await writeShareFile(code, migrated);
+  await writeShareFile(share.id, { aliasOf: code });
+  return migrated;
 }
 
 function publicShareBooks(list) {
@@ -150,7 +204,7 @@ function publicShareBooks(list) {
   });
 }
 
-// Názov poličky v odkaze (/s/<id>/<nazov>) je len pre čitateľnosť, zoznam sa hľadá podľa ID.
+// Názov poličky v odkaze (/s/<nazov>-<kód>) je len pre čitateľnosť, zoznam sa hľadá podľa kódu na konci.
 function shareSlug(title) {
   return String(title || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/g, "");
@@ -158,12 +212,13 @@ function shareSlug(title) {
 
 function shareUrl(share) {
   const slug = shareSlug(share.title);
-  return `/s/${share.id}${slug ? `/${slug}` : ""}`;
+  if (!shareCodePattern.test(share.id)) return `/s/${share.id}${slug ? `/${slug}` : ""}`;
+  return `/s/${slug ? `${slug}-` : ""}${share.id}`;
 }
 
 app.get(["/s/:id", "/s/:id/:slug"], async (req, res, next) => {
   try {
-    const share = await readShare(req.params.id);
+    const share = await resolveShare(req.params.id);
     if (!share) return res.status(404).type("text").send("Zdieľaný zoznam neexistuje alebo ho autor prestal zdieľať.");
     const template = await fs.readFile(path.join(__dirname, "legal", "share.html"), "utf8");
     // Knihy ako na poličke v appke: obálky v mriežke, bez obálky farebná obálka s názvom.
@@ -653,15 +708,22 @@ async function listOwnShares(email) {
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
-  const shares = await Promise.all(files.filter((file) => file.endsWith(".json")).map((file) => readShare(file.slice(0, -5))));
-  return shares.filter((share) => share && share.owner === owner);
+  const shares = await Promise.all(files.filter((file) => file.endsWith(".json")).map((file) => readShareFile(file.slice(0, -5))));
+  return shares.filter((share) => share && !share.aliasOf && share.owner === owner);
 }
 
 const shareSummary = (share) => ({ id: share.id, shelfKey: share.shelfKey, title: share.title, count: share.books.length, showName: Boolean(share.ownerName), updatedAt: share.updatedAt, url: shareUrl(share) });
 
 app.get("/api/shares", async (req, res, next) => {
   try {
-    res.json({ shares: (await listOwnShares(req.user.email)).map(shareSummary) });
+    // Staré zoznamy s dlhým ID sa pri prvom otvorení prevedú na krátky odkaz.
+    const shares = await serializedWrite(async () => {
+      const own = await listOwnShares(req.user.email);
+      const result = [];
+      for (const share of own) result.push(await migrateShareToCode(share));
+      return result;
+    });
+    res.json({ shares: shares.map(shareSummary) });
   } catch (error) {
     next(error);
   }
@@ -676,12 +738,15 @@ app.post("/api/shares", async (req, res, next) => {
     if (!shelfKey || !title) return res.status(400).json({ error: "Chýba názov zdieľaného zoznamu." });
     const result = await serializedWrite(async () => {
       const own = await listOwnShares(req.user.email);
-      const existing = own.find((share) => share.shelfKey === shelfKey);
+      // shareId: existujúci zdieľaný zoznam sa prepojí s inou poličkou (obnovená polička) a odkaz ostane rovnaký.
+      const existing = body.shareId ? own.find((share) => share.id === String(body.shareId)) : own.find((share) => share.shelfKey === shelfKey);
       if (!existing && own.length >= 100) return { error: "Zdieľať môžeš najviac 100 zoznamov." };
       const now = new Date().toISOString();
       const firstName = String(req.user.name || "").trim().split(/\s+/)[0];
+      const base = existing ? await migrateShareToCode(existing) : null;
       const share = {
-        id: existing ? existing.id : randomBytes(12).toString("base64url"),
+        id: base ? base.id : await newShareCode(),
+        ...(base && base.previousIds ? { previousIds: base.previousIds } : {}),
         owner: shareOwner(req.user.email),
         shelfKey,
         title,
@@ -690,11 +755,7 @@ app.post("/api/shares", async (req, res, next) => {
         createdAt: existing ? existing.createdAt : now,
         updatedAt: now
       };
-      await fs.mkdir(sharesDir, { recursive: true });
-      const target = path.join(sharesDir, `${share.id}.json`);
-      const temporaryFile = `${target}.${randomUUID()}.tmp`;
-      await fs.writeFile(temporaryFile, `${JSON.stringify(share)}\n`, "utf8");
-      await fs.rename(temporaryFile, target);
+      await writeShareFile(share.id, share);
       return { share };
     });
     if (result.error) return res.status(400).json({ error: result.error });
@@ -708,7 +769,9 @@ app.delete("/api/shares/:id", async (req, res, next) => {
   try {
     const share = await readShare(req.params.id);
     if (!share || share.owner !== shareOwner(req.user.email)) return res.status(404).json({ error: "Zdieľaný zoznam sa nenašiel." });
-    await fs.rm(path.join(sharesDir, `${share.id}.json`), { force: true });
+    for (const id of [share.id, ...(share.previousIds || [])]) {
+      if (shareIdPattern.test(String(id))) await fs.rm(path.join(sharesDir, `${id}.json`), { force: true });
+    }
     res.json({ ok: true });
   } catch (error) {
     next(error);
@@ -718,9 +781,18 @@ app.delete("/api/shares/:id", async (req, res, next) => {
 // Prihlásený používateľ si otvorí cudzí zdieľaný zoznam a môže si knihy pridať.
 app.get("/api/shares/:id", async (req, res, next) => {
   try {
-    const share = await readShare(req.params.id);
+    const share = await resolveShare(req.params.id);
     if (!share) return res.status(404).json({ error: "Zdieľaný zoznam neexistuje alebo ho autor prestal zdieľať." });
-    res.json({ id: share.id, title: share.title, ownerName: share.ownerName, books: share.books, mine: share.owner === shareOwner(req.user.email) });
+    const mine = share.owner === shareOwner(req.user.email);
+    res.json({
+      id: share.id,
+      previousIds: share.previousIds || [],
+      title: share.title,
+      ownerName: share.ownerName,
+      books: share.books,
+      mine,
+      ...(mine ? { shelfKey: share.shelfKey, showName: Boolean(share.ownerName) } : {})
+    });
   } catch (error) {
     next(error);
   }
@@ -1297,7 +1369,7 @@ function normalizeShelves(value) {
     const id = /^[\w-]{1,60}$/.test(String(item.id || "")) ? String(item.id) : randomUUID();
     const shelf = { id, name, kind: item.kind === "filter" ? "filter" : "tag" };
     // Polička prevzatá zo zdieľaného zoznamu: odkaz na zdroj, či odoberá zmeny, a knihy zdroja pri poslednej synchronizácii.
-    if (shelf.kind === "tag" && /^[A-Za-z0-9_-]{16,32}$/.test(String(item.shareId || ""))) {
+    if (shelf.kind === "tag" && shareIdPattern.test(String(item.shareId || ""))) {
       shelf.shareId = String(item.shareId);
       shelf.follow = item.follow === true;
       shelf.syncedKeys = (Array.isArray(item.syncedKeys) ? item.syncedKeys : [])

@@ -487,6 +487,11 @@
     .passage-crop { position: relative; width: fit-content; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
     #passage-canvas { display: block; max-width: 100%; max-height: 62vh; }
     .passage-selection { position: absolute; border: 2px solid var(--l-ffffff); border-radius: 6px; box-shadow: 0 0 0 999px var(--s-00000055); pointer-events: none; }
+    .passage-selection i { position: absolute; width: 14px; height: 14px; border: 2px solid var(--l-ffffff); border-radius: 50%; background: var(--s-00000055); }
+    .passage-selection i[data-handle="nw"] { top: -8px; left: -8px; }
+    .passage-selection i[data-handle="ne"] { top: -8px; right: -8px; }
+    .passage-selection i[data-handle="sw"] { bottom: -8px; left: -8px; }
+    .passage-selection i[data-handle="se"] { right: -8px; bottom: -8px; }
     .passage-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .passage-actions .button { flex: 1 1 0; }
     .choice-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -1753,7 +1758,10 @@
     .loan-fields label.loan-toggle { display: flex; min-height: 44px; align-items: center; gap: 12px; margin: 0; color: var(--t-242822); font-size: 14px; font-weight: 600; line-height: 1.3; cursor: pointer; }
     .loan-toggle input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; accent-color: var(--t-49624d); }
     .loan-toggle span { flex: 1; min-width: 0; }
-    .loan-banner-title + button ~ .loan-banner-title { margin-top: 6px; }
+    .loan-banner-title + button ~ .loan-banner-title, .loan-banner-title + .loan-banner-row ~ .loan-banner-title { margin-top: 6px; }
+    .loan-banner-row { display: flex; min-width: 0; gap: 6px; }
+    .loan-banner-row > button[data-book-details] { flex: 1 1 auto; min-width: 0; }
+    .loan-banner .loan-banner-return { flex: 0 0 auto; justify-content: center; padding: 6px 14px; color: var(--t-8a6420); font-weight: 700; }
     .loan-banner { display: grid; gap: 6px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--l-ecd9ae); border-radius: 16px; background: var(--b-faf0dc); }
     .loan-banner-title { margin: 0; color: var(--t-8a6420); font-size: 13px; font-weight: 700; }
     .loan-banner button { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; border: 0; border-radius: 12px; background: var(--b-fffefa); color: var(--t-242822); font-size: 13px; text-align: left; }
@@ -2091,13 +2099,13 @@
       <section class="profile-panel" aria-labelledby="faq-title">
         <h3 id="faq-title">Časté otázky</h3>
         <div class="faq-list">
-          <details><summary>Čo robí „Hľadať stratené knihy“?</summary><p>Porovná tvoju knižnicu so staršími verziami súboru na Google Drive a so zálohou z čias pred presunom na Drive. Ak niekde nájde knihy, ktoré ti teraz chýbajú, ukáže ich a opýta sa, či ich vrátiť. Nič nemaže a bez tvojho potvrdenia nič nemení. Appka to raz skontroluje sama; tlačidlo je na ručné spustenie.</p></details>
-          <details><summary>Kde sú uložené moje knihy?</summary><p>V priečinku TyCitaj na tvojom Google Drive (súbor library.json) a v telefóne, aby appka fungovala aj bez internetu. Zmeny sa synchronizujú, keď je internet. Úplnú zálohu stiahneš cez Exportovať knižnicu.</p></details>
-          <details><summary>Aký je rozdiel medzi ručnou poličkou a poličkou podľa filtra?</summary><p>Na ručnú poličku knihy zaškrtávaš sám v okne poličky (Pridať knihy alebo Upraviť). Polička podľa filtra sa plní sama, napríklad všetky e‑knihy alebo všetky knihy v stave Chcem čítať. Typ sa dá kedykoľvek zmeniť.</p></details>
-          <details><summary>Zdieľaná polička: kópia alebo odoberanie zmien?</summary><p>Pri pridaní cudzej poličky si vyberieš. Pri „Odoberať zmeny“ sa ti polička upraví vždy, keď ju autor zmení: pribudnuté knihy sa pridajú, odobraté zmiznú z poličky (v knižnici ostanú). „Len kópia“ prevezme knihy raz. Odoberanie vypneš v Upraviť poličku. Tvoje zdieľané poličky sa pre ostatných obnovujú samy.</p></details>
-          <details><summary>Ako dať presné hodnotenie?</summary><p>V detaile knihy polož prst na hviezdičky a posúvaj. Hodnotenie sa mení po štvrtinách (napr. 3,75) a uloží sa, keď prst zdvihneš. Zrušiť hodnotenie ho vymaže.</p></details>
-          <details><summary>Ako odfotiť text z knihy do poznámky?</summary><p>V poznámkach ťukni na odfotenie textu. Odfoť stranu (alebo vyber fotku z galérie), prstom označ len riadky, ktoré chceš, a appka z nich prečíta text.</p></details>
-          <details><summary>Prečo sa nedá uložiť čítanie bez strany?</summary><p>Z čísla strany sa počíta postup, rýchlosť čítania a ciele. Pri ukončení čítania preto zadaj stranu, kde si skončil, alebo označ knihu ako dočítanú.</p></details>
+          <details><summary>Čo robí tlačidlo „Hľadať stratené knihy“?</summary><p>Porovná aktuálnu knižnicu so staršími verziami súboru na Google Drive a so zálohou, ktorá vznikla pred presunom knižnice na Google Drive. Ak nájde knihy, ktoré v knižnici chýbajú, zobrazí ich a opýta sa, či ich má obnoviť. Nič nevymaže a bez tvojho potvrdenia nič nezmení. Aplikácia túto kontrolu raz vykoná automaticky, tlačidlo slúži na jej opakované spustenie.</p></details>
+          <details><summary>Kde sú uložené moje knihy?</summary><p>Knižnica je uložená v priečinku TyCitaj na tvojom Google Drive (súbor library.json). Kópia zostáva aj v zariadení, aby aplikácia fungovala bez pripojenia na internet. Zmeny sa zosynchronizujú, keď je zariadenie znova online. Úplnú zálohu si môžeš stiahnuť tlačidlom Exportovať knižnicu.</p></details>
+          <details><summary>Aký je rozdiel medzi poličkou s vybranými knihami a poličkou podľa filtra?</summary><p>Do poličky s vybranými knihami pridávaš knihy zaškrtnutím v okne poličky (tlačidlo Pridať knihy alebo Upraviť). Polička podľa filtra sa napĺňa automaticky, napríklad všetkými e‑knihami alebo knihami v stave Chcem čítať. Typ poličky môžeš kedykoľvek zmeniť v okne Upraviť poličku.</p></details>
+          <details><summary>Ako funguje zdieľaná polička?</summary><p>Keď s tebou niekto zdieľa poličku, pri jej pridaní si vyberieš jednu z dvoch možností. Pri možnosti Odoberať zmeny sa polička aktualizuje vždy, keď ju autor upraví: nové knihy pribudnú a odobraté knihy z poličky zmiznú, v knižnici však zostanú. Možnosť Len kópia prevezme knihy iba raz. Odoberanie zmien vypneš v okne Upraviť poličku. Poličky, ktoré zdieľaš ty, sa ostatným aktualizujú automaticky. Ak zdieľanú poličku vymažeš a odkaz ponecháš, poličku obnovíš otvorením odkazu.</p></details>
+          <details><summary>Ako zadať presné hodnotenie?</summary><p>V detaile knihy polož prst na hviezdičky a posúvaj ním doľava alebo doprava. Hodnotenie sa mení po štvrtinách hviezdičky (napríklad 3,75) a uloží sa po zdvihnutí prsta. Tlačidlom Zrušiť hodnotenie ho odstrániš.</p></details>
+          <details><summary>Ako preniesť text z knihy do poznámky?</summary><p>V poznámkach ku knihe ťukni na tlačidlo na odfotenie textu. Odfoť stranu alebo vyber fotografiu z galérie a prstom označ riadky, ktoré chceš preniesť. Aplikácia z nich rozpozná text a vloží ho do poznámky.</p></details>
+          <details><summary>Prečo musím pri ukladaní čítania zadať stranu?</summary><p>Z čísla strany aplikácia počíta pokrok v knihe, rýchlosť čítania a plnenie cieľov. Pri ukončení čítania preto zadaj stranu, na ktorej sa čítanie skončilo, alebo označ knihu ako prečítanú.</p></details>
         </div>
       </section>
       <section class="profile-panel" aria-labelledby="martinus-sync-title">
@@ -2430,8 +2438,8 @@
         <div class="shelf-picker-list" id="shelf-picker-list" role="group" aria-label="Knihy na poličke"></div>
         <div class="shelf-picker-add">
           <strong>Kniha, ktorú ešte nemáš</strong>
-          <small>Vlož odkaz na knihu (e‑shop, katalóg), ISBN alebo názov. Polička sa uloží a kniha sa na ňu pridá ako Chcem čítať.</small>
-          <div class="shelf-picker-add-row"><input class="form-control" id="shelf-picker-link" type="text" inputmode="url" autocomplete="off" placeholder="Odkaz, ISBN alebo názov" aria-label="Odkaz, ISBN alebo názov knihy"><button class="button" id="shelf-picker-new" type="button">Nájsť</button></div>
+          <small>Vlož odkaz na knihu (e‑shop, katalóg), ISBN alebo názov, alebo načítaj čiarový kód kamerou. Polička sa uloží a kniha sa na ňu pridá ako Chcem čítať.</small>
+          <div class="shelf-picker-add-row"><input class="form-control" id="shelf-picker-link" type="text" inputmode="url" autocomplete="off" placeholder="Odkaz, ISBN alebo názov" aria-label="Odkaz, ISBN alebo názov knihy"><button class="scan-button" id="shelf-picker-scan" type="button" aria-label="Načítať ISBN kamerou" title="Načítať ISBN kamerou"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5h4M16 5h4v3M20 16v3h-4M8 19H4v-3M7 9v6m3-6v6m3-6v6m3-6v6"></path></svg></button><button class="button" id="shelf-picker-new" type="button">Nájsť</button></div>
         </div>
       </div>
       <div class="field full shelf-filter-fields" id="shelf-filter-fields" hidden>
@@ -2484,7 +2492,7 @@
     <div class="scanner-panel">
       <div class="passage-stage" id="passage-stage" data-step="camera">
         <video id="passage-video" autoplay muted playsinline></video>
-        <div class="passage-crop" id="passage-crop" hidden><canvas id="passage-canvas"></canvas><span class="passage-selection" id="passage-selection" hidden></span></div>
+        <div class="passage-crop" id="passage-crop" hidden><canvas id="passage-canvas"></canvas><span class="passage-selection" id="passage-selection" hidden><i data-handle="nw"></i><i data-handle="ne"></i><i data-handle="sw"></i><i data-handle="se"></i></span></div>
       </div>
       <p class="lookup-status" id="passage-status" role="status" aria-live="polite"></p>
       <div class="passage-actions">
@@ -2632,9 +2640,9 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=36"></script>
+  <script src="/i18n-en.js?v=37"></script>
   <script src="/capacitor.js?v=9.0.0"></script>
-  <script src="/native-android.js?v=11"></script>
+  <script src="/native-android.js?v=12"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
     const uiLanguage = localStorage.getItem("tycitaj-lang") === "en" ? "en" : "sk";
@@ -4053,7 +4061,7 @@
         void openPendingSharedList().finally(() => syncFollowedShelves());
         $("#auth-screen").hidden = true;
         timerActionsReady = true;
-        runPendingTimerAction();
+        void applyNativeTimerEvents().finally(runPendingTimerAction);
       } catch (error) {
         if (await showOfflineAccount(error)) return;
         showAuthScreen("Prihlásenie sa nepodarilo overiť.", error.message, false, true);
@@ -4256,6 +4264,28 @@
       return value === "Požičané" ? "Mám požičanú" : value || "";
     }
 
+    // Posledné vrátenie požičanej knihy (od niekoho), ak ju teraz požičanú nemám.
+    function returnedLoan(book) {
+      if (!book || book.ownership === "Požičané") return null;
+      const history = Array.isArray(book.loanHistory) ? book.loanHistory : [];
+      for (let index = history.length - 1; index >= 0; index -= 1) {
+        const entry = history[index];
+        if (entry && entry.kind !== "lent" && entry.returned) return entry;
+      }
+      return null;
+    }
+
+    // Na kartičke namiesto strohého „Nevlastním“ pri vrátenej knihe „Vrátená 11. 12.“, v tom istom štítku.
+    function ownershipText(book) {
+      const returned = book.ownership === "Nevlastním" ? returnedLoan(book) : null;
+      if (!returned) return ownershipLabel(book.ownership);
+      // Krátko: v tomto roku bez roka (11. 12.), inak s rokom.
+      const date = new Date(`${returned.returned}T12:00:00`);
+      if (Number.isNaN(date.getTime())) return "Vrátená";
+      const sameYear = date.getFullYear() === new Date().getFullYear();
+      return `Vrátená ${date.getDate()}. ${date.getMonth() + 1}.${sameYear ? "" : ` ${date.getFullYear()}`}`;
+    }
+
     // Filter vlastníctva pozná aj "Požičaná niekomu": vlastná kniha, ktorá je práve u niekoho.
     function matchesOwnership(book, wanted) {
       if (!wanted) return true;
@@ -4313,8 +4343,9 @@
         .sort((left, right) => left.loan.days - right.loan.days);
       // Pri požičanej knihe treba vidieť aj od koho; pri knihe požičanej niekomu je meno už v texte termínu.
       const who = (loan) => loan.kind === "borrowed" && loan.who ? `<em>${escapeHtml(`od ${loan.who}`)}</em>` : "";
+      // Vedľa knihy rovno tlačidlo Vrátená, aby sa po pripomienke nemuselo hľadať v detaile knihy.
       const row = ({ book, loan }) =>
-        `<button type="button" data-book-details="${escapeHtml(book.id)}"${loan.late ? ' class="is-late"' : ""}><span class="loan-banner-book"><strong>${escapeHtml(book.title)}</strong>${who(loan)}</span><span>${escapeHtml(loan.dueText)}</span></button>`;
+        `<div class="loan-banner-row"><button type="button" data-book-details="${escapeHtml(book.id)}"${loan.late ? ' class="is-late"' : ""}><span class="loan-banner-book"><strong>${escapeHtml(book.title)}</strong>${who(loan)}</span><span>${escapeHtml(loan.dueText)}</span></button><button class="loan-banner-return" type="button" data-loan-return="${escapeHtml(book.id)}" aria-label="${escapeHtml(`Označiť knihu ${book.title} ako vrátenú`)}">Vrátená</button></div>`;
       const group = (title, kind) => {
         const items = due.filter((entry) => entry.loan.kind === kind);
         return items.length ? `<p class="loan-banner-title">${title}</p>${items.map(row).join("")}` : "";
@@ -4490,6 +4521,9 @@
 
     const PRESET_SHELVES = ["Čítam", "Chcem čítať", "Prečítané"];
     const MORE_STATUSES = ["Pozastavené", "Nedočítané", "Čaká na vydanie"];
+    // Systémová polička: požičané knihy (napr. z knižnice), ktoré už sú vrátené. Ich štatistiky ostávajú.
+    const RETURNED_SHELF = "Vrátené do knižnice";
+    const isReturnedBook = (book) => Boolean(returnedLoan(book));
 
     // Aktuálna polička: názov, test knihy a uložená polička (pri vlastnej).
     function currentShelf() {
@@ -4499,6 +4533,7 @@
         return { key: shelfKey, name: value, matches: (book) => book.status === value };
       }
       if (kind === "loan") return { key: "loan", name: "Požičané", matches: (book) => Boolean(loanInfo(book)) };
+      if (kind === "returned") return { key: "returned", name: RETURNED_SHELF, matches: isReturnedBook };
       const shelf = allCustomShelves().find((item) => item.key === shelfKey);
       if (shelf) return { key: shelfKey, name: shelf.name, matches: shelfMatcher(shelf), shelf };
       return { key: "status:Čítam", name: "Čítam", matches: (book) => book.status === "Čítam" };
@@ -4536,19 +4571,21 @@
       const panelHtml = `<div class="shelf-more-group"><small>Moje poličky</small><div class="shelf-more-options">${custom.map((shelf) =>
         option(shelf.key, shelf.name, shelfMatcher(shelf))).join("")}<button class="shelf-new" type="button" data-shelf-new>+ Nová polička</button></div></div>` +
         `<div class="shelf-more-group"><small>Ďalšie stavy</small><div class="shelf-more-options">${MORE_STATUSES.map((status) =>
-          option(`status:${status}`, status, (book) => book.status === status)).join("")}</div></div>`;
+          option(`status:${status}`, status, (book) => book.status === status)).join("")}${option("returned", RETURNED_SHELF, isReturnedBook)}</div></div>`;
       if ($("#shelf-more-panel").renderedHtml !== panelHtml) {
         $("#shelf-more-panel").renderedHtml = panelHtml;
         $("#shelf-more-panel").innerHTML = panelHtml;
       }
       const actionIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
       const shareAction = demoMode ? "" : `<button class="button quiet" type="button" data-shelf-share>${actionIcon("M12 15V4M8 8l4-4 4 4M5 13v6h14v-6")}Zdieľať</button>`;
-      const actions = (current.shelf ? `${current.shelf.kind === "tag" ? `<button class="button primary" type="button" data-shelf-pick>${actionIcon("M12 5v14M5 12h14")}Pridať knihy</button>` : ""}<button class="button quiet" type="button" data-shelf-edit>${actionIcon("M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z")}Upraviť</button>` : "") + shareAction;
+      // Chcem čítať: kníhkupectvo, kniha v ruke. Skener ISBN rovno odtiaľ, aj viac kníh po sebe.
+      const scanAction = current.key === "status:Chcem čítať" ? `<button class="button quiet" type="button" data-shelf-scan>${actionIcon("M4 8V5h4M16 5h4v3M20 16v3h-4M8 19H4v-3M7 9v6m3-6v6m3-6v6m3-6v6")}Načítať ISBN</button>` : "";
+      const actions = scanAction + (current.shelf ? `${current.shelf.kind === "tag" ? `<button class="button primary" type="button" data-shelf-pick>${actionIcon("M12 5v14M5 12h14")}Pridať knihy</button>` : ""}<button class="button quiet" type="button" data-shelf-edit>${actionIcon("M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z")}Upraviť</button>` : "") + shareAction;
       if ($("#shelf-heading-actions").renderedHtml !== actions) {
         $("#shelf-heading-actions").renderedHtml = actions;
         $("#shelf-heading-actions").innerHTML = actions;
       }
-      $("#shelf-title").textContent = current.shelf || current.key === "loan" || current.key.startsWith("status:") ? current.name : "Moja polička";
+      $("#shelf-title").textContent = current.shelf || current.key === "loan" || current.key === "returned" || current.key.startsWith("status:") ? current.name : "Moja polička";
       $(".shelf-heading").classList.toggle("is-custom-shelf", Boolean(current.shelf && current.shelf.kind === "tag"));
       return current;
     }
@@ -4683,7 +4720,7 @@
       }
       const kind = document.querySelector('[data-shelf-kind][aria-pressed="true"]').dataset.shelfKind;
       const original = allCustomShelves().find((shelf) => (shelf.id || shelf.key) === editingShelfId);
-      const reserved = [...PRESET_SHELVES, ...MORE_STATUSES, "Požičané"].some((preset) => sameName(preset, name));
+      const reserved = [...PRESET_SHELVES, ...MORE_STATUSES, "Požičané", RETURNED_SHELF].some((preset) => sameName(preset, name));
       // allCustomShelves() vytvára nové objekty, preto sa porovnáva id (inak úprava poličky bez premenovania hlásila „už existuje“).
       const taken = allCustomShelves().some((shelf) => (!original || shelf.id !== original.id) && sameName(shelf.name, name));
       if (reserved || taken) {
@@ -4751,16 +4788,35 @@
       const original = allCustomShelves().find((shelf) => (shelf.id || shelf.key) === editingShelfId);
       if (!original) return;
       const tagged = original.kind === "tag" ? books.filter((book) => bookTags(book).some((tag) => sameName(tag, original.name))) : [];
+      // Zdieľaná polička: používateľ rozhodne, či má zdieľaný odkaz po vymazaní ďalej fungovať.
+      let shared = null;
+      if (original.id && !demoMode && currentAccount && navigator.onLine) {
+        try {
+          if (!ownSharesCache) ownSharesCache = (await api("/api/shares")).shares || [];
+          shared = ownSharesCache.find((share) => share.shelfKey === original.key) || null;
+        } catch {
+          shared = null;
+        }
+      }
       const confirmed = await askConfirm({
         title: "Vymazať poličku?",
         message: tagged.length ?
           `Polička „${original.name}“ sa vymaže a ${tagged.length} kníh stratí jej štítok. Knihy v knižnici ostanú.` :
           `Polička „${original.name}“ sa vymaže. Knihy v knižnici ostanú.`,
-        confirmLabel: "Vymazať"
+        confirmLabel: "Vymazať",
+        choices: shared ? [
+          { value: "stop", label: "Prestať zdieľať", hint: "Zdieľaný odkaz prestane fungovať." },
+          { value: "keep", label: "Ponechať zdieľaný odkaz", hint: "Odkaz bude fungovať ďalej. Keď ho otvoríš, poličku môžeš obnoviť." }
+        ] : null
       });
       if (!confirmed) return;
+      const stopSharing = shared && confirmChoice() === "stop";
       try {
         if (original.id) await saveShelves(customShelves.filter((shelf) => shelf.id !== original.id));
+        if (stopSharing) {
+          await api(`/api/shares/${encodeURIComponent(shared.id)}`, { method: "DELETE" });
+          ownSharesCache = null;
+        }
         if (tagged.length) {
           await updateBookTags(tagged.map((book) => ({ book, tags: bookTags(book).filter((tag) => !sameName(tag, original.name)) })));
           await loadBooks();
@@ -4795,7 +4851,7 @@
     function addNewBookToShelf(name, value) {
       const query = String(value || "").trim();
       openBook(null);
-      $("#tags").value = name;
+      $("#tags").value = name || "";
       renderTagSuggestions();
       setChoiceValue("status", "Chcem čítať");
       setChoiceValue("ownership", "Nevlastním");
@@ -6628,22 +6684,32 @@
 
     async function syncTimerNotification() {
       const running = Boolean(timer.startedAt);
-      const book = running ? books.find((item) => item.id === timer.bookId) : null;
+      // V appke ostanú v notifikácii aj pozastavené stopky, aby sa dali spustiť priamo z nej.
+      const nativeApp = Boolean(window.TycitajAndroid && window.TycitajAndroid.isNative);
+      const paused = nativeApp && !running && (Number(timer.elapsed) || 0) > 0 && Boolean(timer.bookId);
+      const book = running || paused ? books.find((item) => item.id === timer.bookId) : null;
       const goalAt = running ? readingGoalAt() : 0;
-      const state = running ? `${timer.bookId}:${timer.startedAt}:${timer.elapsed}${appIsNative() ? `:${goalAt}:${goalSoundOn()}` : ""}` : "";
+      const goalSeconds = readingGoalSeconds();
+      const goalRemaining = paused && goalSeconds && !(goalState.bookId === timer.bookId && goalState.answered) ?
+        Math.max(0, goalSeconds - (Number(timer.elapsed) || 0)) * 1000 : 0;
+      const state = running ? `${timer.bookId}:${timer.startedAt}:${timer.elapsed}${appIsNative() ? `:${goalAt}:${goalSoundOn()}` : ""}` :
+        paused ? `paused:${timer.bookId}:${timer.elapsed}:${goalRemaining}:${goalSoundOn()}` : "";
       if (state === timerNotificationState) return;
       timerNotificationState = state;
-      if (window.TycitajAndroid && window.TycitajAndroid.isNative) {
+      if (nativeApp) {
         try {
           await window.TycitajAndroid.syncTimer({
             running,
+            paused,
+            elapsedMs: paused ? (Number(timer.elapsed) || 0) * 1000 : 0,
+            goalRemaining,
             title: book ? book.title : "TyCitaj",
             page: book ? Number(book.currentPage) || 0 : 0,
             totalPages: book ? Number(book.totalPages) || 0 : 0,
             startedAt: running ? timer.startedAt - (Number(timer.elapsed) || 0) * 1000 : 0,
             goalAt,
             goalSound: goalSoundOn(),
-            goalTitle: translateUi(`Cieľ ${Math.round(readingGoalSeconds() / 60)} min splnený`),
+            goalTitle: translateUi(`Cieľ ${Math.round(goalSeconds / 60)} min splnený`),
             goalText: translateUi(`Čítaš: ${book ? book.title : "kniha"}`)
           });
         } catch (error) {
@@ -6966,7 +7032,7 @@
       $("#book-grid").innerHTML = filtered.length ? filtered.map((book) => {
         const cover = book.cover ? `<img src="${book.cover}" alt="Obálka knihy ${escapeHtml(book.title)}">` :
           `<div class="cover-placeholder"><span>${escapeHtml(book.title)}</span><small>${escapeHtml(book.author || "TyCitaj")}</small></div>`;
-        const extra = book.status === "Čaká na vydanie" ? daysUntil(book.releaseDate) : loanShortLabel(book) || ownershipLabel(book.ownership);
+        const extra = book.status === "Čaká na vydanie" ? daysUntil(book.releaseDate) : loanShortLabel(book) || ownershipText(book);
         const pc = progress(book);
         const statusClass = bookStatusClass(book.status);
         const completed = book.status === "Prečítané";
@@ -7012,7 +7078,7 @@
         const listStatusClass = completed ? "is-read" : book.status === "Čítam" ? "is-reading" : "";
         const listProgress = book.status === "Čítam" && book.totalPages ?
           `<div class="book-list-progress" role="progressbar" aria-label="Pokrok v čítaní: ${escapeHtml(book.title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress(book)}"><span style="width:${progress(book)}%"></span></div>` : "";
-        return `<article class="book-list-card${listStatusClass ? ` ${listStatusClass}` : ""}"><div class="book-list-cover">${cover}</div><div class="book-list-copy"><h3>${escapeHtml(book.title)}</h3><p>${escapeHtml(book.author || "Neznámy autor")}</p><div class="book-list-meta">${statusBadge(book.status)}<span class="book-list-tag">${escapeHtml(ownershipLabel(book.ownership))}</span>${loanTag(book)}<span class="book-list-tag">${escapeHtml(book.format)}</span>${bookGenres(book).slice(0, 2).map((genre) => `<span class="book-list-tag is-genre">${escapeHtml(genre)}</span>`).join("")}</div>${detail ? `<small class="book-list-detail">${escapeHtml(detail)}</small>` : ""}${listProgress}</div><button class="book-list-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button><button class="book-list-edit" type="button" data-edit="${escapeHtml(book.id)}" title="Upraviť knihu" aria-label="Upraviť knihu ${escapeHtml(book.title)}">✎</button></article>`;
+        return `<article class="book-list-card${listStatusClass ? ` ${listStatusClass}` : ""}"><div class="book-list-cover">${cover}</div><div class="book-list-copy"><h3>${escapeHtml(book.title)}</h3><p>${escapeHtml(book.author || "Neznámy autor")}</p><div class="book-list-meta">${statusBadge(book.status)}<span class="book-list-tag">${escapeHtml(ownershipText(book))}</span>${loanTag(book)}<span class="book-list-tag">${escapeHtml(book.format)}</span>${bookGenres(book).slice(0, 2).map((genre) => `<span class="book-list-tag is-genre">${escapeHtml(genre)}</span>`).join("")}</div>${detail ? `<small class="book-list-detail">${escapeHtml(detail)}</small>` : ""}${listProgress}</div><button class="book-list-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button><button class="book-list-edit" type="button" data-edit="${escapeHtml(book.id)}" title="Upraviť knihu" aria-label="Upraviť knihu ${escapeHtml(book.title)}">✎</button></article>`;
       }).join("") : `<div class="book-list-empty"><strong>${books.length ? "Filtrom nevyhovuje žiadna kniha." : "Zatiaľ tu nie sú žiadne knihy."}</strong>${books.length ? "Skús filtre upraviť alebo zrušiť." : "Pridaj prvý príbeh a nájdeš ho tu."}</div>`;
       renderTimerBooks();
       updateTimerDisplay();
@@ -7288,13 +7354,14 @@
           <div class="book-details-cover">${cover}</div>
           <div class="book-details-copy">
             <p class="book-details-author">${escapeHtml(book.author || "Neznámy autor")}</p>
-            <div class="book-details-status">${statusBadge(book.status)}<span class="bd-chip">${escapeHtml(book.format || "Mäkká väzba")}</span><span class="bd-chip">${escapeHtml(ownershipLabel(book.ownership))}</span>${loanTag(book, "bd-chip")}${releaseNote}</div>
+            <div class="book-details-status">${statusBadge(book.status)}<span class="bd-chip">${escapeHtml(book.format || "Mäkká väzba")}</span><span class="bd-chip">${escapeHtml(ownershipText(book))}</span>${loanTag(book, "bd-chip")}${releaseNote}</div>
             <div class="bd-genres" id="book-details-genres">${genreChips(bookGenres(book))}</div>
             ${tagChips ? `<div class="bd-genres bd-tags">${tagChips}</div>` : ""}
             <div class="bd-ratings">${myRatingMarkup(book)}<div class="bd-rating" id="book-details-rating"${hasMartinusSource ? "" : " hidden"}><span class="bd-my-rating-title">Čitatelia na Martinuse</span><span class="bd-rating-note">Hľadám hodnotenie…</span></div></div>
             ${progressMarkup}
           </div>
         </div>
+        ${loanSection}
         <div class="book-details-metrics">
           <div class="book-details-metric"><strong>${escapeHtml(formatReadingDuration(totalMinutes))}</strong><small>čas s knihou</small></div>
           <div class="book-details-metric"><strong>${sessions.length}</strong><small>čítaní</small></div>
@@ -7310,7 +7377,6 @@
           <button class="button quiet bd-annotation-toggle" type="button" data-detail-more aria-expanded="false">Zobraziť viac</button>
         </div>
         ${dnfMarkup}
-        ${loanSection}
         <h3 class="book-details-section-title">Čítacie záznamy</h3>
         <div class="book-details-sessions">${sessionMarkup}</div>
         ${moreSessions}
@@ -7362,6 +7428,7 @@
     }
 
     function openBook(book) {
+      scanSeries = null;
       form.reset();
       form.dataset.stage = book ? "details" : "find";
       pendingBookMeta = null;
@@ -8264,6 +8331,12 @@
         chooseTimerBookByIsbn(isbn);
         return;
       }
+      if (purpose === "shelf-add") {
+        const target = shelfScanTarget;
+        addNewBookToShelf(target ? target.name : "", isbn);
+        scanSeries = target;
+        return;
+      }
       $("#isbn").value = isbn;
       await lookupBooks(`isbn:${isbn}`, $("#lookup-isbn"));
     }
@@ -8483,15 +8556,53 @@
       };
     }
 
+    // Čo sa ťahá: roh alebo okraj existujúceho výberu (zmena veľkosti), jeho vnútro (posun),
+    // alebo miesto mimo neho (nový výber). Okraj sa dá chytiť s rezervou na šírku prsta.
+    function passageDragMode(event, point) {
+      if (!passageSelection) return "new";
+      const rect = $("#passage-canvas").getBoundingClientRect();
+      const reachX = 22 * passageImage.width / (rect.width || 1);
+      const reachY = 22 * passageImage.height / (rect.height || 1);
+      const { x, y, w, h } = passageSelection;
+      const insideX = point.x >= x - reachX && point.x <= x + w + reachX;
+      const insideY = point.y >= y - reachY && point.y <= y + h + reachY;
+      if (!insideX || !insideY) return "new";
+      let mode = "";
+      if (Math.abs(point.y - y) <= reachY) mode += "n";
+      else if (Math.abs(point.y - (y + h)) <= reachY) mode += "s";
+      if (Math.abs(point.x - x) <= reachX) mode += "w";
+      else if (Math.abs(point.x - (x + w)) <= reachX) mode += "e";
+      return mode || "move";
+    }
+
     function movePassageSelection(event) {
       if (!passageDrag || !passageImage) return;
       const point = passagePoint(event);
-      passageSelection = {
-        x: Math.min(point.x, passageDrag.x),
-        y: Math.min(point.y, passageDrag.y),
-        w: Math.abs(point.x - passageDrag.x),
-        h: Math.abs(point.y - passageDrag.y)
-      };
+      const { mode, start, original } = passageDrag;
+      if (mode === "new") {
+        passageSelection = {
+          x: Math.min(point.x, start.x),
+          y: Math.min(point.y, start.y),
+          w: Math.abs(point.x - start.x),
+          h: Math.abs(point.y - start.y)
+        };
+      } else if (mode === "move") {
+        passageSelection = {
+          ...original,
+          x: Math.max(0, Math.min(passageImage.width - original.w, original.x + point.x - start.x)),
+          y: Math.max(0, Math.min(passageImage.height - original.h, original.y + point.y - start.y))
+        };
+      } else {
+        let left = original.x;
+        let top = original.y;
+        let right = original.x + original.w;
+        let bottom = original.y + original.h;
+        if (mode.includes("w")) left = point.x;
+        if (mode.includes("e")) right = point.x;
+        if (mode.includes("n")) top = point.y;
+        if (mode.includes("s")) bottom = point.y;
+        passageSelection = { x: Math.min(left, right), y: Math.min(top, bottom), w: Math.abs(right - left), h: Math.abs(bottom - top) };
+      }
       updatePassageSelection();
     }
 
@@ -8503,7 +8614,7 @@
       if (passageSelection && (passageSelection.w < passageImage.width * 0.04 || passageSelection.h < passageImage.height * 0.02)) passageSelection = null;
       updatePassageSelection();
       $("#passage-status").textContent = passageSelection
-        ? "Rozpozná sa len vybraná časť. Nový výber urobíš ďalším potiahnutím."
+        ? "Rozpozná sa len vybraná časť. Výber upravíš potiahnutím za okraj alebo roh, posunieš ho potiahnutím vnútri a nový urobíš potiahnutím mimo neho."
         : "Potiahni prstom cez riadky, ktoré chceš rozpoznať. Bez výberu sa rozpozná celá fotka.";
     }
 
@@ -8748,7 +8859,7 @@
 
     // Odkaz /?share=<id> zo zdieľanej stránky: po prihlásení ponúkne pridať zdieľanú poličku.
     const pendingShareParam = new URLSearchParams(window.location.search).get("share");
-    if (pendingShareParam && /^[A-Za-z0-9_-]{16,32}$/.test(pendingShareParam)) {
+    if (pendingShareParam && /^[A-Za-z0-9_-]{6,120}$/.test(pendingShareParam)) {
       localStorage.setItem("tycitaj-pending-share", pendingShareParam);
       const cleanUrl = new URL(window.location.href);
       cleanUrl.searchParams.delete("share");
@@ -8855,7 +8966,8 @@
           }
           const keys = result.keys;
           const same = Array.isArray(shelf.syncedKeys) && shelf.syncedKeys.length === keys.length && keys.every((key, index) => shelf.syncedKeys[index] === key);
-          if (!same) nextShelves = nextShelves.map((item) => item.id === shelf.id ? { ...item, syncedKeys: keys } : item);
+          // Starý dlhý odkaz autora dostal krátky kód: polička si zapamätá nový.
+          if (!same || share.id !== shelf.shareId) nextShelves = nextShelves.map((item) => item.id === shelf.id ? { ...item, syncedKeys: keys, shareId: share.id } : item);
         }
         if (nextShelves !== customShelves) await saveShelves(nextShelves);
         if (booksChanged) await loadBooks();
@@ -8942,11 +9054,12 @@
         return;
       }
       if (share.mine) {
-        showToast(`„${share.title}“ je tvoj zdieľaný zoznam.`);
+        await openOwnSharedList(share);
         return;
       }
       // Polička už odoberá zmeny: nič sa nepýta, len sa hneď aktualizuje a otvorí.
-      const followedShelf = customShelves.find((shelf) => shelf.kind === "tag" && shelf.shareId === share.id && shelf.follow);
+      const shareIds = [share.id, ...(share.previousIds || [])];
+      const followedShelf = customShelves.find((shelf) => shelf.kind === "tag" && shareIds.includes(shelf.shareId) && shelf.follow);
       if (followedShelf) {
         followSyncAt = 0;
         await syncFollowedShelves();
@@ -9002,10 +9115,71 @@
       }
     }
 
+    // Autor otvoril vlastný zdieľaný odkaz. Ak poličku medzitým vymazal, ponúkne sa obnovenie:
+    // polička sa vráti s rovnakým ID, takže odkaz aj príjemcovia, ktorí odoberajú zmeny, ostanú prepojení.
+    async function openOwnSharedList(share) {
+      const existing = allCustomShelves().find((shelf) => shelf.key === share.shelfKey);
+      if (existing) {
+        shelfKey = existing.key;
+        localStorage.setItem("tycitaj-shelf", shelfKey);
+        showView("shelf");
+        render();
+        showToast(`„${existing.name}“ je tvoja zdieľaná polička.`, "ok");
+        return;
+      }
+      const confirmed = await askConfirm({
+        title: `Obnoviť poličku „${share.title}“?`,
+        message: translateUi(`Polička už v tvojej knižnici nie je, odkaz na ňu však stále funguje (${formatBookCount(share.books.length)}). Vyber, čo s ňou urobiť.`),
+        confirmLabel: "Potvrdiť",
+        tone: "primary",
+        choices: [
+          { value: "restore", label: "Obnoviť poličku", hint: "Polička sa vráti s knihami zo zdieľaného zoznamu. Odkaz ostane platný." },
+          { value: "stop", label: "Prestať zdieľať", hint: "Odkaz prestane fungovať pre každého, komu bol poslaný." }
+        ]
+      });
+      if (!confirmed) return;
+      if (confirmChoice() === "stop") {
+        try {
+          await api(`/api/shares/${encodeURIComponent(share.id)}`, { method: "DELETE" });
+          ownSharesCache = null;
+          showToast("Polička sa už nezdieľa.", "ok");
+        } catch (error) {
+          showToast(`Zdieľanie sa nepodarilo zrušiť: ${error.message}`);
+        }
+        return;
+      }
+      try {
+        const storedId = String(share.shelfKey || "").replace(/^shelf:/, "");
+        const id = /^[\w-]{1,60}$/.test(storedId) && !customShelves.some((shelf) => shelf.id === storedId) ? storedId : createLocalId();
+        const existingTag = customShelves.find((shelf) => shelf.kind === "tag" && sameName(shelf.name, share.title));
+        const name = existingTag ? existingTag.name : uniqueShelfName(share.title, "");
+        const shelf = existingTag || { id, name, kind: "tag" };
+        if (!existingTag) await saveShelves([...customShelves, shelf]);
+        await applySharedBooks(name, share.books, []);
+        await loadBooks();
+        // Ak sa polička nedala vrátiť s pôvodným ID, zdieľanie sa prepojí s novou poličkou.
+        if (`shelf:${shelf.id}` !== share.shelfKey) {
+          await api("/api/shares", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ shareId: share.id, shelfKey: `shelf:${shelf.id}`, title: name, showName: share.showName, books: share.books })
+          });
+        }
+        ownSharesCache = null;
+        shelfKey = `shelf:${shelf.id}`;
+        localStorage.setItem("tycitaj-shelf", shelfKey);
+        showView("shelf");
+        render();
+        showToast(`Polička „${name}“ je obnovená. Zdieľaný odkaz platí ďalej.`, "ok");
+      } catch (error) {
+        showToast(`Poličku sa nepodarilo obnoviť: ${error.message}`);
+      }
+    }
+
     // Názov pre prevzatú poličku, ak je rovnaký názov už obsadený (stav, filter): doplní meno autora alebo číslo.
     function uniqueShelfName(title, ownerName) {
       const base = String(title || "Zdieľaná polička").replace(/\s+/g, " ").trim().slice(0, 40) || "Zdieľaná polička";
-      const taken = (name) => [...PRESET_SHELVES, ...MORE_STATUSES, "Požičané"].some((preset) => sameName(preset, name)) ||
+      const taken = (name) => [...PRESET_SHELVES, ...MORE_STATUSES, "Požičané", RETURNED_SHELF].some((preset) => sameName(preset, name)) ||
         customShelves.some((shelf) => sameName(shelf.name, name));
       if (!taken(base)) return base;
       if (ownerName) {
@@ -9325,6 +9499,49 @@
     }
     window.addEventListener("tycitaj-timer-action", runPendingTimerAction);
 
+    // Pozastaviť a Pokračovať v notifikácii (Android) vykoná Android sám, aj na zamknutom telefóne.
+    // Stránka si udalosti potom vyzdvihne a premietne ich do stopiek s presným časom ťuknutia.
+    let nativeTimerApplying = false;
+    async function applyNativeTimerEvents() {
+      const android = window.TycitajAndroid;
+      if (!android || !android.isNative || typeof android.takeTimerEvents !== "function") return;
+      if (!timerActionsReady || demoMode || nativeTimerApplying) return;
+      nativeTimerApplying = true;
+      try {
+        const result = await android.takeTimerEvents();
+        const events = (result && Array.isArray(result.events) ? result.events : [])
+          .filter((event) => event && (event.type === "pause" || event.type === "resume") && Number(event.at) > 0)
+          .sort((left, right) => Number(left.at) - Number(right.at));
+        let changed = false;
+        for (const event of events) {
+          const at = Math.min(Number(event.at), Date.now());
+          if (event.type === "pause" && timer.startedAt) {
+            timer.elapsed = (Number(timer.elapsed) || 0) + Math.max(0, Math.floor((at - timer.startedAt) / 1000));
+            timer.startedAt = null;
+            changed = true;
+          } else if (event.type === "resume" && !timer.startedAt && timer.bookId && (Number(timer.elapsed) || 0) > 0) {
+            timer.startedAt = at;
+            changed = true;
+          }
+        }
+        if (!changed) return;
+        persistTimer();
+        updateTimerDisplay();
+        showToast(timer.startedAt ? "Stopky bežia ďalej." : "Stopky sú pozastavené.", "ok");
+      } catch (error) {
+        console.warn("Stopky z notifikácie sa nepodarilo načítať.", error);
+      } finally {
+        nativeTimerApplying = false;
+      }
+    }
+    if (window.TycitajAndroid && typeof window.TycitajAndroid.onTimerAction === "function") {
+      Promise.resolve(window.TycitajAndroid.onTimerAction(() => void applyNativeTimerEvents()))
+        .catch((error) => console.warn("Tlačidlá notifikácie stopiek sa nepodarilo prepojiť.", error));
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") void applyNativeTimerEvents();
+    });
+
     function restoreTimer() {
       try {
         const saved = JSON.parse(localStorage.getItem("tycitaj-timer") || "null");
@@ -9482,6 +9699,15 @@
       }
     }
 
+    // Skenovanie kníh do poličky (aj viac kníh po sebe, napr. v kníhkupectve): po uložení knihy
+    // sa ponúkne naskenovať ďalšiu. name = vlastná polička (štítok), prázdne = len Chcem čítať.
+    let shelfScanTarget = null;
+    let scanSeries = null;
+    function startShelfScan(name) {
+      shelfScanTarget = { name: name || "" };
+      openBarcodeScanner("shelf-add");
+    }
+
     function openBarcodeScanner(purpose = "add") {
       barcodePurpose = purpose;
       barcodeDialog.showModal();
@@ -9525,8 +9751,10 @@
     $("#passage-crop").addEventListener("pointerdown", (event) => {
       if (!passageImage) return;
       event.preventDefault();
-      passageDrag = passagePoint(event);
-      passageSelection = null;
+      const point = passagePoint(event);
+      const mode = passageDragMode(event, point);
+      passageDrag = { mode, start: point, original: passageSelection ? { ...passageSelection } : null };
+      if (mode === "new") passageSelection = null;
       $("#passage-crop").setPointerCapture(event.pointerId);
     });
     $("#passage-crop").addEventListener("pointermove", movePassageSelection);
@@ -9650,6 +9878,18 @@
         await loadBooks();
         savingBookForm = false;
         showToast(editingId ? "Kniha bola upravená." : "Kniha bola pridaná do knižnice.");
+        const series = editingId ? null : scanSeries;
+        scanSeries = null;
+        if (series) {
+          const next = await askConfirm({
+            title: "Naskenovať ďalšiu knihu?",
+            message: translateUi(series.name ? `Kniha je na poličke „${series.name}“ v stave Chcem čítať.` : "Kniha je v stave Chcem čítať."),
+            confirmLabel: "Skenovať ďalšiu",
+            cancelLabel: "Hotovo",
+            tone: "primary"
+          });
+          if (next) startShelfScan(series.name);
+        }
         if (reopenDetailsId) {
           const updated = books.find((book) => book.id === reopenDetailsId);
           reopenDetailsId = "";
@@ -9794,6 +10034,7 @@
     $("#shelf-heading-actions").addEventListener("click", (event) => {
       const current = currentShelf();
       if (event.target.closest("[data-shelf-share]")) return void openShareDialog();
+      if (event.target.closest("[data-shelf-scan]")) return void startShelfScan("");
       if (!current.shelf) return;
       if (event.target.closest("[data-shelf-pick]")) openShelfPicker(current.shelf.name);
       if (event.target.closest("[data-shelf-edit]")) openShelfDialog(current.shelf);
@@ -9841,6 +10082,17 @@
       showView("shelf");
       render();
       addNewBookToShelf(shelf.name, value);
+    });
+    $("#shelf-picker-scan").addEventListener("click", async () => {
+      setShelfKind("tag");
+      const shelf = await commitShelfDialog();
+      if (!shelf) return;
+      shelfDialog.close();
+      shelfKey = `shelf:${shelf.id}`;
+      localStorage.setItem("tycitaj-shelf", shelfKey);
+      showView("shelf");
+      render();
+      startShelfScan(shelf.name);
     });
     $("#shelf-picker-link").addEventListener("keydown", (event) => {
       if (event.key !== "Enter") return;
@@ -10150,38 +10402,67 @@
       }
       const returned = event.target.closest("[data-detail-return]");
       if (!returned) return;
-      const book = books.find((item) => item.id === returned.dataset.detailReturn);
+      await markLoanReturned(books.find((item) => item.id === returned.dataset.detailReturn));
+    });
+
+    // Vrátenie knihy. Pri požičanej knihe (napr. z knižnice) sa podľa prečítaných strán zmení aj stav:
+    // dočítaná kniha je Prečítané, rozčítaná Nedočítané (so stranou pre štatistiky), nikdy neostane v stave Čítam.
+    async function markLoanReturned(book) {
       const loan = book && loanInfo(book);
       if (!loan) return;
+      const borrowed = loan.kind === "borrowed";
+      const total = Number(book.totalPages) > 0 ? Number(book.totalPages) : 0;
+      const page = Number(book.currentPage) || 0;
+      const readAll = book.status === "Prečítané" || (total > 0 && page >= total);
+      const inProgress = book.status === "Čítam" || book.status === "Pozastavené";
+      // Bez počtu strán sa nedá zistiť, či je kniha dočítaná: rozhodne používateľ.
+      const askStatus = borrowed && inProgress && !readAll && !total;
+      const sentences = [borrowed ?
+        `„${book.title}“ sa označí ako vrátená a presunie sa medzi knihy, ktoré nevlastníš.` :
+        `„${book.title}“ sa označí ako vrátená späť do tvojej knižnice.`];
+      if (borrowed && readAll && book.status !== "Prečítané") sentences.push("Kniha je dočítaná, stav sa zmení na Prečítané.");
+      if (borrowed && inProgress && !readAll && total) sentences.push(`Kniha nie je dočítaná (strana ${page} z ${total}), stav sa zmení na Nedočítané.`);
+      if (askStatus) sentences.push("Vyber, či je kniha dočítaná.");
       const confirmed = await askConfirm({
         title: "Označiť ako vrátenú?",
-        message: loan.kind === "borrowed" ?
-          `„${book.title}“ sa označí ako vrátená a presunie sa medzi knihy, ktoré nevlastníš.` :
-          `„${book.title}“ sa označí ako vrátená späť do tvojej knižnice.`,
+        message: sentences.map(translateUi).join(" "),
         confirmLabel: "Vrátená",
         cancelLabel: "Zrušiť",
-        tone: "primary"
+        tone: "primary",
+        choices: askStatus ? [
+          { value: "dnf", label: "Nedočítané", hint: page ? `Čítanie skončilo na strane ${page}.` : "Kniha sa nedočítala." },
+          { value: "read", label: "Prečítané", hint: "Kniha je dočítaná celá." }
+        ] : null
       });
       if (!confirmed) return;
+      const choice = askStatus ? confirmChoice() : "";
+      let statusChange = {};
+      if (borrowed && (readAll || choice === "read")) {
+        if (book.status !== "Prečítané") {
+          statusChange = { status: "Prečítané", completedAt: book.completedAt || new Date().toISOString(), ...(total ? { currentPage: total } : {}) };
+        }
+      } else if (borrowed && inProgress) {
+        statusChange = { status: "Nedočítané", dnfAt: new Date().toISOString(), dnfPage: page };
+      }
       const loanHistory = [...(Array.isArray(book.loanHistory) ? book.loanHistory : []),
         { kind: loan.kind, who: loan.who, from: loan.from, due: loan.due, returned: dateFieldValue("") }].slice(-30);
-      const cleared = loan.kind === "borrowed" ?
+      const cleared = borrowed ?
         { ownership: "Nevlastním", loanFrom: "", loanDate: "", loanDue: "" } :
         { lentOut: false, lentTo: "", lentDate: "", lentDue: "" };
       try {
         await api(`/api/books/${encodeURIComponent(book.id)}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...book, ...cleared, loanHistory })
+          body: JSON.stringify({ ...book, ...cleared, ...statusChange, loanHistory })
         });
         await loadBooks();
         const updated = books.find((item) => item.id === book.id);
         if (updated && bookDetailsDialog.open) openBookDetails(updated);
-        showToast("Kniha je označená ako vrátená.", "ok");
+        showToast(statusChange.status ? `Kniha je vrátená a presunutá do stavu ${statusChange.status}.` : "Kniha je označená ako vrátená.", "ok");
       } catch (error) {
         showToast(`Zmenu sa nepodarilo uložiť: ${error.message}`);
       }
-    });
+    }
     $("#dnf-form").addEventListener("submit", saveDnf);
     $("#dnf-close").addEventListener("click", () => dnfDialog.close());
     $("#dnf-cancel").addEventListener("click", () => dnfDialog.close());
@@ -10195,6 +10476,11 @@
       if (event.target.closest("[data-loan-open-shelf]")) {
         document.querySelector('.nav button[data-view="shelf"]').click();
         selectShelf("loan");
+        return;
+      }
+      const returnButton = event.target.closest("[data-loan-return]");
+      if (returnButton) {
+        void markLoanReturned(books.find((entry) => entry.id === returnButton.dataset.loanReturn));
         return;
       }
       const item = event.target.closest("[data-book-details]");
