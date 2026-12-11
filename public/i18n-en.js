@@ -1339,6 +1339,9 @@ window.TYCITAJ_EN = {
   "Na Martinuse sa nenašla, hľadám na Databáze knih…": "Not found on Martinus, searching Databáze knih…",
   "Kniha sa našla na Databáze knih. Skontroluj údaje (počet strán) a ulož.": "The book was found on Databáze knih. Check the details (page count) and save.",
   "V tejto časti sa nenašiel text. Vyber väčšiu časť alebo odfoť stranu ostrejšie.": "No text was found in this part. Select a larger part or take a sharper photo.",
+  "Zmeniť zobrazované meno": "Change display name",
+  "Zobrazované meno": "Display name",
+  "Meno, ktoré uvidíš v aplikácii a pri zdieľaných poličkách. Prázdne pole vráti meno z Google účtu.": "The name shown in the app and on shared shelves. Leave it empty to use your Google account name.",
   "{n} kniha": "{n} book",
   "{n} knihy": "{n} books"
 };

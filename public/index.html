@@ -310,7 +310,16 @@
     .profile-avatar { display: grid; width: 50px; height: 50px; flex: 0 0 50px; place-items: center; overflow: hidden; border: 1px solid var(--l-dbe3d6); border-radius: 50%; background: var(--b-e6ede1); color: var(--t-49624d); }
     .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
     .profile-avatar svg { width: 23px; height: 23px; fill: currentColor; stroke: none; }
-    .profile-card-copy { display: grid; min-width: 0; gap: 4px; }
+    .profile-card-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
+    .profile-name-line { display: flex; min-width: 0; align-items: center; gap: 6px; }
+    .profile-name-line strong { min-width: 0; }
+    .profile-name-line[hidden], .profile-name-form[hidden] { display: none; }
+    .profile-name-edit { display: grid; width: 30px; height: 30px; flex: none; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--t-81847b); cursor: pointer; }
+    .profile-name-edit:hover, .profile-name-edit:focus-visible { background: var(--b-f3f1eb); color: var(--t-49624d); }
+    .profile-name-edit svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .profile-name-form { display: grid; gap: 6px; }
+    .profile-name-hint { color: var(--t-81847b); font-size: 11px; line-height: 1.4; }
+    .profile-name-actions { display: flex; justify-content: flex-end; gap: 6px; }
     .profile-card-copy strong, .profile-card-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .profile-card-copy strong { font: 600 16px "Playfair Display", serif; }
     .profile-card-copy small { color: var(--t-81847b); font-size: 11px; }
@@ -864,8 +873,15 @@
     .shelf-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
     #shelf-more-reset { justify-self: start; }
     @media (max-width: 600px) {
-      .reading-today { grid-template-columns: 1fr; gap: 10px; }
-      .today-card { padding: 14px; }
+      /* Séria čítania a Dnes vedľa seba ako dve štvorcové dlaždice. */
+      .reading-today { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .today-card { display: flex; flex-direction: column; align-items: flex-start; align-self: stretch; gap: 10px; aspect-ratio: 1; padding: 14px; }
+      .today-icon { width: 38px; height: 38px; border-radius: 12px; }
+      .today-icon svg { width: 20px; height: 20px; }
+      .today-copy { width: 100%; }
+      .today-copy strong { font-size: 22px; }
+      .today-copy em { font-size: 11.5px; }
+      .today-meter { width: 100%; margin-top: auto; }
       .next-read { width: 106px; flex-basis: 106px; }
       .next-read-cover { width: 106px; height: 157px; }
     }
@@ -1028,8 +1044,13 @@
       body.reading-open .fab-add { display: none; }
     }
     /* Podrobnosti knihy */
-    .rating-stars { position: relative; display: inline-block; color: var(--t-dcd6c8); font-size: 17px; letter-spacing: 2px; line-height: 1; white-space: nowrap; }
-    .rating-stars span { position: absolute; top: 0; left: 0; overflow: hidden; color: var(--t-c99a3a); }
+    /* Hviezdičky sú SVG; prázdna časť má obrys, aby bolo vidno, kam siaha výplň (štvrtiny). */
+    .rating-stars { display: inline-flex; align-items: center; gap: 2px; font-size: 17px; line-height: 1; white-space: nowrap; --star-on: var(--t-c99a3a); }
+    .star { position: relative; display: inline-block; flex: none; width: 1em; height: 1em; }
+    .star svg, .martinus-score svg { display: block; width: 1em; height: 1em; overflow: visible; }
+    .star-fill { position: absolute; top: 0; bottom: 0; left: 0; overflow: hidden; }
+    .star-empty path { fill: var(--t-dcd6c8); fill-opacity: .5; stroke: var(--star-on, var(--t-c99a3a)); stroke-opacity: .55; stroke-width: 1.4; stroke-linejoin: round; }
+    .star-full path { fill: var(--star-on, var(--t-c99a3a)); stroke: var(--star-on, var(--t-c99a3a)); stroke-width: 1.4; stroke-linejoin: round; }
     .book-details-eyebrow { font-size: 11px; }
     .book-details-content { --bd-pad: 24px; padding: 20px var(--bd-pad) 0; }
     .book-details-intro { grid-template-columns: 124px minmax(0, 1fr); gap: 20px; padding: 16px; border: 1px solid var(--l-e3dccb); border-radius: 20px; background: radial-gradient(ellipse at 100% 0, var(--b-e2ebdd) 0, transparent 50%), radial-gradient(ellipse at 0 100%, var(--b-f6e3d2) 0, transparent 46%), var(--b-fffdf8); }
@@ -1098,6 +1119,7 @@
     .faq-list summary { padding: 12px 14px; color: var(--t-242822); font-size: 14px; font-weight: 600; cursor: pointer; list-style-position: inside; }
     .faq-list details[open] summary { border-bottom: 1px solid var(--l-e7e4dc); }
     .faq-list details p { margin: 0; padding: 10px 14px 12px; color: var(--t-5d6158); font-size: 13px; line-height: 1.55; }
+    .faq-list .faq-action { padding: 0 14px 14px; }
     .profile-row:last-child { padding-bottom: 0; }
     .profile-row-copy { min-width: 0; }
     .profile-row-copy strong { display: block; font-size: 14px; }
@@ -1390,7 +1412,7 @@
     .toast[popover]:popover-open { display: flex; }
     /* Hodnotenie */
     .card-rating { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; }
-    .card-rating .rating-stars { font-size: 13px; letter-spacing: 1px; }
+    .card-rating .rating-stars { gap: 1px; font-size: 13px; }
     .card-rating strong { font-size: 12px; }
     .card-rating small { color: var(--t-81847b); font-size: 10px; }
     .card-rating.is-own small { color: var(--t-8a6420); font-weight: 700; }
@@ -1403,9 +1425,7 @@
     /* Moje hodnotenie: ťuknutie alebo ťahanie prstom po hviezdičkách, krok 0,25. */
     .rating-slider { display: inline-flex; margin-left: -4px; padding: 2px 0; border-radius: 10px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
     .rating-slider:focus-visible { outline: 2px solid var(--l-49624d); outline-offset: 2px; }
-    .rs-star { position: relative; display: inline-block; width: 36px; height: 42px; color: var(--t-d6d0c1); font-size: 31px; line-height: 42px; text-align: center; transition: transform .12s; }
-    .rs-fill { position: absolute; top: 0; left: 0; height: 100%; overflow: hidden; color: var(--t-c99a3a); }
-    .rs-fill > span { display: block; width: 36px; text-align: center; }
+    .rs-star { display: inline-grid; width: 36px; height: 42px; place-items: center; font-size: 30px; --star-on: var(--t-c99a3a); transition: transform .12s; }
     .rating-slider.is-dragging .rs-star { transform: scale(1.06); }
     .bd-rating-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
     .bd-rating-clear { min-height: 32px; padding: 0 6px; border: 0; background: none; color: var(--t-81847b); font-size: 12px; text-decoration: underline; }
@@ -1483,7 +1503,7 @@
     .rating-star { width: 34px; height: 40px; font-size: 27px; }
     .bd-progress { margin-top: 12px; }
     .card-rating small { color: var(--t-81847b); font-size: 11px; }
-    .card-rating:not(.is-own) .rating-stars span { color: var(--t-8fa58a); }
+    .card-rating:not(.is-own) .rating-stars { --star-on: var(--t-8fa58a); }
     .card-rating.is-own strong { color: var(--t-8a6420); }
     /* Úprava knihy vyzerá ako podrobnosti knihy */
     .form-hero { display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: start; gap: 18px; padding: 16px; border: 1px solid var(--l-e3dccb); border-radius: 20px; background: radial-gradient(ellipse at 100% 0, var(--b-e2ebdd) 0, transparent 50%), radial-gradient(ellipse at 0 100%, var(--b-f6e3d2) 0, transparent 46%), var(--b-fffdf8); }
@@ -2032,7 +2052,15 @@
     <div class="profile-content">
       <section class="profile-card" aria-label="Informácie o účte">
         <span class="profile-avatar"><img id="profile-avatar" alt="" aria-hidden="true" hidden><svg id="profile-avatar-placeholder" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"></circle><path d="M5 20.5c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"></path></svg></span>
-        <span class="profile-card-copy"><strong id="profile-name"></strong><small id="profile-email"></small></span>
+        <span class="profile-card-copy">
+          <span class="profile-name-line" id="profile-name-line"><strong id="profile-name"></strong><button class="profile-name-edit" id="profile-name-edit" type="button" title="Zmeniť zobrazované meno" aria-label="Zmeniť zobrazované meno"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"></path></svg></button></span>
+          <form class="profile-name-form" id="profile-name-form" hidden>
+            <input class="form-control" id="profile-nickname" type="text" maxlength="40" autocomplete="nickname" aria-label="Zobrazované meno">
+            <span class="profile-name-hint">Meno, ktoré uvidíš v aplikácii a pri zdieľaných poličkách. Prázdne pole vráti meno z Google účtu.</span>
+            <span class="profile-name-actions"><button class="button" id="profile-name-cancel" type="button">Zrušiť</button><button class="button primary" type="submit">Uložiť</button></span>
+          </form>
+          <small id="profile-email"></small>
+        </span>
       </section>
       <div class="profile-stats" id="profile-stats" role="group" aria-label="Čitateľský súhrn"></div>
       <section class="profile-section profile-panel" aria-labelledby="profile-history-title">
@@ -2073,7 +2101,6 @@
             <a class="button" id="drive-open-folder" href="https://drive.google.com/" target="_blank" rel="noopener" hidden>Otvoriť na Drive</a>
             <button class="button primary" id="drive-allow" type="button" hidden>Povoliť Google Drive</button>
             <button class="button" id="drive-sync-now" type="button">Synchronizovať</button>
-            <button class="button" id="drive-recover" type="button" title="Porovná knižnicu so staršími verziami na Drive a so zálohou na serveri a ponúkne vrátiť knihy, ktoré chýbajú.">Hľadať stratené knihy</button>
           </div>
         </div>
         <div class="profile-row">
@@ -2099,7 +2126,7 @@
       <section class="profile-panel" aria-labelledby="faq-title">
         <h3 id="faq-title">Časté otázky</h3>
         <div class="faq-list">
-          <details><summary>Čo robí tlačidlo „Hľadať stratené knihy“?</summary><p>Porovná aktuálnu knižnicu so staršími verziami súboru na Google Drive a so zálohou, ktorá vznikla pred presunom knižnice na Google Drive. Ak nájde knihy, ktoré v knižnici chýbajú, zobrazí ich a opýta sa, či ich má obnoviť. Nič nevymaže a bez tvojho potvrdenia nič nezmení. Aplikácia túto kontrolu raz vykoná automaticky, tlačidlo slúži na jej opakované spustenie.</p></details>
+          <details><summary>Čo robí tlačidlo „Hľadať stratené knihy“?</summary><p>Porovná aktuálnu knižnicu so staršími verziami súboru na Google Drive a so zálohou, ktorá vznikla pred presunom knižnice na Google Drive. Ak nájde knihy, ktoré v knižnici chýbajú, zobrazí ich a opýta sa, či ich má obnoviť. Nič nevymaže a bez tvojho potvrdenia nič nezmení. Aplikácia túto kontrolu raz vykoná automaticky, tlačidlo slúži na jej opakované spustenie.</p><div class="faq-action"><button class="button" id="drive-recover" type="button" hidden>Hľadať stratené knihy</button></div></details>
           <details><summary>Kde sú uložené moje knihy?</summary><p>Knižnica je uložená v priečinku TyCitaj na tvojom Google Drive (súbor library.json). Kópia zostáva aj v zariadení, aby aplikácia fungovala bez pripojenia na internet. Zmeny sa zosynchronizujú, keď je zariadenie znova online. Úplnú zálohu si môžeš stiahnuť tlačidlom Exportovať knižnicu.</p></details>
           <details><summary>Aký je rozdiel medzi poličkou s vybranými knihami a poličkou podľa filtra?</summary><p>Do poličky s vybranými knihami pridávaš knihy zaškrtnutím v okne poličky (tlačidlo Pridať knihy alebo Upraviť). Polička podľa filtra sa napĺňa automaticky, napríklad všetkými e‑knihami alebo knihami v stave Chcem čítať. Typ poličky môžeš kedykoľvek zmeniť v okne Upraviť poličku.</p></details>
           <details><summary>Ako funguje zdieľaná polička?</summary><p>Keď s tebou niekto zdieľa poličku, pri jej pridaní si vyberieš jednu z dvoch možností. Pri možnosti Odoberať zmeny sa polička aktualizuje vždy, keď ju autor upraví: nové knihy pribudnú a odobraté knihy z poličky zmiznú, v knižnici však zostanú. Možnosť Len kópia prevezme knihy iba raz. Odoberanie zmien vypneš v okne Upraviť poličku. Poličky, ktoré zdieľaš ty, sa ostatným aktualizujú automaticky. Ak zdieľanú poličku vymažeš a odkaz ponecháš, poličku obnovíš otvorením odkazu.</p></details>
@@ -2640,7 +2667,7 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=37"></script>
+  <script src="/i18n-en.js?v=38"></script>
   <script src="/capacitor.js?v=9.0.0"></script>
   <script src="/native-android.js?v=12"></script>
   <script>
@@ -2851,6 +2878,12 @@
 
     // Stav Google Drive v Nastaveniach: kedy sa naposledy synchronizovalo a odkaz na priečinok.
     function renderDriveSyncRow() {
+      // Tlačidlo na hľadanie stratených kníh je v častých otázkach, nie v riadku Google Drive.
+      const recover = $("#drive-recover");
+      if (recover) {
+        recover.hidden = !driveMode || !localLibrary || demoMode;
+        recover.disabled = recoveringBooks || !navigator.onLine;
+      }
       const row = $("#drive-sync-row");
       if (!row) return;
       row.hidden = !driveMode || !localLibrary || demoMode;
@@ -2871,7 +2904,6 @@
       if (localLibrary.driveFolderId) folder.href = `https://drive.google.com/drive/folders/${encodeURIComponent(localLibrary.driveFolderId)}`;
       $("#drive-allow").hidden = driveStatus !== "auth";
       $("#drive-sync-now").disabled = Boolean(driveSyncRunning) || !navigator.onLine;
-      $("#drive-recover").disabled = recoveringBooks || !navigator.onLine;
     }
 
     async function updateSyncStatus() {
@@ -3270,7 +3302,7 @@
     class DriveAuthError extends Error {}
 
     function emptyLocalLibrary() {
-      return { version: 2, books: [], deleted: {}, shelves: [], shelvesUpdatedAt: "", timer: null, changeSeq: 0, syncedSeq: 0, driveFileId: "", driveFolderId: "", driveVersion: "", migrated: false, legacyCleanup: false };
+      return { version: 2, books: [], deleted: {}, shelves: [], shelvesUpdatedAt: "", timer: null, profile: null, changeSeq: 0, syncedSeq: 0, driveFileId: "", driveFolderId: "", driveVersion: "", migrated: false, legacyCleanup: false };
     }
 
     async function readLocalLibrary(email) {
@@ -3504,7 +3536,8 @@
         deleted: localLibrary.deleted,
         shelves: localLibrary.shelves,
         shelvesUpdatedAt: localLibrary.shelvesUpdatedAt,
-        timer: localLibrary.timer
+        timer: localLibrary.timer,
+        profile: localLibrary.profile || null
       };
     }
 
@@ -3581,7 +3614,12 @@
       for (const id of Object.keys(deleted)) if ((Date.parse(deleted[id]) || 0) < cutoff) delete deleted[id];
       const remoteShelves = String(remote.shelvesUpdatedAt || "") > String(local.shelvesUpdatedAt || "");
       const remoteTimer = (Number(remote.timer && remote.timer.updatedAt) || 0) > (Number(local.timer && local.timer.updatedAt) || 0);
+      // Prezývka: vyhrá novšia zmena.
+      const localProfile = local.profile && typeof local.profile === "object" ? local.profile : null;
+      const remoteProfile = remote.profile && typeof remote.profile === "object" ? remote.profile : null;
+      const profile = remoteProfile && String(remoteProfile.updatedAt || "") > String((localProfile && localProfile.updatedAt) || "") ? remoteProfile : localProfile;
       return {
+        profile,
         books,
         deleted,
         shelves: remoteShelves ? (Array.isArray(remote.shelves) ? remote.shelves : []) : local.shelves,
@@ -3595,7 +3633,8 @@
         (library.books || []).map((book) => `${book.id}@${book.updatedAt || ""}`).sort(),
         Object.keys(library.deleted || {}).sort(),
         library.shelvesUpdatedAt || "",
-        Number(library.timer && library.timer.updatedAt) || 0
+        Number(library.timer && library.timer.updatedAt) || 0,
+        (library.profile && library.profile.updatedAt) || ""
       ]);
     }
 
@@ -3644,6 +3683,7 @@
             setLocalBooks(localLibrary.books);
             customShelves = localLibrary.shelves;
             render();
+            renderAccountName();
             const remoteTimer = localLibrary.timer;
             if (remoteTimer && Number(remoteTimer.updatedAt) > previousTimer && Number(remoteTimer.updatedAt) > (Number(timer.updatedAt) || 0)) {
               adoptRemoteTimer(remoteTimer);
@@ -3943,10 +3983,8 @@
         name: user.name || "Čitateľ",
         picture: user.picture || ""
       };
-      $("#profile-name").textContent = currentAccount.name;
       $("#profile-email").textContent = currentAccount.email;
-      const firstName = String(currentAccount.name).trim().split(/\s+/)[0];
-      $("#welcome-heading").textContent = firstName ? `Vitaj späť, ${firstName}.` : "Vitaj späť.";
+      renderAccountName();
       [["#account-avatar", "#account-avatar-placeholder"], ["#profile-avatar", "#profile-avatar-placeholder"]]
         .forEach(([imageSelector, placeholderSelector]) => {
           const image = $(imageSelector);
@@ -3970,6 +4008,53 @@
       $("#account").hidden = false;
     }
 
+    // Zobrazované meno: prezývka, ktorú si používateľ zvolil, inak meno z Google účtu.
+    // V režime Google Drive je prezývka v knižnici (platí na všetkých zariadeniach), kópia je v localStorage.
+    function nicknameKey() {
+      return `tycitaj-nickname:${currentAccount ? currentAccount.email : ""}`;
+    }
+
+    function accountNickname() {
+      if (!currentAccount) return "";
+      const synced = localLibrary && localLibrary.profile;
+      if (synced && typeof synced.nickname === "string") return synced.nickname;
+      return localStorage.getItem(nicknameKey()) || "";
+    }
+
+    function googleFirstName() {
+      return String(currentAccount ? currentAccount.name : "").trim().split(/\s+/)[0];
+    }
+
+    // Meno pri zdieľanej poličke: celá prezývka, inak krstné meno z Google účtu.
+    function shareOwnerName() {
+      return accountNickname() || googleFirstName();
+    }
+
+    function renderAccountName() {
+      if (!currentAccount) return;
+      const nickname = accountNickname();
+      if (nickname) localStorage.setItem(nicknameKey(), nickname);
+      else localStorage.removeItem(nicknameKey());
+      $("#profile-name").textContent = nickname || currentAccount.name;
+      const greeting = nickname || googleFirstName();
+      $("#welcome-heading").textContent = greeting ? `Vitaj späť, ${greeting}.` : "Vitaj späť.";
+    }
+
+    async function saveNickname(value) {
+      if (!currentAccount) return;
+      const nickname = String(value || "").replace(/\s+/g, " ").trim().slice(0, 40);
+      if (nickname === accountNickname()) return;
+      if (nickname) localStorage.setItem(nicknameKey(), nickname);
+      else localStorage.removeItem(nicknameKey());
+      if (driveMode && localLibrary && !demoMode) {
+        localLibrary.profile = { nickname, updatedAt: new Date().toISOString() };
+        await commitLocalLibrary();
+      }
+      renderAccountName();
+      // Zdieľané poličky so zobrazeným menom sa znova zverejnia s novým menom.
+      scheduleShareRefresh();
+    }
+
     async function showOfflineAccount(cause) {
       if (!offlineStorageAvailable) return false;
       try {
@@ -3984,6 +4069,7 @@
           localLibrary = savedLibrary;
           customShelves = savedLibrary.shelves;
           shelvesLoaded = true;
+          renderAccountName();
         }
         books = cachedBooks;
         render();
@@ -4052,6 +4138,7 @@
         restoreTimer();
         if (driveMode) {
           await openDriveLibrary();
+          renderAccountName();
         } else {
           await syncPendingChanges(currentAccount.email);
           await loadBooks();
@@ -5711,7 +5798,30 @@
     function cardRatingMarkup(book) {
       const value = Math.max(0, Math.min(5, Number(book.rating) || 0));
       const label = value ? value.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : "";
-      return `<div class="card-rating is-own${value ? "" : " is-empty"}" title="${value ? "Moje hodnotenie" : "Zatiaľ bez môjho hodnotenia"}"><span class="rating-stars" aria-hidden="true">★★★★★<span style="width:${Math.round((value / 5) * 100)}%">★★★★★</span></span>${label ? `<strong>${escapeHtml(label)}</strong>` : ""}</div>`;
+      return `<div class="card-rating is-own${value ? "" : " is-empty"}" title="${value ? "Moje hodnotenie" : "Zatiaľ bez môjho hodnotenia"}"><span class="rating-stars" aria-hidden="true">${starRow(value)}</span>${label ? `<strong>${escapeHtml(label)}</strong>` : ""}</div>`;
+    }
+
+    // Hviezdička ako SVG. Zafarbená časť zodpovedá ploche hviezdičky, nie šírke rámčeka,
+    // takže 0,25, 0,5 a 0,75 sa dajú rozlíšiť (pri znaku ★ padla štvrtina takmer do prázdna).
+    function starSvg(kind) {
+      return `<svg class="star-${kind}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.7 15 8.77 22.65 9.44 16.85 14.48 18.58 21.96 12 18 5.42 21.96 7.15 14.48 1.35 9.44 9 8.77Z"></path></svg>`;
+    }
+
+    // Šírka výplne (v % hviezdičky) pre podiel plochy 0 až 1; tabuľka je po 0,05 pre tvar zo starSvg.
+    function starFillWidth(fraction) {
+      const table = [0, 23, 27.9, 31, 34, 37.1, 40.2, 42.9, 45.4, 47.8, 50, 52.2, 54.5, 57.1, 59.8, 62.8, 65.9, 69, 72, 76.9, 100];
+      const value = Math.max(0, Math.min(1, Number(fraction) || 0)) * 20;
+      const index = Math.min(19, Math.floor(value));
+      const x = table[index] + (table[index + 1] - table[index]) * (value - index);
+      return `${Math.round(x * 10) / 10}%`;
+    }
+
+    function starIcon(fraction) {
+      return `<span class="star">${starSvg("empty")}<span class="star-fill" style="width:${starFillWidth(fraction)}">${starSvg("full")}</span></span>`;
+    }
+
+    function starRow(value) {
+      return [1, 2, 3, 4, 5].map((star) => starIcon(value - star + 1)).join("");
     }
 
     // Hodnotenie od čitateľov inde: zdroj si používateľ volí v profile (Martinus, Google Books, Open Library).
@@ -5773,7 +5883,7 @@
 
     function ratingSourceButton(book, cache) {
       const { source, value } = externalRating(book, cache);
-      const score = value ? `<span class="martinus-score">${escapeHtml(value.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }))}<i aria-hidden="true">★</i></span>` : "";
+      const score = value ? `<span class="martinus-score">${escapeHtml(value.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }))}<i aria-hidden="true">${starSvg("full")}</i></span>` : "";
       const label = value ? `Hodnotenie ${value.toLocaleString(uiLocale())} z 5` : "Otvoriť knihu";
       return `<button class="martinus-action" type="button" data-martinus="${escapeHtml(book.id)}" title="${escapeHtml(`${label} · ${source.name}`)}" aria-label="${escapeHtml(`${book.title}: ${label} · ${source.name}`)}">${score}${source.mark}</button>`;
     }
@@ -5793,20 +5903,19 @@
     }
 
     function ratingFillWidths(value) {
-      return [1, 2, 3, 4, 5].map((star) => `${Math.round(Math.max(0, Math.min(1, value - star + 1)) * 100)}%`);
+      return [1, 2, 3, 4, 5].map((star) => starFillWidth(value - star + 1));
     }
 
     function myRatingMarkup(book) {
       const rating = Number(book.rating) || 0;
-      const stars = ratingFillWidths(rating).map((width) =>
-        `<span class="rs-star" aria-hidden="true">★<span class="rs-fill" style="width:${width}"><span>★</span></span></span>`).join("");
+      const stars = [1, 2, 3, 4, 5].map((star) => `<span class="rs-star" aria-hidden="true">${starIcon(rating - star + 1)}</span>`).join("");
       return `<div class="bd-my-rating"><span class="bd-my-rating-title">Moje hodnotenie</span><div class="bd-rating-row"><div class="rating-slider" id="my-rating" role="slider" tabindex="0" aria-label="Moje hodnotenie knihy" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${rating}" aria-valuetext="${escapeHtml(ratingText(rating))}" data-rating="${rating}">${stars}</div><button class="bd-rating-clear" type="button" data-rating-clear${rating ? "" : " hidden"}>Zrušiť hodnotenie</button></div><span class="bd-rating-note" id="book-details-my-rating-label">${escapeHtml(ratingText(rating))}</span></div>`;
     }
 
     // Náhľad hodnotenia počas ťahania (bez ukladania).
     function previewMyRating(slider, value) {
       ratingFillWidths(value).forEach((width, index) => {
-        slider.children[index].querySelector(".rs-fill").style.width = width;
+        slider.children[index].querySelector(".star-fill").style.width = width;
       });
       slider.setAttribute("aria-valuenow", String(value));
       slider.setAttribute("aria-valuetext", ratingText(value));
@@ -7256,7 +7365,7 @@
       const value = Math.max(0, Math.min(5, rating.value));
       const label = value.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
       const count = rating.count ? ` · ${rating.count} hodnotení` : "";
-      return `<span class="bd-my-rating-title">Čitatelia na Martinuse</span><span class="bd-rating-line"><span class="rating-stars" aria-hidden="true">★★★★★<span style="width:${Math.round((value / 5) * 100)}%">★★★★★</span></span><strong>${escapeHtml(label)}</strong></span><span class="bd-rating-note">z 5${escapeHtml(count)}</span>`;
+      return `<span class="bd-my-rating-title">Čitatelia na Martinuse</span><span class="bd-rating-line"><span class="rating-stars" aria-hidden="true">${starRow(value)}</span><strong>${escapeHtml(label)}</strong></span><span class="bd-rating-note">z 5${escapeHtml(count)}</span>`;
     }
 
     function openBookDetails(book) {
@@ -8824,7 +8933,7 @@
         const share = await api("/api/shares", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ shelfKey: shelf.key, title: shelf.name, showName: $("#share-show-name").checked, books: shelfShareBooks(shelf) })
+          body: JSON.stringify({ shelfKey: shelf.key, title: shelf.name, showName: $("#share-show-name").checked, ownerName: shareOwnerName(), books: shelfShareBooks(shelf) })
         });
         ownShares = [...(ownShares || []).filter((item) => item.id !== share.id), share];
         ownSharesCache = null;
@@ -8907,7 +9016,8 @@
         if (!shelf) continue;
         const current = { ...shelf, matches: shelfMatcher(shelf) };
         const payload = shelfShareBooks(current);
-        const hash = JSON.stringify([shelf.name, payload]);
+        // Pri zobrazenom mene je v porovnaní aj meno, takže zmena prezývky zdieľanie znova zverejní.
+        const hash = JSON.stringify(share.showName ? [shelf.name, payload, shareOwnerName()] : [shelf.name, payload]);
         if (hashes[share.id] === hash) continue;
         // Prvé spustenie na zariadení: zoznam sa len zapamätá, ak sa obsahom zhoduje so zdieľaným.
         if (!hashes[share.id] && share.count === payload.length && share.title === shelf.name) {
@@ -8919,7 +9029,7 @@
           const updated = await api("/api/shares", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ shelfKey: share.shelfKey, title: shelf.name, showName: share.showName, books: payload })
+            body: JSON.stringify({ shelfKey: share.shelfKey, title: shelf.name, showName: share.showName, ownerName: shareOwnerName(), books: payload })
           });
           ownSharesCache = ownSharesCache.map((item) => item.id === updated.id ? updated : item);
           hashes[share.id] = hash;
@@ -9162,7 +9272,7 @@
           await api("/api/shares", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ shareId: share.id, shelfKey: `shelf:${shelf.id}`, title: name, showName: share.showName, books: share.books })
+            body: JSON.stringify({ shareId: share.id, shelfKey: `shelf:${shelf.id}`, title: name, showName: share.showName, ownerName: shareOwnerName(), books: share.books })
           });
         }
         ownSharesCache = null;
@@ -10874,6 +10984,25 @@
       if (driveStatus === "") showToast("Knižnica je synchronizovaná s Google Drive.");
     });
     $("#drive-recover").addEventListener("click", () => { void recoverLostBooks(true); });
+    // Zobrazované meno (prezývka) v profile.
+    const closeNicknameForm = () => {
+      $("#profile-name-form").hidden = true;
+      $("#profile-name-line").hidden = false;
+    };
+    $("#profile-name-edit").addEventListener("click", () => {
+      const input = $("#profile-nickname");
+      input.value = accountNickname();
+      input.placeholder = currentAccount ? currentAccount.name : "";
+      $("#profile-name-line").hidden = true;
+      $("#profile-name-form").hidden = false;
+      input.focus();
+    });
+    $("#profile-name-cancel").addEventListener("click", closeNicknameForm);
+    $("#profile-name-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      await saveNickname($("#profile-nickname").value);
+      closeNicknameForm();
+    });
     $("#import-merge").addEventListener("click", () => { void importNewBooksOnly(); });
     window.addEventListener("online", () => { if (driveMode) scheduleDriveSync(500); });
     $("#sync-retry").addEventListener("click", async () => {

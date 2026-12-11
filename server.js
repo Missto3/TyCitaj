@@ -743,6 +743,8 @@ app.post("/api/shares", async (req, res, next) => {
       if (!existing && own.length >= 100) return { error: "Zdieľať môžeš najviac 100 zoznamov." };
       const now = new Date().toISOString();
       const firstName = String(req.user.name || "").trim().split(/\s+/)[0];
+      // Prezývka z profilu v aplikácii; bez nej krstné meno z Google účtu.
+      const chosenName = String(body.ownerName || "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
       const base = existing ? await migrateShareToCode(existing) : null;
       const share = {
         id: base ? base.id : await newShareCode(),
@@ -750,7 +752,7 @@ app.post("/api/shares", async (req, res, next) => {
         owner: shareOwner(req.user.email),
         shelfKey,
         title,
-        ownerName: body.showName && firstName && !firstName.includes("@") ? firstName.slice(0, 40) : "",
+        ownerName: !body.showName ? "" : chosenName || (firstName && !firstName.includes("@") ? firstName.slice(0, 40) : ""),
         books: publicShareBooks(body.books),
         createdAt: existing ? existing.createdAt : now,
         updatedAt: now
