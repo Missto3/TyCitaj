@@ -571,8 +571,12 @@
     .book-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr)); gap: 13px; }
     .book-list-card { position: relative; display: grid; min-width: 0; min-height: 112px; grid-template-columns: 58px minmax(0, 1fr) 40px; align-items: center; gap: 13px; padding: 13px 15px; border: 1px solid var(--l-e9e6de); border-radius: 13px; background: var(--b-fffefa); box-shadow: 0 3px 11px var(--s-363c3008); transition: border-color .16s, box-shadow .16s, transform .16s; }
     .book-list-card:hover { border-color: var(--l-d3ddce); box-shadow: 0 8px 20px var(--s-363c3010); transform: translateY(-1px); }
-    .book-list-card.is-read { border: 2px solid var(--l-a3bc99); background: var(--b-f9fcf7); }
-    .book-list-card.is-reading { border-color: var(--l-e6d3a3); background: var(--b-fffaf0); }
+    /* Zoznam bez kariet: obyčajné riadky oddelené linkou. */
+    .book-list { gap: 0 24px !important; }
+    .book-list-card, .book-list-card.is-read, .book-list-card.is-reading { min-height: 0; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--l-e9e6de); border-radius: 0; background: transparent; box-shadow: none; }
+    .book-list-card:hover { border-color: var(--l-e9e6de); background: var(--b-f4f2ec); box-shadow: none; transform: none; }
+    .book-list-card .book-list-edit { border-color: transparent; background: transparent; color: var(--t-81847b); }
+    .book-list-meta .book-list-detail { display: inline; margin: 0 0 0 2px; }
     .book-list-open { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; border: 0; border-radius: inherit; background: transparent; }
     .book-list-open:focus-visible { outline: 3px solid var(--l-789275); outline-offset: 3px; }
     .book-list-cover { display: grid; width: 58px; height: 78px; place-items: center; overflow: hidden; border-radius: 5px; background: var(--b-ece7dc); box-shadow: 0 2px 5px var(--s-24282218); }
@@ -778,17 +782,14 @@
     .app.list-view-active .now-reading, .app.stats-view-active .now-reading, .app.shelf-view-active .now-reading { display: none; }
     .app.shelf-view-active .timer { display: none; }
     /* Záložka Čítanie */
-    .reading-today { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 26px; }
-    .today-card { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 4px 13px; padding: 16px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: var(--b-fffefa); }
-    .today-icon { display: grid; width: 46px; height: 46px; place-items: center; border-radius: 14px; background: var(--b-e2ebdd); color: var(--t-49624d); }
-    .today-streak.is-on .today-icon { background: var(--b-fffaf0); color: var(--t-c99a3a); }
-    .today-icon svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
-    .today-copy { display: grid; gap: 2px; min-width: 0; }
-    .today-copy small { color: var(--t-81847b); font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
-    .today-copy strong { font: 600 25px "Playfair Display", serif; }
-    .today-copy em { color: var(--t-81847b); font-size: 12px; font-style: normal; line-height: 1.4; }
-    .today-meter { grid-column: 1 / -1; height: 6px; margin-top: 8px; overflow: hidden; border-radius: 999px; background: var(--b-e6e2d6); }
-    .today-meter i { display: block; height: 100%; border-radius: inherit; background: var(--b-7f9c7b); }
+    /* Séria, dnešný čas a týždeň v jednom tenkom riadku bez kariet. */
+    .reading-today { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin: 2px 0 28px; padding: 0 2px 18px; border-bottom: 1px solid var(--l-e9e6de); }
+    .today-stat { display: inline-flex; align-items: center; gap: 7px; color: var(--t-81847b); font-size: 13px; }
+    .today-stat svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .today-stat.is-on svg { color: var(--t-c99a3a); }
+    .today-stat strong { color: var(--t-242822); font: 600 20px/1 "Playfair Display", serif; }
+    .today-week { display: flex; align-items: flex-end; gap: 6px; margin-left: auto; }
+    .today-week .now-week-day i { width: 10px; height: 26px; }
     .next-reads { margin-bottom: 26px; }
     .next-reads-all { padding: 0; border: 0; background: transparent; color: var(--t-49624d); font-size: 12px; font-weight: 700; }
     /* Riadok sa posúva do strany, takže orezáva aj zvislo: miesto na zdvihnutie a tieň dáva vnútorný okraj, záporný okraj drží zarovnanie. */
@@ -824,6 +825,167 @@
     .shelf-heading-actions { display: flex; flex: 0 0 auto; gap: 8px; }
     .shelf-heading-side { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
     .shelf-heading-side .shelf-add { min-height: 40px; padding: 0 14px; border-radius: 12px; font-size: 13px; }
+    .shelf-view-toggle { display: inline-flex; min-height: 40px; flex: 0 0 auto; align-items: center; gap: 7px; padding: 0 13px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-fffefa); color: var(--t-242822); font-size: 13px; font-weight: 700; }
+    .shelf-view-toggle svg { width: 18px; height: 18px; }
+    .shelf-view-toggle:hover { background: var(--b-f4f2ec); }
+    /* 3D polička: drevo a chrbty majú pevné farby (z palety obálok), aby polička vyzerala rovnako v každej téme. */
+    .book-grid.is-spines { display: block; }
+    /* Polička s chrbtami: farbu chrbta dáva rozmazaný výrez skutočnej obálky (funguje pri každej obálke, aj bez CORS). */
+    .spine-shelf { --zone: 196px; --plank: 16px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--plank) 3px; padding: 0 16px var(--plank); border-top: 16px solid #33261c; border-radius: 16px; background:
+      linear-gradient(180deg, transparent var(--zone), #c39a6e var(--zone), #a47b53 calc(var(--zone) + 3px), #7a5739 calc(var(--zone) + var(--plank) - 3px), #4f3624 calc(var(--zone) + var(--plank))) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
+      radial-gradient(ellipse at 50% 0, #4a3828, #2a1f17 75%) padding-box; box-shadow: inset 0 12px 26px rgba(0, 0, 0, .4), 0 10px 24px var(--s-24282226); }
+    .spine { position: relative; display: block; overflow: hidden; width: var(--spine-w); height: var(--spine-h); margin: calc(var(--zone) - var(--spine-h)) 0 0; padding: 0; border: 0; border-radius: 3px 3px 1px 1px; background: linear-gradient(180deg, var(--spine-base), var(--spine-dark)); color: #fffaf2; cursor: pointer; box-shadow: 0 3px 6px rgba(0, 0, 0, .45); transform-origin: 50% 100%; transition: transform .25s cubic-bezier(.2, .8, .3, 1.2), box-shadow .25s; }
+    .spine-art, .b3-art { position: absolute; inset: -14px; background: var(--spine-cover, none) center / cover no-repeat; filter: blur(7px) saturate(1.35); transform: scale(1.15); }
+    .spine-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 16px 0; background:
+      linear-gradient(180deg, transparent 8px, rgba(255, 236, 200, .6) 8px, rgba(255, 236, 200, .6) 10px, transparent 10px, transparent calc(100% - 12px), rgba(255, 236, 200, .5) calc(100% - 12px), rgba(255, 236, 200, .5) calc(100% - 10px), transparent calc(100% - 10px)),
+      linear-gradient(90deg, rgba(0, 0, 0, .42), rgba(255, 255, 255, .16) 26%, rgba(255, 255, 255, .03) 52%, rgba(0, 0, 0, .4)), rgba(0, 0, 0, .22); }
+    .spine-title { overflow: hidden; min-height: 0; flex: 0 1 auto; max-height: calc(100% - 44px); font: 600 13px/1.05 "Playfair Display", serif; letter-spacing: .2px; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); white-space: nowrap; writing-mode: vertical-rl; }
+    .spine-author { overflow: hidden; max-height: 46%; color: rgba(255, 250, 242, .8); font-size: 9px; font-weight: 700; letter-spacing: .6px; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); text-transform: uppercase; white-space: nowrap; writing-mode: vertical-rl; }
+    .spine.is-reading::before { content: ""; position: absolute; z-index: 2; top: 0; right: 5px; width: 7px; height: 18px; background: #e3a548; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+    .spine:hover, .spine:focus-visible { z-index: 2; transform: translateY(-10px); box-shadow: 0 10px 14px rgba(0, 0, 0, .5); outline: none; }
+    .spine:focus-visible { box-shadow: 0 0 0 3px #ffe2aa; }
+    @media (max-width: 600px) { .spine-shelf { --zone: 168px; padding: 0 10px var(--plank); gap: var(--plank) 2px; } .spine { height: calc(var(--spine-h) * .86); margin-top: calc(var(--zone) - var(--spine-h) * .86); } .spine-title { font-size: 12px; } }
+
+    /* 3D kniha: skutočný kváder (obálka, chrbát, zadná strana, listy), otáča sa prstom a dá sa otvoriť. */
+    .book3d-dialog { width: min(560px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); padding: 0; overflow: hidden; border: 0; border-radius: 26px; background: radial-gradient(ellipse at 50% 30%, var(--b3-glow, #3b4a5a) 0, #15130f 72%); color: #fffaf2; }
+    .book3d-dialog::backdrop { background: rgba(10, 9, 7, .72); backdrop-filter: blur(4px); }
+    .b3-close { position: absolute; z-index: 3; top: 14px; right: 14px; display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid rgba(255, 255, 255, .2); border-radius: 50%; background: rgba(255, 255, 255, .08); color: inherit; font-size: 20px; }
+    .b3-stage { position: relative; display: grid; height: min(440px, 58dvh); place-items: center; perspective: 1300px; touch-action: none; cursor: grab; user-select: none; }
+    .b3-stage:active { cursor: grabbing; }
+    .b3-book { --w: 196px; --h: 294px; --d: 40px; position: relative; width: var(--w); height: var(--h); transform-style: preserve-3d; transition: transform .9s cubic-bezier(.2, .8, .25, 1); }
+    .b3-book.is-dragging { transition: none; }
+    .b3-face { position: absolute; overflow: hidden; backface-visibility: hidden; }
+    .b3-front, .b3-back { width: var(--w); height: var(--h); }
+    .b3-back { border-radius: 4px 2px 2px 4px; background: #2b2620; transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); }
+    .b3-back .b3-art { filter: blur(14px) saturate(1.3) brightness(.55); transform: scaleX(-1) scale(1.2); }
+    .b3-back-copy { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 24px 20px; font-size: 11px; line-height: 1.45; }
+    .b3-back-copy strong { font: 600 16px/1.2 "Playfair Display", serif; }
+    .b3-back-copy p { display: -webkit-box; overflow: hidden; margin: 0; color: rgba(255, 250, 242, .82); -webkit-box-orient: vertical; -webkit-line-clamp: 11; }
+    .b3-spine { left: calc(50% - var(--d) / 2); width: var(--d); height: var(--h); background: #3a3128; transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); }
+    .b3-spine .spine-face { padding: 18px 0; }
+    .b3-spine .spine-title { font-size: 14px; }
+    .b3-pages-r { left: calc(50% - var(--d) / 2); width: var(--d); height: var(--h); top: 0; background: repeating-linear-gradient(90deg, #f3ecdd 0 1px, #d8ccb4 1px 2px); transform: rotateY(90deg) translateZ(calc(var(--w) / 2 - .5px)); }
+    .b3-pages-t, .b3-pages-b { top: calc(50% - var(--d) / 2); width: var(--w); height: var(--d); background: repeating-linear-gradient(180deg, #f3ecdd 0 1px, #d8ccb4 1px 2px); }
+    .b3-pages-t { transform: rotateX(90deg) translateZ(calc(var(--h) / 2 - .5px)); }
+    .b3-pages-b { transform: rotateX(-90deg) translateZ(calc(var(--h) / 2 - .5px)); }
+    /* Predná doska je pánt: pri otvorení sa otočí okolo chrbta a ukáže prvú stranu. */
+    .b3-cover { position: absolute; inset: 0; transform: translateZ(calc(var(--d) / 2)); transform-origin: 0 50%; transform-style: preserve-3d; transition: transform 1.1s cubic-bezier(.3, .7, .2, 1); }
+    .b3-book.is-open .b3-cover { transform: translateZ(calc(var(--d) / 2)) rotateY(-168deg); }
+    .b3-front { border-radius: 2px 4px 4px 2px; background: #3a3128 center / cover no-repeat; box-shadow: inset 4px 0 6px rgba(0, 0, 0, .35), inset -1px 0 0 rgba(255, 255, 255, .18); }
+    .b3-front::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, rgba(255, 255, 255, .22), transparent 32%, transparent 70%, rgba(0, 0, 0, .18)); }
+    .b3-front-empty { display: flex; height: 100%; flex-direction: column; justify-content: center; gap: 8px; padding: 22px; font: 600 20px/1.2 "Playfair Display", serif; text-align: center; }
+    .b3-inside { width: var(--w); height: var(--h); background: #efe7d6; color: #5d5446; transform: rotateY(180deg); }
+    .b3-inside-copy { display: grid; height: 100%; place-content: center; gap: 6px; padding: 24px; text-align: center; font-size: 11px; }
+    .b3-inside-copy b { color: #3d362c; font: 600 15px "Playfair Display", serif; }
+    .b3-page { width: var(--w); height: var(--h); background: linear-gradient(90deg, #ddd2bd, #f7f1e4 9%, #f9f4e8); color: #2f2a22; transform: translateZ(calc(var(--d) / 2 - 1px)); }
+    .b3-page-copy { display: flex; height: 100%; flex-direction: column; gap: 8px; padding: 26px 20px 20px 24px; font-size: 11.5px; line-height: 1.45; }
+    .b3-page-copy small { color: #8a7d68; font-size: 9px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; }
+    .b3-page-copy h3 { margin: 0; font: 600 19px/1.15 "Playfair Display", serif; }
+    .b3-page-copy em { color: #6d6252; font-style: normal; }
+    .b3-page-copy .b3-progress { height: 4px; margin-top: auto; overflow: hidden; border-radius: 4px; background: #e2d8c4; }
+    .b3-page-copy .b3-progress span { display: block; height: 100%; background: #b0822a; }
+    .b3-page-copy .b3-stars svg { width: 15px; height: 15px; }
+    .b3-shadow { position: absolute; bottom: calc(50% - 175px); left: 50%; width: 240px; height: 26px; margin-left: -120px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0, 0, 0, .55), transparent 70%); pointer-events: none; }
+    .b3-info { padding: 0 22px 22px; text-align: center; }
+    .b3-info h2 { margin: 0; font: 600 22px/1.2 "Playfair Display", serif; }
+    .b3-info p { margin: 4px 0 0; color: rgba(255, 250, 242, .7); font-size: 13px; }
+    .b3-hint { margin-top: 10px !important; font-size: 12px !important; }
+    .b3-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+    .b3-actions button { min-height: 44px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, .3); border-radius: 14px; background: rgba(255, 255, 255, .08); color: #fffaf2; font-weight: 700; }
+    .b3-actions button.is-primary { border-color: #fffaf2; background: #fffaf2; color: #1d1a15; }
+    /* Svetlá téma: svetlé okno s jemným nádychom farby knihy. */
+    .book3d-dialog.is-light { background: radial-gradient(ellipse at 50% 32%, color-mix(in srgb, var(--b3-glow, #8a7656) 48%, #ece4d6) 0, color-mix(in srgb, var(--b3-glow, #8a7656) 20%, #e4ddd0) 78%); color: #242822; }
+    /* Svetlé pozadie: listy knihy dostanú obrys a tieň, aby nesplývali s pozadím. */
+    .book3d-dialog.is-light .b3-page, .book3d-dialog.is-light .b3-inside, .book-open-anim.is-light .b3-page, .book-open-anim.is-light .b3-inside { box-shadow: inset 0 0 0 1px rgba(70, 52, 28, .16), inset 0 -14px 24px rgba(70, 52, 28, .06); }
+    .book3d-dialog.is-light .b3-shadow, .book-open-anim.is-light .b3-shadow { opacity: .8; }
+    .book3d-dialog.is-light::backdrop { background: rgba(60, 50, 35, .28); }
+    .book3d-dialog.is-light .b3-close { border-color: rgba(36, 40, 34, .14); background: rgba(255, 255, 255, .7); }
+    .book3d-dialog.is-light .b3-info p { color: #6b6a62; }
+    .book3d-dialog.is-light .b3-actions button { border-color: rgba(36, 40, 34, .16); background: rgba(255, 255, 255, .72); color: #242822; }
+    .book3d-dialog.is-light .b3-actions button.is-primary { border-color: #2b2620; background: #2b2620; color: #fffaf2; }
+
+    @media (max-width: 600px) { .b3-book { --w: 168px; --h: 252px; } .b3-shadow { bottom: calc(50% - 150px); } }
+    @media (prefers-reduced-motion: reduce) { .spine, .b3-book, .b3-cover { transition: none; } }
+    /* Otvorenie knihy pred režimom čítania: kniha príde spredu, otvorí sa a priblíži sa do strany. */
+    .book-open-anim { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; perspective: 1300px; pointer-events: none; }
+    .book-open-anim::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, .08), transparent 60%), var(--anim-bg, #1d1a15); opacity: 0; transition: opacity .55s ease; }
+    .book-open-anim.is-in::before { opacity: 1; }
+    .book-open-anim.is-placing, .book-open-anim.is-placing * { transition: none !important; }
+    .book-open-anim .b3-book { --open-scale: 1.45; transform: translate(var(--fx, 0px), var(--fy, 40px)) scale(var(--fs, .6)) rotateX(var(--frx, 10deg)) rotateY(var(--fry, -30deg)); }
+    .book-open-anim.is-in .b3-book { transform: translate(0, 0) scale(1) rotateX(4deg) rotateY(-14deg); transition: transform .85s cubic-bezier(.5, 0, .2, 1); }
+    .book-open-anim.is-opening .b3-book { transform: translate(0, 0) scale(var(--open-scale)) translateX(calc(var(--w) / 2)) rotateX(0) rotateY(0); transition: transform 1.2s cubic-bezier(.45, 0, .2, 1); }
+    .book-open-anim.is-opening .b3-cover { transform: translateZ(calc(var(--d) / 2)) rotateY(-168deg); transition-duration: 1.15s; }
+    @media (max-width: 600px) { .book-open-anim .b3-book { --open-scale: 1.15; } }
+    .book-open-anim.is-quick.is-in .b3-book { transform: translate(0, 0) scale(var(--open-scale)) translateX(calc(var(--w) / 2)) rotateX(0) rotateY(0); transition: transform 1s cubic-bezier(.5, 0, .2, 1); }
+    .book-open-anim.is-quick.is-in .b3-cover { transform: translateZ(calc(var(--d) / 2)) rotateY(-168deg); transition: transform .9s cubic-bezier(.45, 0, .2, 1) .1s; }
+    .book-open-anim.is-open-static .b3-book { transform: translate(0, 0) scale(var(--open-scale)) translateX(calc(var(--w) / 2)) rotateX(0) rotateY(0); transition: none; }
+    .book-open-anim.is-open-static .b3-cover { transform: translateZ(calc(var(--d) / 2)) rotateY(-168deg); transition: none; }
+    .book-open-anim.is-closing .b3-book { transform: translate(var(--fx, 0px), var(--fy, 30px)) scale(var(--fs, .55)) translateX(0) rotateX(0) rotateY(0); transition: transform 1.05s cubic-bezier(.5, 0, .2, 1); }
+    .book-open-anim.is-closing .b3-cover { transform: translateZ(calc(var(--d) / 2)) rotateY(0); transition: transform .75s cubic-bezier(.4, 0, .2, 1); }
+    .book-open-anim.is-closing::before { opacity: 0; transition: opacity .8s ease .2s; }
+    .book-open-anim.is-closing.no-target { opacity: 0; transition: opacity .55s ease .5s; }
+    body.book-returning .now-hero-cover { visibility: hidden; }
+    .anim-shelf { position: absolute; left: 50%; bottom: 14vh; display: flex; align-items: flex-end; gap: 3px; padding: 0 22px 16px; border-radius: 4px; background: linear-gradient(180deg, transparent calc(100% - 16px), #dcb68a calc(100% - 16px), #b88f63 calc(100% - 12px), #7a5739 calc(100% - 4px), #4f3624 100%); filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .3)); opacity: 0; transform: translate(-50%, 70px); transition: transform .75s cubic-bezier(.2, .8, .3, 1), opacity .5s ease; }
+    .is-closing-shelf .anim-shelf, .is-shelving .anim-shelf { opacity: 1; transform: translate(-50%, 0); }
+    .anim-spine { position: relative; display: block; width: var(--spine-w); height: var(--spine-h); overflow: hidden; border-radius: 2px 2px 1px 1px; background: linear-gradient(180deg, var(--spine-base), var(--spine-dark)); box-shadow: 0 3px 6px rgba(0, 0, 0, .4); color: #fffaf2; }
+    .anim-spine .spine-face { padding: 10px 0; }
+    .anim-spine .spine-title { font-size: 11px; }
+    .anim-spine .spine-author { display: none; }
+    .anim-slot { display: block; height: 150px; }
+    .book-open-anim .b3-book { z-index: 2; }
+    .anim-shelf { z-index: 1; }
+    .book-open-anim.is-closing-shelf .b3-book { transform: translate(0, -8vh) scale(.8) translateX(0) rotateX(0) rotateY(0); transition: transform .8s cubic-bezier(.5, 0, .2, 1); }
+    .book-open-anim.is-closing-shelf .b3-cover, .book-open-anim.is-shelving .b3-cover { transform: translateZ(calc(var(--d) / 2)) rotateY(0); transition: transform .7s cubic-bezier(.4, 0, .2, 1); }
+    .book-open-anim.is-shelving .b3-book { transform: translate(var(--sx, 0px), var(--sy-front, 0px)) scale(var(--ss-front, .6)) translateX(0) rotateX(var(--sxr, 12deg)) rotateY(90deg); transition: transform .85s cubic-bezier(.5, 0, .2, 1); }
+    .book-open-anim.is-pushed .b3-book { transform: translate(var(--sx, 0px), var(--sy, 0px)) scale(var(--ss, .5)) translateX(0) rotateX(var(--sxr, 12deg)) rotateY(90deg); transition: transform .6s cubic-bezier(.3, 0, .2, 1.08); }
+    .book-open-anim.is-shelf-out { opacity: 0; transition: opacity .45s ease; }
+    .book-open-anim.is-light::before { background: radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, .35), transparent 65%), color-mix(in srgb, var(--anim-bg, #f5f2eb) 70%, #8a7656); }
+    /* Prúžok okraja obálky natiahnutý na šírku plochy (chrbát, zadná strana). Bez obálky ostane farba knihy. */
+    .spine-strip { position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--spine-cover, none) -6px 0 / auto 100% no-repeat, linear-gradient(180deg, var(--spine-base), var(--spine-dark)); transform: scaleX(var(--strip, 10)); transform-origin: 0 0; filter: blur(1.6px) saturate(1.15); }
+    .b3-back-strip { --strip: 49; background-position: right 6px top 0, 0 0; }
+    .b3-back { background: var(--spine-dark); }
+    .b3-back-copy { background: linear-gradient(180deg, rgba(0, 0, 0, .38), rgba(0, 0, 0, .52)); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+    .b3-back-copy p { -webkit-line-clamp: 9; }
+    .b3-back-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: auto; }
+    .b3-back-foot .b3-stars { display: inline-flex; flex: 0 0 auto; gap: 1px; }
+    .b3-back-foot .b3-stars svg { width: 13px; height: 13px; }
+    .b3-barcode { width: 92px; height: auto; flex: 0 0 auto; border-radius: 2px; }
+    .b3-spine .spine-face { background:
+      linear-gradient(180deg, transparent 10px, rgba(255, 236, 200, .55) 10px, rgba(255, 236, 200, .55) 12px, transparent 12px, transparent calc(100% - 14px), rgba(255, 236, 200, .45) calc(100% - 14px), rgba(255, 236, 200, .45) calc(100% - 12px), transparent calc(100% - 12px)),
+      linear-gradient(90deg, rgba(0, 0, 0, .35), rgba(255, 255, 255, .14) 25%, rgba(255, 255, 255, .02) 55%, rgba(0, 0, 0, .35)), rgba(0, 0, 0, .18); }
+    @media (max-width: 600px) { .b3-back-strip { --strip: 42; } }
+
+    /* 3D polička: každá kniha je teleso pri pohľade mierne zhora (vidno vrch listov); pri prejdení sa vysunie a ukáže obálku. */
+    .spine-shelf { border: 12px solid #4e3724; border-top-width: 16px; border-radius: 12px; background:
+      linear-gradient(180deg, rgba(0, 0, 0, .38) 0, transparent 46px, transparent var(--zone), #d6b083 var(--zone), #b88f63 calc(var(--zone) + 5px), #8a6442 calc(var(--zone) + 6px), #6e4f34 calc(var(--zone) + var(--plank) - 2px), #3f2b1c calc(var(--zone) + var(--plank))) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
+      linear-gradient(90deg, rgba(0, 0, 0, .35), transparent 12%, transparent 88%, rgba(0, 0, 0, .35)) padding-box,
+      radial-gradient(ellipse at 50% 0, #4a3828, #2a1f17 75%) padding-box; }
+    .spine-shelf .spine { overflow: visible; border-radius: 0; background: none; box-shadow: none; transform-origin: 50% 0; transform: translateY(calc(var(--spine-h) * .045)) perspective(700px) rotateX(-9deg); transform-style: preserve-3d; transition: transform .45s cubic-bezier(.2, .8, .3, 1.1); }
+    .sp-front { position: absolute; inset: 0; overflow: hidden; border-radius: 2px 2px 1px 1px; background: linear-gradient(180deg, var(--spine-base), var(--spine-dark)); box-shadow: 0 3px 5px rgba(0, 0, 0, .45); }
+    .sp-top { position: absolute; bottom: 100%; left: 0; width: 100%; height: var(--bd, 76px); background: repeating-linear-gradient(90deg, #f1e8d6 0 1px, #d4c6ac 1px 2px); transform: rotateX(90deg); transform-origin: 50% 100%; }
+    .sp-side { position: absolute; top: 0; left: 100%; width: var(--bd, 76px); height: 100%; background: var(--spine-cover, none) center / cover no-repeat, linear-gradient(180deg, var(--spine-base), var(--spine-dark)); transform: rotateY(90deg); transform-origin: 0 50%; filter: brightness(.75); }
+    .spine-shelf .spine:hover, .spine-shelf .spine:focus-visible { z-index: 2; box-shadow: none; transform: translateY(calc(var(--spine-h) * .045)) perspective(700px) rotateX(-9deg) translateY(-16px) translateZ(70px) rotateY(-38deg); }
+    .spine-shelf .spine:focus-visible .sp-front { box-shadow: 0 0 0 3px #ffe2aa; }
+    .spine-shelf .spine.is-reading::before { z-index: 3; transform: translateZ(1px); }
+    @media (max-width: 600px) { .spine-shelf { border-width: 8px; border-top-width: 12px; } }
+    /* Modernejší vzhľad: zaoblený chrbát so svetlom, ľavý bok (zadná doska), bodové svetlo nad policou, tieň pri spodku kníh, zvýraznenie vybranej knihy. */
+    .brand[role=button] { cursor: pointer; }
+    .sp-front::after { content: ""; position: absolute; inset: 0; pointer-events: none; background:
+      linear-gradient(90deg, rgba(0, 0, 0, .55) 0, rgba(0, 0, 0, .1) 10%, rgba(255, 255, 255, .26) 21%, rgba(255, 255, 255, .06) 33%, transparent 52%, rgba(0, 0, 0, .14) 76%, rgba(0, 0, 0, .6) 100%),
+      linear-gradient(180deg, rgba(255, 244, 222, .16), transparent 22%, transparent 70%, rgba(0, 0, 0, .42)); }
+    .sp-back { position: absolute; top: 0; right: 100%; width: var(--bd, 76px); height: 100%; overflow: hidden; background: linear-gradient(90deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, .25)), linear-gradient(180deg, var(--spine-base), var(--spine-dark)); transform: rotateY(-90deg); transform-origin: 100% 50%; }
+    .spine-shelf .spine:hover .sp-front { transition: filter .35s ease, box-shadow .35s ease; }
+    .spine-shelf { background:
+      linear-gradient(180deg, rgba(0, 0, 0, .38) 0, transparent 46px, transparent calc(var(--zone) - 14px), rgba(0, 0, 0, .42) var(--zone), #e2bd8f var(--zone), #c09468 calc(var(--zone) + 4px), #8a6442 calc(var(--zone) + 6px), #6e4f34 calc(var(--zone) + var(--plank) - 2px), #2f2015 calc(var(--zone) + var(--plank))) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
+      radial-gradient(ellipse 55% 85% at 50% 0, rgba(255, 213, 156, .2), transparent 72%) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
+      linear-gradient(90deg, rgba(0, 0, 0, .45), transparent 10%, transparent 90%, rgba(0, 0, 0, .45)) padding-box,
+      radial-gradient(ellipse at 50% 0, #4a3828, #1f1711 80%) padding-box;
+      box-shadow: inset 0 14px 30px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 220, 170, .06), 0 1px 0 rgba(255, 220, 170, .12), 0 18px 40px var(--s-24282226); }
+    @media (hover: hover) {
+      .sp-front::before { content: ""; position: absolute; z-index: 1; inset: 0; background: rgba(8, 6, 4, .34); opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+      .spine-shelf:hover .spine:not(:hover) .sp-front::before { opacity: 1; }
+      .spine-shelf .spine:hover .sp-front { filter: brightness(1.1) saturate(1.1); box-shadow: 0 22px 36px rgba(0, 0, 0, .65), 0 0 24px rgba(255, 214, 160, .18); }
+    }
     .shelf-heading-actions .button { min-height: 40px; padding: 0 14px; border-radius: 12px; font-size: 13px; }
     .shelf-heading-actions .button svg { width: 16px; height: 16px; flex: 0 0 16px; }
     .shelf-heading-actions .button.quiet { border-color: var(--l-e9e6de); background: var(--b-fffefa); color: var(--t-242822); }
@@ -832,6 +994,8 @@
       .shelf-heading > div:first-child { flex: 1 1 100%; min-width: 0; }
       .shelf-heading-side, .shelf-heading-actions { width: 100%; }
       .shelf-heading-actions:empty { display: none; }
+      .shelf-heading-side .shelf-heading-actions { width: auto; flex: 1 1 0; min-width: 0; }
+      .shelf-heading-side .shelf-heading-actions:empty + .shelf-view-toggle { margin-right: auto; }
       .shelf-heading-actions .button { flex: 1 1 0; min-width: 0; padding: 0 10px; }
     }
     .shelf-chip.is-custom { border-style: dashed; }
@@ -873,15 +1037,7 @@
     .shelf-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
     #shelf-more-reset { justify-self: start; }
     @media (max-width: 600px) {
-      /* Séria čítania a Dnes vedľa seba ako dve štvorcové dlaždice. */
-      .reading-today { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .today-card { display: flex; flex-direction: column; align-items: flex-start; align-self: stretch; gap: 10px; aspect-ratio: 1; padding: 14px; }
-      .today-icon { width: 38px; height: 38px; border-radius: 12px; }
-      .today-icon svg { width: 20px; height: 20px; }
-      .today-copy { width: 100%; }
-      .today-copy strong { font-size: 22px; }
-      .today-copy em { font-size: 11.5px; }
-      .today-meter { width: 100%; margin-top: auto; }
+      .reading-today { gap: 10px 18px; }
       .next-read { width: 106px; flex-basis: 106px; }
       .next-read-cover { width: 106px; height: 157px; }
     }
@@ -900,7 +1056,7 @@
     .now-hero-copy > p { overflow: hidden; margin: 5px 0 0; color: var(--t-81847b); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
     .now-hero-meter { margin-top: 15px; }
     .now-hero-bar { position: relative; height: 12px; border-radius: 999px; background: var(--b-ebe6d9); }
-    .now-hero-bar span { display: block; height: 100%; min-width: 12px; border-radius: inherit; background: linear-gradient(90deg, var(--b-7f9c7b), var(--b-49624d)); transition: width .5s; }
+    .now-hero-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--b-7f9c7b), var(--b-49624d)); transition: width .5s; }
     .now-hero-bar i { position: absolute; top: 50%; width: 20px; height: 20px; border: 3px solid var(--l-fffefa); border-radius: 50%; background: var(--b-c99a3a); box-shadow: 0 2px 6px var(--s-24282233); transform: translate(-50%, -50%); transition: left .5s; }
     .now-hero-meter-copy { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-top: 9px; font-size: 13px; }
     .now-hero-meter-copy strong { font-size: 15px; }
@@ -956,6 +1112,18 @@
     .reading-screen.is-paused { --rs-accent: var(--t-b0822a); }
     .reading-screen.is-dim { --rs-accent: var(--dim-9dbb98, #9dbb98); --rs-on-accent: var(--dim-1d211c, #1d211c); --rs-track: var(--dim-353b32, #353b32); --rs-card: var(--dim-262b24, #262b24); --rs-line: var(--dim-3b4137, #3b4137); --rs-muted: var(--dim-a5a99b, #a5a99b); --rs-soft: #ffffff0d; background: var(--dim-1d211c, #1d211c); color: #ece6d8; }
     .reading-screen.is-dim.is-paused { --rs-accent: #d9b46a; }
+    /* Režim čítania vo farbe obálky (premenné --bk-* nastavuje applyReadingScreenColor). Pozastavené ostáva zlaté. */
+    /* Denný režim (predvolený vo svetlej téme): svetlý odtieň farby obálky, tmavý text a sýty akcent z palety. */
+    .reading-screen.has-book-color { --rs-accent: var(--bk-accent); --rs-on-accent: #fffaf2; --rs-track: var(--bk-track); --rs-card: rgba(255, 255, 255, .62); --rs-line: var(--bk-line); --rs-muted: #6b6a62; --rs-soft: rgba(255, 255, 255, .5); background: radial-gradient(ellipse 120% 60% at 50% 0, var(--bk-glow), transparent 70%), var(--bk-bg); color: #242822; }
+    .reading-screen.has-book-color.is-paused { --rs-accent: #a8741c; }
+    .reading-screen.has-book-color .rs-panel { box-shadow: 0 14px 34px rgba(40, 30, 10, .08); }
+    .reading-screen.has-book-color:not(.is-dim)::before { opacity: .22; }
+    /* Plná farba pod prechodom: inak by pri prepnutí na nočný režim cez priehľadné pozadie presvitala appka. */
+    .reading-screen.has-book-color:not(.is-dim) { background-color: var(--bk-bg); }
+    .reading-screen.has-book-color.is-dim { --rs-accent: var(--bk-dim-accent); --rs-on-accent: var(--bk-dim-on-accent); --rs-track: var(--bk-dim-track); --rs-card: var(--bk-dim-card); --rs-line: var(--bk-dim-line); --rs-muted: rgba(243, 236, 224, .68); --rs-soft: rgba(255, 255, 255, .06); background: var(--bk-dim-bg); color: #f3ece0; }
+
+    .reading-screen.has-book-cover::before { content: ""; position: fixed; z-index: -1; inset: -90px; background: var(--cover-url, none) center / cover no-repeat; filter: blur(70px) saturate(1.3); opacity: .2; pointer-events: none; }
+    .reading-screen.has-book-cover.is-dim::before { opacity: .14; }
     body.reading-open { overflow: hidden; }
     /* Pevné krajné stĺpce: názov ostane v strede aj vtedy, keď je pravé tlačidlo skryté. */
     /* Android appka odsadzuje obsah od stavového riadku natívne, preto sa tu výrez nepripočíta druhýkrát. */
@@ -1269,7 +1437,14 @@
     .shelf-chip[aria-pressed="true"] { border-color: var(--l-49624d); background: var(--b-49624d); color: var(--t-ffffff); }
     .shelf-chip[aria-pressed="true"] span { background: var(--b-ffffff2e); color: var(--t-ffffff); }
     /* Všetky knihy: filtre */
-    .list-toolbar { display: grid; gap: 10px; margin: 0 0 16px; padding: 14px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: var(--b-fffefa); }
+    .list-toolbar { display: grid; gap: 10px; margin: 0 0 10px; }
+    .list-toolbar:not(.is-filters-open) .list-filters { display: none; }
+    .list-toolbar.is-filters-open .list-filters { padding: 14px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: var(--b-fffefa); }
+    .list-filter-toggle { display: inline-flex; min-height: 44px; flex: 0 0 auto; align-items: center; gap: 7px; padding: 0 14px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-fffefa); color: var(--t-242822); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .list-filter-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.9; }
+    .list-filter-toggle.is-active, .list-toolbar.is-filters-open .list-filter-toggle { border-color: var(--l-49624d); background: var(--b-edf2e9); }
+    .list-filter-toggle b { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 5px; border-radius: 999px; background: var(--b-49624d); color: var(--t-ffffff); font-size: 11px; }
+    @media (max-width: 520px) { .list-filter-toggle span { display: none; } .list-filter-toggle { padding: 0 12px; } }
     .list-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 8px; }
     .list-filter { display: grid; gap: 4px; min-width: 0; color: var(--t-81847b); font-size: 11px; font-weight: 600; }
     .list-filter select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-ffffff); color: var(--t-242822); font-size: 13px; }
@@ -1282,6 +1457,34 @@
     .bd-chip.is-genre { border-color: var(--l-d5e2cf); background: var(--b-e9f0e5); color: var(--t-405d44); }
     /* Živý panel stopiek */
     .now-hero.is-paused { border-color: var(--l-d9b46a); box-shadow: 0 0 0 3px var(--s-d9b46a2e), 0 10px 26px var(--s-35472f10); }
+    /* Karta „Práve čítam“ vo farbe obálky. Plocha je vždy tmavá, preto tu sú zámerne pevné svetlé farby (rgba),
+       nie tokeny témy: tie sa v tmavom režime prevracajú. Bez farby z obálky sa použije tmavá farba témy. */
+    .now-hero.is-cover { isolation: isolate; border-color: transparent; background: linear-gradient(155deg, var(--cover-mid, var(--b-49624d)) 0%, var(--cover-deep, var(--b-2f4434)) 78%); color: #fffaf2; box-shadow: 0 16px 34px var(--s-24282230); }
+    .now-hero.is-cover::before { content: ""; position: absolute; z-index: -1; inset: -60px; background: var(--cover-url, none) center / cover no-repeat; filter: blur(46px) saturate(1.5); opacity: .32; pointer-events: none; }
+    .now-hero.is-cover::after { content: ""; position: absolute; z-index: -1; inset: 0; background: radial-gradient(ellipse at 100% 0, rgba(255, 255, 255, .1), transparent 55%), linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, .28)); pointer-events: none; }
+    .now-hero.is-cover.is-live { border-color: rgba(255, 255, 255, .55); box-shadow: 0 0 0 3px rgba(255, 255, 255, .18), 0 16px 34px var(--s-24282230); }
+    .now-hero.is-cover.is-paused { border-color: rgba(255, 255, 255, .3); box-shadow: 0 16px 34px var(--s-24282230); }
+    .now-hero.is-cover .now-hero-cover { box-shadow: 0 16px 30px rgba(0, 0, 0, .45); }
+    .now-hero.is-cover .now-hero-eyebrow { color: rgba(255, 226, 170, .9); }
+    .now-hero.is-cover .now-hero-copy h3 { color: #fff; }
+    .now-hero.is-cover .now-hero-copy > p, .now-hero.is-cover .now-hero-meter-copy span, .now-hero.is-cover .now-hero-facts, .now-hero.is-cover .now-hero-facts span + span::before { color: rgba(255, 250, 242, .72); }
+    .now-hero.is-cover .now-hero-meter-copy strong, .now-hero.is-cover .now-hero-facts span b { color: #fff; }
+    .now-hero.is-cover .now-hero-bar { background: rgba(255, 255, 255, .16); }
+    .now-hero.is-cover .now-hero-bar span { background: linear-gradient(90deg, rgba(255, 250, 242, .55), #fffaf2); }
+    .now-hero.is-cover .now-hero-bar i { border-color: var(--cover-deep, var(--b-2f4434)); }
+    .now-hero.is-cover .now-hero-actions .button { border-color: rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .1); color: #fff; }
+    .now-hero.is-cover .now-hero-actions .button:hover { background: rgba(255, 255, 255, .18); }
+    .now-hero.is-cover .now-hero-actions .button.primary { border-color: #fffaf2; background: #fffaf2; color: var(--cover-deep, var(--b-2f4434)); box-shadow: 0 8px 18px rgba(0, 0, 0, .28); }
+    .now-hero.is-cover .now-hero-actions .button.primary:hover { background: #fff; }
+    /* Stopky v karte: len farby z palety obálky a pevné svetlé tóny, nič z témy (tie sa v tmavom režime prevracajú). */
+    .now-hero.is-cover .now-live, .now-hero.is-cover .now-live.is-paused { background: rgba(0, 0, 0, .26); color: #fffaf2; box-shadow: none; }
+    .now-hero.is-cover .now-live-dot { background: #fffaf2; }
+    .now-hero.is-cover .now-live.is-paused .now-live-dot { background: rgba(255, 226, 170, .9); }
+    .now-hero.is-cover .now-live-clock small { color: rgba(255, 250, 242, .75); }
+    .now-hero.is-cover .now-live-buttons .now-live-toggle, .now-hero.is-cover .now-live.is-paused .now-live-toggle { background: #fffaf2; color: var(--cover-deep, var(--b-2f4434)); }
+    .now-hero.is-cover .now-live-buttons .now-live-toggle:hover { background: #fff; }
+    .now-hero.is-cover .now-live-buttons .button.primary, .now-hero.is-cover .now-live.is-paused .now-live-buttons .button.primary { border-color: rgba(255, 255, 255, .45); background: rgba(255, 255, 255, .1); color: #fffaf2; }
+    .now-hero.is-cover .now-live-buttons .button.primary:hover { background: rgba(255, 255, 255, .2); }
     .now-live { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; margin-top: auto; padding: 14px 16px; border-radius: 18px; background: var(--b-49624d); color: var(--t-ffffff); box-shadow: 0 10px 22px var(--s-30483433); }
     .now-live.is-paused { background: var(--b-a87b25); }
     .now-hero-facts + .now-live { margin-top: 16px; }
@@ -1817,6 +2020,53 @@
     .sync-missing-list { display: grid; gap: 6px; max-height: 320px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
     .sync-missing-list button { display: grid; width: 100%; min-height: 44px; gap: 1px; padding: 7px 12px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-fffefa); color: var(--t-242822); font-size: 13px; text-align: left; }
     .sync-missing-list small { color: var(--t-81847b); font-size: 12px; }
+    /* ---- Menej kariet (2026-12): štatistiky ako jednoduché sekcie a riadky; jediná karta je ročná výzva ---- */
+    .stats-welcome { display: block; margin: 0 0 14px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+    .stats-welcome .stats-eyebrow, .stats-welcome-copy > p:last-child, .stats-feature, .stats-period-caption { display: none; }
+    .stats-welcome h2 { font-size: 26px; }
+    #reading-challenge-message { display: none; }
+    .reading-challenge-footer { justify-content: flex-end; }
+    /* Každá sekcia je jedna skupina (jedna karta) a jej položky sú riadky; žiadne karty v kartách.
+       Série a čísla tvoria spolu skupinu „prehľad“: horná polovica sú série, dolná čísla s detailom (›). */
+    .reading-streaks { display: block; margin: 22px 0 0; overflow: hidden; border: 1px solid var(--l-e9e6de); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--b-fffefa); }
+    .reading-stats-grid { display: block; margin: 0; overflow: hidden; border: 1px solid var(--l-e9e6de); border-top: 0; border-radius: 0 0 18px 18px; background: var(--b-fffefa); }
+    .reading-streak, .reading-streak.current, .reading-streak.longest, .reading-stats-grid .reading-stat { display: grid; width: 100%; min-height: 54px; align-items: center; gap: 12px; margin: 0; padding: 10px 16px; border: 0; border-top: 1px solid var(--l-eeece5); border-radius: 0; background: transparent; box-shadow: none; transform: none; }
+    .reading-streak:first-child { border-top: 0; }
+    .reading-streak, .reading-streak.current, .reading-streak.longest { grid-template-columns: auto minmax(0, 1fr) 10px; }
+    .reading-streak-copy { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .reading-streak-copy small { color: var(--t-5d6257); font-size: 14px; }
+    .reading-streak-copy strong { font-size: 19px; }
+    .reading-stats-grid .reading-stat { grid-template-columns: minmax(0, 1fr) auto 10px; }
+    .reading-stats-grid .reading-stat::after { content: "›"; color: var(--t-81847b); font-size: 20px; line-height: 1; }
+    .reading-stats-grid .reading-stat:hover { border-color: var(--l-eeece5); background: var(--b-f4f2ec); box-shadow: none; transform: none; }
+    .reading-stats-grid .reading-stat:focus-visible { outline: 2px solid var(--l-78927540); outline-offset: -3px; }
+    .reading-stats-grid .reading-stat-heading { gap: 12px; color: var(--t-5d6257); font-size: 14px; }
+    .reading-stats-grid .reading-stat-value { margin: 0; font-size: 19px; }
+    .reading-stats-grid .reading-stat-note, .reading-stats-grid .reading-stat-more { display: none; }
+    .reading-stat-icon, .reading-streak-icon { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 9px; }
+    @media (min-width: 900px) {
+      .reading-streaks, .reading-stats-grid { display: flex; flex-wrap: wrap; gap: 1px; background: var(--l-eeece5); }
+      .reading-streaks { border-bottom: 1px solid var(--l-e9e6de); border-radius: 18px 18px 0 0; }
+      .reading-stats-grid { border-top: 0; }
+      .reading-streak, .reading-streak.current, .reading-streak.longest, .reading-stats-grid .reading-stat { flex: 1 1 210px; width: auto; min-height: 0; padding: 16px 18px; border-top: 0; background: var(--b-fffefa); }
+      .reading-streak, .reading-streak.current, .reading-streak.longest { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+      .reading-streak-copy { flex-direction: column; align-items: flex-start; gap: 4px; }
+      .reading-streak-copy strong, .reading-stats-grid .reading-stat-value { font-size: 24px; }
+      .reading-stats-grid .reading-stat { grid-template-columns: minmax(0, 1fr) 10px; row-gap: 4px; }
+      .reading-stats-grid .reading-stat-heading { grid-column: 1 / -1; }
+      .reading-stats-grid .reading-stat-value { grid-column: 1; padding-left: 42px; }
+      .reading-stats-grid .reading-stat::after { grid-column: 2; grid-row: 2; }
+      .reading-stats-grid .reading-stat:hover { background: var(--b-f4f2ec); }
+    }
+    .stats-block, .stats-columns > .stats-block { margin-top: 18px; padding: 18px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: var(--b-fffefa); box-shadow: none; }
+    .stats-columns { gap: 0 18px; margin-top: 0; }
+    .stats-records, .stats-columns .stats-records { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+    .stats-record { padding: 13px 14px 13px 0; border: 0; border-top: 1px solid var(--l-eeece5); border-radius: 0; background: transparent; }
+    .stats-record:nth-child(-n + 2) { border-top: 0; padding-top: 2px; }
+    .stats-record:nth-child(even) { padding-left: 16px; border-left: 1px solid var(--l-eeece5); }
+    .reading-stats-actions { margin-top: 18px; padding: 16px 18px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: var(--b-fffefa); box-shadow: none; }
+    /* Všetky knihy: rovnaké odsadenie každého riadku (mobilné pravidlo .book-list-card ho inak prepísalo pri knihách bez stavu). */
+    .book-list .book-list-card { padding: 12px 2px; }
   </style>
   <script>
     // Vzhľad sa nastaví ešte pred vykreslením, aby stránka pri načítaní nepreblikla.
@@ -1866,7 +2116,7 @@
   </section>
   <div class="app reading-view-active" id="app-shell" hidden>
     <aside>
-      <div class="brand"><div class="brand-icon"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#tycitaj-book-mark"></use></svg></div><div class="brand-copy"><h1>TyCitaj</h1><span>tvoja knižnica</span></div></div>
+      <div class="brand" role="button" tabindex="0" title="Čítanie" aria-label="TyCitaj – späť na Čítanie"><div class="brand-icon"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#tycitaj-book-mark"></use></svg></div><div class="brand-copy"><h1>TyCitaj</h1><span>tvoja knižnica</span></div></div>
       <p class="nav-label">Knižnica</p>
       <nav class="nav" aria-label="Hlavná navigácia">
         <button class="active" data-view="reading"><span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5c2.8-1 5.3-.5 7.5 1.5 2.2-2 4.7-2.5 7.5-1.5v12c-2.8-1-5.3-.5-7.5 1.5-2.2-2-4.7-2.5-7.5-1.5zM12 7v12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Čítanie</span></button>
@@ -1889,7 +2139,7 @@
       <header class="topbar">
         <section class="welcome">
           <h2 id="welcome-heading">Vitaj späť.</h2>
-          <p>Tu sa začína každé ďalšie dobrodružstvo.</p>
+
         </section>
         <div class="actions">
           <div class="account" id="account" hidden><button class="profile-button" id="profile-button" type="button" aria-label="Otvoriť profil, nedávne čítanie a zálohu" aria-haspopup="dialog" aria-controls="profile-dialog" aria-expanded="false" title="Profil"><img id="account-avatar" alt="" aria-hidden="true" hidden><svg id="account-avatar-placeholder" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"></circle><path d="M5 20.5c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"></path></svg></button></div>
@@ -1938,7 +2188,7 @@
         </section>
       </section>
       <section class="view-panel" id="shelf-view">
-        <div class="section-heading shelf-heading"><div><h2 id="shelf-title">Moja polička</h2><p id="result-count">Tvoje knihy, vždy poruke.</p></div><div class="shelf-heading-side"><div class="shelf-heading-actions" id="shelf-heading-actions"></div><button class="button primary shelf-add" id="shelf-add" type="button"><span aria-hidden="true">+</span>Pridať knihu</button></div></div>
+        <div class="section-heading shelf-heading"><div><h2 id="shelf-title">Moja polička</h2><p id="result-count">Tvoje knihy, vždy poruke.</p></div><div class="shelf-heading-side"><div class="shelf-heading-actions" id="shelf-heading-actions"></div><button class="shelf-view-toggle" id="shelf-view-toggle" type="button" aria-pressed="false" title="Knižnica ako polička s chrbtami kníh" aria-label="Zobraziť knihy ako 3D poličku"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V7h3v13M10 20V5h3v15M14.5 20l-.8-12 3-.3 1.3 12.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg><span id="shelf-view-label">3D polička</span></button><button class="button primary shelf-add" id="shelf-add" type="button"><span aria-hidden="true">+</span>Pridať knihu</button></div></div>
         <div class="loan-banner" id="loan-banner" data-loan-banner aria-label="Termíny vrátenia" hidden></div>
         <div class="shelf-toolbar shelf-filter-area">
           <div class="shelf-search-block">
@@ -1955,13 +2205,13 @@
       </section>
       <section class="view-panel" id="list-view">
         <div class="section-heading"><div><h2>Všetky knihy</h2><p id="list-count">Každý príbeh na jednom mieste.</p></div></div>
-        <section class="library-overview-section" aria-labelledby="library-overview-title">
+        <section class="library-overview-section" aria-labelledby="library-overview-title" hidden>
           <h3 id="library-overview-title">Prehľad knižnice</h3>
           <div class="library-overview" id="stats" role="group" aria-label="Súhrn celej knižnice"></div>
         </section>
         <div class="list-toolbar">
-          <div class="list-search-row"><label class="search"><span aria-hidden="true">⌕</span><input id="list-search" type="search" placeholder="Hľadať názov, autora, ISBN alebo žáner…"></label><button class="shelf-scan-button" id="scan-list" type="button" aria-label="Naskenovať ISBN a nájsť knihu" title="Naskenovať ISBN a nájsť knihu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5h4M16 5h4v3M20 16v3h-4M8 19H4v-3M7 9v6m3-6v6m3-6v6m3-6v6"></path></svg></button></div>
-          <div class="list-filters">
+          <div class="list-search-row"><label class="search"><span aria-hidden="true">⌕</span><input id="list-search" type="search" placeholder="Hľadať názov, autora, ISBN alebo žáner…"></label><button class="shelf-scan-button" id="scan-list" type="button" aria-label="Naskenovať ISBN a nájsť knihu" title="Naskenovať ISBN a nájsť knihu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5h4M16 5h4v3M20 16v3h-4M8 19H4v-3M7 9v6m3-6v6m3-6v6m3-6v6"></path></svg></button><button class="list-filter-toggle" id="list-filter-toggle" type="button" aria-expanded="false" aria-controls="list-filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg><span>Filtre</span><b id="list-filter-count" hidden></b></button></div>
+          <div class="list-filters" id="list-filters">
             <label class="list-filter">Stav<select id="list-filter-status"><option value="">Všetky stavy</option><option>Čítam</option><option>Chcem čítať</option><option>Pozastavené</option><option>Nedočítané</option><option>Čaká na vydanie</option><option>Prečítané</option></select></label>
             <label class="list-filter">Žáner<select id="list-filter-genre"><option value="">Všetky žánre</option></select></label>
             <label class="list-filter">Vlastníctvo<select id="list-filter-ownership"><option value="">Všetko</option><option>Vlastním</option><option>Nevlastním</option><option value="Požičané">Mám požičanú</option><option value="Požičaná niekomu">Požičaná niekomu</option></select></label>
@@ -2248,6 +2498,15 @@
       <h3 class="form-section field full form-section-ids">Podrobnosti o knihe: ISBN a odkaz</h3>
       <div class="form-footer"><div><button class="button danger" id="delete-book" type="button" hidden>Odstrániť</button></div><div><button class="button" type="button" id="cancel-form">Zrušiť</button><button class="button primary" type="submit">Uložiť knihu</button></div></div>
     </form>
+  </dialog>
+  <dialog class="book3d-dialog" id="book3d-dialog" aria-labelledby="b3-title">
+    <button class="b3-close" type="button" data-b3-close aria-label="Zavrieť">×</button>
+    <div class="b3-stage" id="b3-stage"><div class="b3-shadow" aria-hidden="true"></div><div class="b3-book" id="b3-book"></div></div>
+    <div class="b3-info">
+      <h2 id="b3-title"></h2><p id="b3-author"></p>
+      <p class="b3-hint">Potiahni prstom a otoč knihou.</p>
+      <div class="b3-actions"><button type="button" class="is-primary" id="b3-open">Otvoriť knihu</button><button type="button" id="b3-details">Podrobnosti</button></div>
+    </div>
   </dialog>
   <dialog class="book-details-dialog" id="book-details-dialog" aria-labelledby="book-details-title">
     <div class="modal-head book-details-head">
@@ -2667,7 +2926,7 @@
   </section>
   <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script src="/offline-store.js?v=2"></script>
-  <script src="/i18n-en.js?v=38"></script>
+  <script src="/i18n-en.js?v=41"></script>
   <script src="/capacitor.js?v=9.0.0"></script>
   <script src="/native-android.js?v=12"></script>
   <script>
@@ -3126,7 +3385,8 @@
           const input = parseBookPayload(options);
           const updatedBook = makeLocalBook(input, existingBook);
           const duplicate = findLocalDuplicate(updatedBook, updatedBook.id);
-          if (duplicate) throw new Error(`Kniha „${duplicate.title}“ už v knižnici existuje.`);
+          // Úprava (napr. uloženie čítania) nesmie zlyhať na duplicite, ktorá v knižnici už bola; blokuje sa len nová.
+          if (duplicate && duplicate !== findLocalDuplicate(existingBook, existingBook.id)) throw new Error(`Kniha „${duplicate.title}“ už v knižnici existuje.`);
           responseBook = updatedBook;
           nextBooks[index] = updatedBook;
           if (existingOperation && existingOperation.method === "POST") {
@@ -3396,7 +3656,8 @@
         if (method === "PUT") {
           const updated = makeLocalBook(parseBookPayload(options), library.books[index]);
           const duplicate = findLocalDuplicate(updated, updated.id);
-          if (duplicate) throw new Error(`Kniha „${duplicate.title}“ už v knižnici existuje.`);
+          // Úprava (napr. uloženie čítania) nesmie zlyhať na duplicite, ktorá v knižnici už bola; blokuje sa len nová.
+          if (duplicate && duplicate !== findLocalDuplicate(library.books[index], updated.id)) throw new Error(`Kniha „${duplicate.title}“ už v knižnici existuje.`);
           library.books = library.books.map((book, position) => position === index ? updated : book);
           await commitLocalLibrary([updated]);
           return updated;
@@ -3726,6 +3987,7 @@
       if (!legacy.migrated) {
         for (const book of uniqueBookIds(legacy.books).books) {
           const mine = byId.get(book.id);
+          if (!mine && localLibrary.books.some((item) => sameBookIdentity(item, book))) continue;
           if (!mine || bookTime(book) > bookTime(mine)) byId.set(book.id, book);
         }
       }
@@ -3871,6 +4133,98 @@
       }
     }
 
+    // ---- Duplicitné knihy: rovnaký názov a k tomu rovnaký autor alebo ISBN ----
+    // Vznikajú napr. keď sa do knižnice na Drive pridá stará kópia knižnice zo servera s inými ID.
+    let duplicateCheckDone = false;
+
+    function duplicateBookGroups(list) {
+      const parent = list.map((_, index) => index);
+      const find = (index) => parent[index] === index ? index : (parent[index] = find(parent[index]));
+      const owner = new Map();
+      list.forEach((book, index) => {
+        const title = normalizeLocalDuplicateText(book && book.title);
+        if (!title) return;
+        const isbn = String(book.isbn || "").toUpperCase().replace(/[^0-9X]/g, "");
+        const keys = [`a:${title}|${normalizeLocalDuplicateText(book.author)}`];
+        if (isbn) keys.push(`i:${title}|${isbn}`);
+        for (const key of keys) {
+          if (owner.has(key)) parent[find(index)] = find(owner.get(key));
+          else owner.set(key, index);
+        }
+      });
+      const groups = new Map();
+      list.forEach((book, index) => {
+        if (!book || !normalizeLocalDuplicateText(book.title)) return;
+        const root = find(index);
+        if (!groups.has(root)) groups.set(root, []);
+        groups.get(root).push(book);
+      });
+      return [...groups.values()].filter((group) => group.length > 1);
+    }
+
+    // Ostane naposledy upravená kópia (pri zhode tá s viac údajmi).
+    // Prázdne polia sa doplnia z ostatných kópií, záznamy čítania a štítky sa spoja bez opakovania.
+    function mergeBookCopies(group) {
+      const empty = (value) => value === undefined || value === null || value === "" || (Array.isArray(value) && !value.length);
+      const richness = (book) => Object.values(book).filter((value) => !empty(value)).length + (book.sessions || []).length * 2 + (book.completedAt ? 5 : 0);
+      const ranked = [...group].sort((left, right) => (bookTime(right) - bookTime(left)) || (richness(right) - richness(left)));
+      const merged = { ...ranked[0] };
+      const sessionKey = (session) => `${session.date || session.startedAt || ""}|${Number(session.minutes) || 0}|${session.page ?? ""}|${session.endPage ?? ""}`;
+      for (const other of ranked.slice(1)) {
+        for (const [key, value] of Object.entries(other)) if (key !== "id" && empty(merged[key]) && !empty(value)) merged[key] = value;
+        const seen = new Set((merged.sessions || []).map(sessionKey));
+        const extra = (other.sessions || []).filter((session) => session && !seen.has(sessionKey(session)));
+        if (extra.length) merged.sessions = [...(merged.sessions || []), ...extra];
+        const tags = [...new Set([...(merged.tags || []), ...(other.tags || [])])];
+        if (tags.length) merged.tags = tags;
+        const note = typeof other.notes === "string" ? other.notes.trim() : "";
+        if (note && typeof merged.notes === "string" && !merged.notes.includes(note)) merged.notes = `${merged.notes.trim()}\n\n${note}`;
+      }
+      merged.updatedAt = new Date().toISOString();
+      return { merged, removed: ranked.slice(1) };
+    }
+
+    async function mergeDuplicateBooks(manual = false) {
+      if (!driveMode || !localLibrary || demoMode || !currentAccount) return;
+      if (duplicateCheckDone && !manual) return;
+      duplicateCheckDone = true;
+      const email = currentAccount.email;
+      const groups = duplicateBookGroups(localLibrary.books);
+      if (!groups.length) {
+        if (manual) showToast("V knižnici nie sú duplicitné knihy.", "ok");
+        return;
+      }
+      const names = groups.slice(0, 6).map((group) => `„${group[0].title}“`).join(", ");
+      const more = groups.length > 6 ? ` a ďalšie (${groups.length - 6})` : "";
+      const confirmed = await askConfirm({
+        title: "Zlúčiť duplicitné knihy?",
+        message: `Niektoré knihy sú v knižnici viackrát (${groups.length}): ${names}${more}. Z každej ostane jedna; záznamy čítania, poznámky a štítky sa spoja.`,
+        confirmLabel: `Zlúčiť (${groups.length})`,
+        cancelLabel: "Teraz nie",
+        tone: "primary"
+      });
+      if (!confirmed || !currentAccount || currentAccount.email !== email) return;
+      const now = new Date().toISOString();
+      const replacement = new Map();
+      const movedTo = new Map();
+      for (const group of duplicateBookGroups(localLibrary.books)) {
+        const { merged, removed } = mergeBookCopies(group);
+        replacement.set(merged.id, merged);
+        for (const book of removed) movedTo.set(book.id, merged.id);
+      }
+      localLibrary.books = localLibrary.books.filter((book) => !movedTo.has(book.id)).map((book) => replacement.get(book.id) || book);
+      // Náhrobok zmaže kópiu aj na ostatných zariadeniach pri ich synchronizácii.
+      for (const id of movedTo.keys()) localLibrary.deleted[id] = now;
+      if (movedTo.has(timer.bookId)) {
+        timer.bookId = movedTo.get(timer.bookId);
+        persistTimer();
+      }
+      if (movedTo.has(selectedBookId)) selectedBookId = movedTo.get(selectedBookId);
+      if (movedTo.has(featuredBookId)) featuredBookId = movedTo.get(featuredBookId);
+      await commitLocalLibrary();
+      showToast(`Zlúčené knihy: ${replacement.size}.`, "ok");
+    }
+
     async function finishLegacyMigration() {
       try {
         await api("/api/legacy-library/done", { method: "POST" });
@@ -3902,7 +4256,8 @@
       const syncing = driveSync();
       if (!localLibrary.books.length || !localLibrary.driveVersion) await syncing;
       // Po synchronizácii raz skontroluje, či pri starších chybách nezmizli knihy (záloha na serveri, história na Drive).
-      Promise.resolve(syncing).then(() => recoverLostBooks()).catch((error) => console.warn("Kontrola chýbajúcich kníh zlyhala.", error));
+      Promise.resolve(syncing).then(() => recoverLostBooks()).then(() => mergeDuplicateBooks())
+        .catch((error) => console.warn("Kontrola chýbajúcich alebo duplicitných kníh zlyhala.", error));
     }
 
     function requestDriveAccess() {
@@ -4195,11 +4550,12 @@
     // ---- Vzhľad: tmavý režim aj farebné témy sa počítajú z jednej základnej palety ----
     // Farby v CSS sú premenné s rolou v názve: --b-* pozadie, --t-* text, --l-* linka, --s-* tieň.
     const THEMES = [
-      { id: "forest", name: "Les", hue: null, sat: 1 },
-      { id: "ocean", name: "Oceán", hue: 212, sat: 1.9 },
-      { id: "rose", name: "Ruža", hue: 342, sat: 2.5 },
-      { id: "lavender", name: "Levanduľa", hue: 266, sat: 1.8 },
-      { id: "terracotta", name: "Terakota", hue: 16, sat: 2.6 }
+      // darkHue: odtieň tmavého „papiera“ (pozadie, karty, sivé texty a linky), aby v tmavom režime nebol vo všetkých témach hnedý.
+      { id: "forest", name: "Les", hue: null, sat: 1, darkHue: 140 },
+      { id: "ocean", name: "Oceán", hue: 212, sat: 1.9, darkHue: 214 },
+      { id: "rose", name: "Ruža", hue: 342, sat: 2.5, darkHue: 336 },
+      { id: "lavender", name: "Levanduľa", hue: 266, sat: 1.8, darkHue: 262 },
+      { id: "terracotta", name: "Terakota", hue: 16, sat: 2.6, darkHue: 18 }
     ];
     // Farby nočného režimu čítania; prechádzajú tou istou zmenou odtieňa ako zvyšok témy.
     const DIM_COLORS = ["9dbb98", "1d211c", "353b32", "262b24", "3b4137", "a5a99b"];
@@ -4237,6 +4593,9 @@
       if (theme.hue !== null && chroma > 0.015 && hue >= 70 && hue <= 175) {
         hue = (theme.hue + (hue - 128) * 0.4 + 360) % 360;
         saturation = Math.min(1, saturation * theme.sat);
+      } else if (dark && chroma > 0.015 && chroma < 0.1 && hue >= 25 && hue < 70) {
+        // V tmavom režime dostanú teplé neutrálne tóny (papier, karty, sivé texty) nádych témy; zlaté a výstražné tóny ostávajú.
+        hue = theme.darkHue;
       }
       if (dark) {
         const light = lightness;
@@ -4976,6 +5335,19 @@
     function closeShelfFilterPanels() {
       $("#shelf-more-panel").hidden = true;
       $("#shelf-more").setAttribute("aria-expanded", "false");
+    }
+
+    // Logo vľavo hore vráti na hlavnú stránku (Čítanie).
+    {
+      const brand = document.querySelector(".brand[role=button]");
+      const goHome = () => document.querySelector('.nav button[data-view="reading"]').click();
+      brand.addEventListener("click", goHome);
+      brand.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          goHome();
+        }
+      });
     }
 
     function showView(view) {
@@ -5754,6 +6126,11 @@
         $(`#${id}`).classList.toggle("is-active", Boolean(listFilters[key]));
       }
       $("#list-filter-reset").hidden = !(listFilters.search || listFilters.status || listFilters.genre || listFilters.ownership || listFilters.format || listFilters.tag);
+      // Filtre sú zbalené za tlačidlom; počet aktívnych je vidno aj v zbalenom stave.
+      const activeFilters = ["status", "genre", "ownership", "format", "tag"].filter((key) => listFilters[key]).length;
+      $("#list-filter-count").hidden = !activeFilters;
+      $("#list-filter-count").textContent = activeFilters ? String(activeFilters) : "";
+      $("#list-filter-toggle").classList.toggle("is-active", Boolean(activeFilters));
       ["list-filter-status", "list-filter-genre", "list-filter-ownership", "list-filter-format", "list-filter-tag", "list-sort"].forEach((id) => syncDropdown($(`#${id}`)));
     }
 
@@ -6313,28 +6690,304 @@
       return [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
     }
 
+    // „Čítať teraz“: obálka z obrázka sa presunie do stredu, kniha sa otvorí a z jej stredu sa roztiahne režim čítania.
+    // „Otvoriť čítanie“ (stopky už bežia): režim čítania sa roztiahne priamo z tlačidla, bez knihy.
+    let animateReadingOpen = "";
+    let readingOpenSource = null;
+    let lastPressed = { element: null, time: 0 };
+    document.addEventListener("click", (event) => {
+      lastPressed = { element: event.target.closest("button, a, [role=button]"), time: Date.now() };
+    }, true);
+
+    // Zapamätá si, odkiaľ sa čítanie otvára (tlačidlo a obálka knihy pri ňom), kým sú ešte na obrazovke.
+    function captureReadingOpenSource() {
+      const button = Date.now() - lastPressed.time < 800 ? lastPressed.element : null;
+      if (!button || !button.isConnected) return (readingOpenSource = null);
+      const scope = button.closest(".now-hero, .now-shelf-item, article, dialog, li");
+      const image = scope ? [...scope.querySelectorAll("img")].find((item) => item.getBoundingClientRect().width > 20) : null;
+      readingOpenSource = { button: button.getBoundingClientRect(), image: image || null, imageRect: image ? image.getBoundingClientRect() : null };
+      return readingOpenSource;
+    }
+
+    // Režim čítania sa roztiahne z obdĺžnika (tlačidlo alebo otvorená kniha) na celú obrazovku.
+    function growReadingScreen(rect, radius, duration, after) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const top = Math.max(0, rect.top);
+      const left = Math.max(0, rect.left);
+      const bottom = Math.max(0, vh - rect.bottom);
+      const right = Math.max(0, vw - rect.right);
+      readingScreen.style.visibility = "";
+      readingScreen.style.zIndex = "70";
+      const grow = readingScreen.animate([
+        { clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round ${radius}px)`, opacity: .2 },
+        { opacity: 1, offset: .3 },
+        { clipPath: "inset(0px 0px 0px 0px round 0px)", opacity: 1 }
+      ], { duration, easing: "cubic-bezier(.6, 0, .2, 1)" });
+      const finish = () => {
+        readingScreen.style.zIndex = "";
+        if (after) after();
+      };
+      grow.onfinish = finish;
+      grow.oncancel = finish;
+    }
+
+    function playBookOpening(book, done, quick = false) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const source = readingOpenSource;
+      readingOpenSource = null;
+      if (!book || reduced || !readingScreen.animate) return done();
+      if (quick) {
+        done();
+        if (!source) return;
+        return growReadingScreen(source.button, 14, 620);
+      }
+      const layer = document.createElement("div");
+      // is-placing: kým sa kniha neumiestni na obálku, nesmie sa animovať (inak by najprv vyletela zo stredu).
+      layer.className = "book-open-anim is-placing";
+      layer.setAttribute("aria-hidden", "true");
+      layer.innerHTML = '<div class="b3-book"></div>';
+      const node = layer.firstChild;
+      const look = fillBook3d(node, book);
+      document.body.append(layer);
+      // Režim čítania sa pripraví hneď (skrytý), aby bol pripravený, keď sa kniha otvorí.
+      done();
+      readingScreen.style.visibility = "hidden";
+      const screenStyle = getComputedStyle(readingScreen);
+      const animBg = isDarkMode() ? (screenStyle.getPropertyValue("--bk-dim-bg").trim() || look.dark) : (screenStyle.getPropertyValue("--bk-bg").trim() || "#f5f2eb");
+      layer.classList.toggle("is-light", !isDarkMode());
+      layer.style.setProperty("--anim-bg", animBg);
+      // Kniha začne presne na mieste obálky, na ktorú sa klikalo, a odtiaľ sa presunie do stredu.
+      // Poloha obálky sa zmerala pri kliknutí; obrázok sa medzitým mohol prekresliť (zmena stavu knihy), preto sa skryje
+      // pôvodný aj nový obrázok obálky v Práve čítam.
+      const image = source && source.image ? source.image : null;
+      if (source && source.imageRect && source.imageRect.width) {
+        document.body.classList.add("book-returning");
+        const rect = source.imageRect;
+        const scale = rect.height / (node.offsetHeight || 294);
+        layer.style.setProperty("--fx", `${rect.left + rect.width / 2 - window.innerWidth / 2}px`);
+        layer.style.setProperty("--fy", `${rect.top + rect.height / 2 - window.innerHeight / 2}px`);
+        layer.style.setProperty("--fs", String(scale));
+        layer.style.setProperty("--frx", "0deg");
+        layer.style.setProperty("--fry", "0deg");
+        if (image) image.style.visibility = "hidden";
+      }
+      if (quick) layer.classList.add("is-quick");
+      void node.offsetWidth;
+      layer.classList.remove("is-placing");
+      void node.offsetWidth;
+      requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add("is-in")));
+      if (!quick) setTimeout(() => layer.classList.add("is-opening"), 900);
+      // Otvorená kniha: režim čítania sa roztiahne zo stredu knihy (z oboch strán naraz).
+      setTimeout(() => {
+        const pageRect = node.querySelector(".b3-page").getBoundingClientRect();
+        const insideRect = node.querySelector(".b3-inside").getBoundingClientRect();
+        const left = Math.min(pageRect.left, insideRect.left);
+        const right = Math.max(pageRect.right, insideRect.right);
+        const top = Math.min(pageRect.top, insideRect.top);
+        const bottom = Math.max(pageRect.bottom, insideRect.bottom);
+        growReadingScreen({ left, right, top, bottom }, 8, 800, () => {
+          layer.remove();
+          if (image) image.style.visibility = "";
+          document.body.classList.remove("book-returning");
+        });
+      }, quick ? 1080 : 2150);
+    }
+
+    // Zatvorenie režimu čítania: režim sa stiahne do otvorenej knihy, kniha sa zavrie a vráti sa na svoje miesto
+    // (obálka v Práve čítam); keď tam nie je, kniha sa zavrie a zmizne.
+    let readingClosing = false;
+    function spreadRect(node) {
+      const pageRect = node.querySelector(".b3-page").getBoundingClientRect();
+      const insideRect = node.querySelector(".b3-inside").getBoundingClientRect();
+      return {
+        left: Math.min(pageRect.left, insideRect.left), right: Math.max(pageRect.right, insideRect.right),
+        top: Math.min(pageRect.top, insideRect.top), bottom: Math.max(pageRect.bottom, insideRect.bottom)
+      };
+    }
+
+    function playBookClosing(book, finish, shelve = false) {
+      readingClosing = true;
+      const layer = document.createElement("div");
+      layer.className = "book-open-anim is-in is-open-static";
+      layer.setAttribute("aria-hidden", "true");
+      layer.innerHTML = '<div class="b3-book"></div>';
+      const node = layer.firstChild;
+      const look = fillBook3d(node, book);
+      const screenStyle = getComputedStyle(readingScreen);
+      layer.classList.toggle("is-light", !isDarkMode());
+      layer.style.setProperty("--anim-bg", isDarkMode() ? (screenStyle.getPropertyValue("--bk-dim-bg").trim() || look.dark) : (screenStyle.getPropertyValue("--bk-bg").trim() || "#f5f2eb"));
+      document.body.append(layer);
+      void node.offsetWidth;
+      const rect = spreadRect(node);
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      readingScreen.style.zIndex = "70";
+      const shrink = readingScreen.animate([
+        { clipPath: "inset(0px 0px 0px 0px round 0px)", opacity: 1 },
+        { opacity: 1, offset: .65 },
+        { clipPath: `inset(${Math.max(0, rect.top)}px ${Math.max(0, vw - rect.right)}px ${Math.max(0, vh - rect.bottom)}px ${Math.max(0, rect.left)}px round 8px)`, opacity: 0 }
+      ], { duration: 620, easing: "cubic-bezier(.6, 0, .2, 1)", fill: "forwards" });
+      const done = () => {
+        layer.remove();
+        document.body.classList.remove("book-returning");
+        readingClosing = false;
+      };
+      shrink.oncancel = () => {
+        readingScreen.style.zIndex = "";
+        finish();
+        done();
+      };
+      shrink.onfinish = () => {
+        readingScreen.style.zIndex = "";
+        finish();
+        shrink.oncancel = null;
+        shrink.cancel();
+        if (shelve) return shelveBook(layer, node, book, done);
+        // Cieľ: obálka tej istej knihy v Práve čítam, ak je na obrazovke.
+        const target = [...document.querySelectorAll(`.now-hero-cover[data-book-details="${CSS.escape(book.id)}"] img`)].find((image) => {
+          const box = image.getBoundingClientRect();
+          return box.width > 20 && box.bottom > 0 && box.top < vh;
+        });
+        if (target) {
+          const box = target.getBoundingClientRect();
+          layer.style.setProperty("--fx", `${box.left + box.width / 2 - vw / 2}px`);
+          layer.style.setProperty("--fy", `${box.top + box.height / 2 - vh / 2}px`);
+          layer.style.setProperty("--fs", String(box.height / (node.offsetHeight || 294)));
+          document.body.classList.add("book-returning");
+        } else {
+          layer.classList.add("no-target");
+        }
+        requestAnimationFrame(() => {
+          layer.classList.remove("is-open-static");
+          layer.classList.add("is-closing");
+        });
+        setTimeout(done, 1250);
+      };
+    }
+
     function openReadingScreen() {
       if (!timer.startedAt && !timer.elapsed) return;
+      if (animateReadingOpen) {
+        const quick = animateReadingOpen === "quick";
+        animateReadingOpen = "";
+        return playBookOpening(books.find((item) => item.id === timer.bookId), openReadingScreen, quick);
+      }
       $("#reading-screen-page").value = $("#timer-page").value;
-      // V tmavom režime aplikácie je režim čítania vždy tmavý.
-      const dim = localStorage.getItem("tycitaj-reading-dim") === "1" || isDarkMode();
-      $("#reading-screen-dim").hidden = isDarkMode();
+      // Režim čítania sa otvára podľa témy appky: svetlá téma = denný, tmavá = nočný. Prepínač platí len kým je otvorený.
+      const dim = isDarkMode();
+      $("#reading-screen-dim").hidden = false;
       readingScreen.classList.toggle("is-dim", dim);
       $("#reading-screen-dim").setAttribute("aria-pressed", String(dim));
       $("#reading-screen-dim").innerHTML = dim ? SUN_ICON : MOON_ICON;
       $("#reading-screen-dim").title = dim ? "Denný režim" : "Nočný režim";
       syncReadingGoalChips();
       readingScreen.hidden = false;
+      readingScreen.dataset.bookId = timer.bookId;
       readingScreen.scrollTop = 0;
       document.body.classList.add("reading-open");
       void requestScreenWakeLock();
       updateTimerDisplay();
     }
 
+    function shrinkReadingScreen(book, finish) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const visible = (element) => {
+        const box = element && element.getBoundingClientRect();
+        return box && box.width > 0 && box.bottom > 0 && box.top < vh ? box : null;
+      };
+      const id = CSS.escape(book.id);
+      const rect = visible(document.querySelector(`.now-hero [data-read-now="${id}"]`)) || visible(document.querySelector(".now-hero")) ||
+        { left: vw * .3, right: vw * .7, top: vh * .35, bottom: vh * .65 };
+      readingClosing = true;
+      readingScreen.style.zIndex = "70";
+      const shrink = readingScreen.animate([
+        { clipPath: "inset(0px 0px 0px 0px round 0px)", opacity: 1 },
+        { opacity: 1, offset: .6 },
+        { clipPath: `inset(${Math.max(0, rect.top)}px ${Math.max(0, vw - rect.right)}px ${Math.max(0, vh - rect.bottom)}px ${Math.max(0, rect.left)}px round 14px)`, opacity: 0 }
+      ], { duration: 560, easing: "cubic-bezier(.6, 0, .2, 1)", fill: "forwards" });
+      const end = () => {
+        readingScreen.style.zIndex = "";
+        finish();
+        shrink.oncancel = null;
+        shrink.cancel();
+        readingClosing = false;
+      };
+      shrink.onfinish = end;
+      shrink.oncancel = end;
+    }
+
+    // Ukončené čítanie: kniha sa zavrie a zasunie medzi ostatné knihy na poličke.
+    function shelveBook(layer, node, book, done) {
+      const neighbors = books.filter((item) => item.id !== book.id && item.title).slice(0, 8);
+      const spine = (item) => {
+        const look = spineCoverStyle(item);
+        const width = Math.round(Math.min(46, Math.max(22, 14 + (Number(item.totalPages) || 280) / 22)));
+        return `<span class="anim-spine" style="--spine-w:${width}px;--spine-h:${128 + (look.hash % 30)}px;${look.css}">${spineLabel(item, width)}</span>`;
+      };
+      const scale = 150 / (node.offsetHeight || 294);
+      const depth = (parseFloat(node.style.getPropertyValue("--d")) || 40) * scale;
+      const half = Math.ceil(neighbors.length / 2);
+      const shelf = document.createElement("div");
+      shelf.className = "anim-shelf";
+      shelf.innerHTML = `${neighbors.slice(0, half).map(spine).join("")}<span class="anim-slot" style="width:${depth + 4}px"></span>${neighbors.slice(half).map(spine).join("")}`;
+      layer.append(shelf);
+      requestAnimationFrame(() => {
+        layer.classList.remove("is-open-static");
+        layer.classList.add("is-closing-shelf");
+      });
+      // Keď je kniha zavretá a polička na mieste, kniha sa otočí chrbtom k tebe a zasunie sa do medzery.
+      setTimeout(() => {
+        const slotEl = shelf.querySelector(".anim-slot");
+        const place = (fixX = 0, fixY = 0) => {
+          const slot = slotEl.getBoundingClientRect();
+          layer.style.setProperty("--sx", `${slot.left + slot.width / 2 - window.innerWidth / 2 + fixX}px`);
+          layer.style.setProperty("--sy", `${slot.bottom - 75 - window.innerHeight / 2 + fixY}px`);
+          layer.style.setProperty("--sy-front", `${slot.bottom + 14 - 75 * 1.3 - window.innerHeight / 2 + fixY}px`);
+          layer.style.setProperty("--ss", String(scale));
+          layer.style.setProperty("--ss-front", String(scale * 1.3));
+          const below = slot.top + slot.height / 2 - window.innerHeight / 2;
+          layer.style.setProperty("--sxr", `${Math.max(0, Math.atan(below / 1300) * 180 / Math.PI + 4).toFixed(1)}deg`);
+          return slot;
+        };
+        // Zmeria, kde by chrbát skončil (bez animácie), a potom vráti knihu do pôvodnej polohy.
+        const probe = () => {
+          layer.classList.add("is-placing", "is-shelving", "is-pushed");
+          const rect = node.querySelector(".b3-spine").getBoundingClientRect();
+          layer.classList.remove("is-shelving", "is-pushed");
+          void node.offsetWidth;
+          layer.classList.remove("is-placing");
+          void node.offsetWidth;
+          return rect;
+        };
+        // Medzera má presne šírku chrbta a chrbát sedí na poličke presne v nej (perspektíva a náklon menia výsledok, preto meranie).
+        place();
+        slotEl.style.width = `${Math.round(probe().width) + 1}px`;
+        const slot = place();
+        const spineRect = probe();
+        place(slot.left + slot.width / 2 - (spineRect.left + spineRect.width / 2), slot.bottom - spineRect.bottom);
+        layer.classList.add("is-shelving");
+      }, 820);
+      setTimeout(() => layer.classList.add("is-pushed"), 1700);
+      setTimeout(() => layer.classList.add("is-shelf-out"), 2500);
+      setTimeout(done, 3000);
+    }
+
     function closeReadingScreen() {
-      readingScreen.hidden = true;
-      document.body.classList.remove("reading-open");
-      releaseScreenWakeLock();
+      if (readingClosing) return;
+      const finish = () => {
+        readingScreen.hidden = true;
+        document.body.classList.remove("reading-open");
+        releaseScreenWakeLock();
+      };
+      const book = !readingScreen.hidden && books.find((item) => item.id === readingScreen.dataset.bookId);
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!book || reduced || !readingScreen.animate || document.hidden) return finish();
+      // Stopky bežia: kniha ostáva otvorená, režim sa len stiahne späť. Pozastavené: kniha sa zavrie a vráti na obálku.
+      // Bez času na stopkách (čítanie sa uložilo alebo vynulovalo): kniha sa zavrie a zasunie do poličky.
+      if (timer.startedAt) return shrinkReadingScreen(book, finish);
+      playBookClosing(book, finish, !timer.elapsed);
     }
 
     function chooseTimerBook(selectedId) {
@@ -6375,6 +7028,10 @@
         const current = books.find((item) => item.id === timer.bookId);
         return showToast(`Stopky už majú čas pri knihe „${current ? current.title : "inej knihe"}“. Najprv ho ulož alebo vynuluj.`);
       }
+      // Prvé otvorenie: celá animácia otvárania knihy. Rozčítaná kniha (bežia stopky): len otvorená kniha a priblíženie.
+      // Stopky bežia = kniha je už otvorená, režim sa len roztiahne z tlačidla. Inak sa kniha vezme z obálky a otvorí.
+      animateReadingOpen = timer.startedAt ? "quick" : "full";
+      captureReadingOpenSource();
       if (active) return openReadingScreen();
       {
         const book = books.find((item) => item.id === bookId);
@@ -6390,7 +7047,14 @@
     }
 
     let featuredBookId = "";
-    let readingGoalMinutes = Math.min(600, Math.max(0, Math.floor(Number(localStorage.getItem("tycitaj-reading-goal")) || 0)));
+    // Cieľ platí len pre rozbehnuté čítanie; nové čítanie (napr. na druhý deň) začína vždy bez cieľa („Voľne“).
+    let readingGoalMinutes = (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("tycitaj-timer") || "null");
+        if (!saved || (!saved.startedAt && !Number(saved.elapsed))) return 0;
+      } catch { return 0; }
+      return Math.min(600, Math.max(0, Math.floor(Number(localStorage.getItem("tycitaj-reading-goal")) || 0)));
+    })();
     // Stav cieľa pre rozbehnuté čítanie: posunutý cieľ („Ešte 10 minút“), či už zaznel a či naň prišla odpoveď.
     let goalState = emptyGoalState();
     try {
@@ -6454,6 +7118,328 @@
       return { days, todayIndex: (now.getDay() + 6) % 7 };
     }
 
+    // ---- Farba z obálky: karta „Práve čítam“ preberie hlavnú farbu obálky rozčítanej knihy ----
+    // Uložené farby sú len odtieň a sýtosť; tmavé odtiene pre kartu sa počítajú pri vykreslení.
+    const coverColors = (() => {
+      try { return JSON.parse(localStorage.getItem("tycitaj-cover-colors") || "{}") || {}; } catch { return {}; }
+    })();
+    const coverColorFailed = new Set();
+    const coverColorPending = new Set();
+
+    function coverColorKey(url) {
+      return url.startsWith("data:") ? `data:${url.length}:${url.slice(-64)}` : url;
+    }
+
+    function pickCoverColor(data) {
+      // Odtiene v 24 košoch s váhou podľa sýtosti; veľmi svetlé a tmavé body sa takmer nerátajú.
+      const buckets = Array.from({ length: 24 }, () => ({ weight: 0, saturation: 0 }));
+      let saturated = 0;
+      let hueX = 0;
+      let hueY = 0;
+      let count = 0;
+      for (let index = 0; index < data.length; index += 4) {
+        if (data[index + 3] < 128) continue;
+        const red = data[index] / 255;
+        const green = data[index + 1] / 255;
+        const blue = data[index + 2] / 255;
+        const max = Math.max(red, green, blue);
+        const min = Math.min(red, green, blue);
+        const lightness = (max + min) / 2;
+        const chroma = max - min;
+        count += 1;
+        if (chroma < 0.08 || lightness < 0.1 || lightness > 0.92) continue;
+        const saturation = chroma / (1 - Math.abs(2 * lightness - 1));
+        const hue = (max === red ? ((green - blue) / chroma + 6) % 6 : max === green ? (blue - red) / chroma + 2 : (red - green) / chroma + 4) * 60;
+        // Váha hlavne podľa plochy; žiarivé detaily (nápisy) nesmú prebiť veľkú plochu.
+        const weight = (0.25 + Math.min(chroma, 0.35)) * (1 - Math.abs(lightness - 0.5));
+        const bucket = buckets[Math.floor(hue / 15) % 24];
+        bucket.weight += weight;
+        bucket.saturation += saturation * weight;
+        saturated += weight;
+        hueX += Math.cos(hue * Math.PI / 180) * weight;
+        hueY += Math.sin(hue * Math.PI / 180) * weight;
+      }
+      if (!count) return null;
+      // Takmer čiernobiela obálka: neutrálna tmavá s jemným nádychom.
+      if (saturated / count < 0.03) {
+        return { h: Math.round(((Math.atan2(hueY, hueX) * 180 / Math.PI) + 360) % 360), s: 0.08 };
+      }
+      let best = 0;
+      buckets.forEach((bucket, index) => {
+        const around = bucket.weight + 0.5 * (buckets[(index + 23) % 24].weight + buckets[(index + 1) % 24].weight);
+        const bestAround = buckets[best].weight + 0.5 * (buckets[(best + 23) % 24].weight + buckets[(best + 1) % 24].weight);
+        if (around > bestAround) best = index;
+      });
+      const bucket = buckets[best];
+      return { h: best * 15 + 7, s: Math.round((bucket.saturation / Math.max(bucket.weight, 0.0001)) * 100) / 100 };
+    }
+
+    function rememberCoverColor(key, color) {
+      coverColorPending.delete(key);
+      if (!color) {
+        // Server obálky nepovolil čítanie (CORS) alebo sa nenačítala: karta ostane vo farbe témy.
+        coverColorFailed.add(key);
+        return;
+      }
+      coverColors[key] = color;
+      const keys = Object.keys(coverColors);
+      if (keys.length > 300) keys.slice(0, keys.length - 300).forEach((old) => { delete coverColors[old]; });
+      try { localStorage.setItem("tycitaj-cover-colors", JSON.stringify(coverColors)); } catch { /* plné úložisko: farba sa zistí znova */ }
+      renderNowReading();
+      if (!readingScreen.hidden) applyReadingScreenColor(books.find((item) => item.id === timer.bookId));
+      // Polička s chrbtami: po zistení farieb sa prekreslí raz, nie po každej obálke.
+      if (shelfSpineView()) {
+        clearTimeout(rememberCoverColor.spineTimer);
+        rememberCoverColor.spineTimer = setTimeout(render, 250);
+      }
+    }
+
+    // ---- 3D polička: knihy ako chrbty na drevených policiach ----
+    function shelfSpineView() {
+      return localStorage.getItem("tycitaj-shelf-view") === "spines";
+    }
+
+    function spineHash(text) {
+      let hash = 2166136261;
+      for (const char of String(text)) hash = Math.imul(hash ^ char.codePointAt(0), 16777619);
+      return hash >>> 0;
+    }
+
+    function spineCoverStyle(book) {
+      const cover = book.cover ? String(book.cover) : "";
+      const hash = spineHash(`${book.id}${book.title}`);
+      const key = cover ? coverColorKey(cover) : "";
+      const color = key ? coverColors[key] : null;
+      // Podklad pod obálkou (a farba knihy bez obálky): tón z palety, inak stály tón podľa názvu.
+      const tone = color ? coverTone(color) : COVER_PALETTE[hash % (COVER_PALETTE.length - 1)];
+      const base = hslToHex(tone.hue, tone.saturation, 0.3);
+      const dark = hslToHex(tone.hue, tone.saturation * 0.9, 0.16);
+      const url = cover ? `;--spine-cover:url(&quot;${escapeHtml(cover.replace(/["'\\\r\n()]/g, (char) => encodeURIComponent(char)))}&quot;)` : "";
+      return { hash, base, dark, css: `--spine-base:${base};--spine-dark:${dark}${url}` };
+    }
+
+    // Chrbát: ľavý okraj prednej obálky natiahnutý na šírku chrbta (skutočné knihy majú chrbát vo farbe okraja obálky).
+    function spineLabel(book, width) {
+      return `<span class="spine-strip" style="--strip:${(width / 4).toFixed(2)}" aria-hidden="true"></span><span class="spine-face"><span class="spine-title">${escapeHtml(book.title)}</span><span class="spine-author">${escapeHtml((book.author || "").split(/[,;]/)[0])}</span></span>`;
+    }
+
+    function renderSpineShelf(list) {
+      return `<div class="spine-shelf" role="list">${list.map((book) => {
+        const look = spineCoverStyle(book);
+        const pages = Number(book.totalPages) || 280;
+        const width = Math.round(Math.min(54, Math.max(26, 16 + pages / 20)));
+        const height = 154 + (look.hash % 38);
+        const state = book.status === "Čítam" ? " is-reading" : "";
+        return `<button class="spine${state}" type="button" role="listitem" style="--spine-w:${width}px;--spine-h:${height}px;${look.css}" data-book3d="${escapeHtml(book.id)}" title="${escapeHtml(book.title)}${book.author ? ` – ${escapeHtml(book.author)}` : ""}" aria-label="${escapeHtml(book.title)}, otvoriť 3D knihu"><span class="sp-front">${spineLabel(book, width)}</span><span class="sp-top" aria-hidden="true"></span><span class="sp-side" aria-hidden="true"></span><span class="sp-back" aria-hidden="true"></span></button>`;
+      }).join("")}</div>`;
+    }
+
+    // Čiarový kód EAN-13 z ISBN (ISBN-10 sa prevedie na 978…); bez platného ISBN sa nekreslí.
+    function isbnBarcodeSvg(isbn) {
+      let digits = String(isbn || "").toUpperCase().replace(/[^0-9X]/g, "");
+      if (digits.length === 10) digits = `978${digits.slice(0, 9)}`;
+      if (digits.length === 12) {
+        const sum = [...digits].reduce((total, digit, index) => total + Number(digit) * (index % 2 ? 3 : 1), 0);
+        digits += String((10 - (sum % 10)) % 10);
+      }
+      if (!/^\d{13}$/.test(digits)) return "";
+      const left = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"];
+      const even = ["0100111", "0110011", "0011011", "0100001", "0011101", "0111001", "0000101", "0010001", "0001001", "0010111"];
+      const right = left.map((code) => [...code].map((bit) => bit === "1" ? "0" : "1").join(""));
+      const parity = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"][Number(digits[0])];
+      const bits = `101${[...digits.slice(1, 7)].map((digit, index) => (parity[index] === "L" ? left : even)[Number(digit)]).join("")}01010${[...digits.slice(7)].map((digit) => right[Number(digit)]).join("")}101`;
+      const guard = (index) => index < 3 || (index >= 45 && index < 50) || index >= 92;
+      const bars = [...bits].map((bit, index) => bit === "1" ? `<rect x="${index + 7}" y="0" width="1" height="${guard(index) ? 30 : 26}"/>` : "").join("");
+      return `<svg class="b3-barcode" viewBox="0 0 109 38" role="img" aria-label="ISBN ${digits}"><rect width="109" height="38" fill="#fff"/><g fill="#111">${bars}</g><text x="2" y="36" font-size="8" font-family="monospace" fill="#111">${digits[0]}</text><text x="12" y="36" font-size="8" font-family="monospace" fill="#111" letter-spacing="1.3">${digits.slice(1, 7)}</text><text x="58" y="36" font-size="8" font-family="monospace" fill="#111" letter-spacing="1.3">${digits.slice(7)}</text></svg>`;
+    }
+
+    // ---- 3D kniha ----
+    const book3d = { id: "", rx: -8, ry: -28, open: false };
+
+    function applyBook3dTransform() {
+      const shift = book3d.open ? "calc(var(--w) / 2)" : "0px";
+      $("#b3-book").style.transform = `translateX(${shift}) rotateX(${book3d.rx}deg) rotateY(${book3d.ry}deg)`;
+      $("#b3-book").classList.toggle("is-open", book3d.open);
+      $("#b3-open").textContent = book3d.open ? "Zavrieť knihu" : "Otvoriť knihu";
+    }
+
+    // Naplní prvok .b3-book stranami knihy (obálka, chrbát, zadná strana, listy, prvá strana).
+    function fillBook3d(node, book) {
+      const look = spineCoverStyle(book);
+      const pages = Number(book.totalPages) || 0;
+      const depth = Math.round(Math.min(64, Math.max(16, (pages || 280) / 11)));
+      const cover = book.cover ? String(book.cover) : "";
+      const coverCss = cover ? ` style="background-image:url(&quot;${escapeHtml(cover.replace(/["'\\\r\n()]/g, (char) => encodeURIComponent(char)))}&quot;)"` : "";
+      const pc = progress(book);
+      const rating = Math.max(0, Math.min(5, Number(book.rating) || 0));
+      const description = String(book.description || "").replace(/<[^>]*>/g, " ").trim();
+      const facts = [pages ? `${pages} strán` : "", book.format || "", (book.genres || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ");
+      node.setAttribute("style", `--d:${depth}px;${look.css}`);
+      node.innerHTML = `
+        <div class="b3-face b3-back"><span class="spine-strip b3-back-strip" aria-hidden="true"></span><div class="b3-back-copy"><strong>${escapeHtml(book.title)}</strong>
+          <p>${escapeHtml(description || "Bez anotácie. Doplníš ju v úprave knihy.")}</p>
+          <div class="b3-back-foot">${rating ? `<span class="b3-stars" aria-label="Hodnotenie ${rating} z 5">${starRow(rating)}</span>` : "<span></span>"}${isbnBarcodeSvg(book.isbn)}</div></div></div>
+        <div class="b3-face b3-spine">${spineLabel(book, depth)}</div>
+        <div class="b3-face b3-pages-r"></div><div class="b3-face b3-pages-t"></div><div class="b3-face b3-pages-b"></div>
+        <div class="b3-face b3-page"><div class="b3-page-copy"><small>${escapeHtml(book.status || "")}</small><h3>${escapeHtml(book.title)}</h3><em>${escapeHtml(book.author || "Neznámy autor")}</em>
+          ${rating ? `<span class="b3-stars" aria-label="Hodnotenie ${rating} z 5">${starRow(rating)}</span>` : ""}<span>${escapeHtml(facts)}</span>
+          ${book.status === "Čítam" && pages ? `<span>Strana ${escapeHtml(book.currentPage || 0)} z ${pages}</span>` : ""}
+          <div class="b3-progress" role="progressbar" aria-label="Pokrok v čítaní" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span style="width:${pc}%"></span></div></div></div>
+        <div class="b3-cover"><div class="b3-face b3-front"${coverCss}>${cover ? "" : `<div class="b3-front-empty" style="background:linear-gradient(160deg,${look.base},${look.dark})">${escapeHtml(book.title)}<small>${escapeHtml(book.author || "")}</small></div>`}</div>
+          <div class="b3-face b3-inside"><div class="b3-inside-copy"><span>Ex libris</span><b>TyCitaj</b><span>${escapeHtml(book.ownership || "")}</span></div></div></div>`;
+      return look;
+    }
+
+    function openBook3d(book) {
+      if (!book) return;
+      book3d.id = book.id;
+      book3d.open = false;
+      const node = $("#b3-book");
+      const look = fillBook3d(node, book);
+      $("#b3-title").textContent = book.title;
+      $("#b3-author").textContent = book.author || "";
+      $("#book3d-dialog").style.setProperty("--b3-glow", look.base);
+      $("#book3d-dialog").classList.toggle("is-light", !isDarkMode());
+      // Kniha „vyjde z poličky“ chrbtom k tebe a otočí sa obálkou.
+      book3d.rx = 0;
+      book3d.ry = 90;
+      node.classList.add("is-dragging");
+      applyBook3dTransform();
+      $("#book3d-dialog").showModal();
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        node.classList.remove("is-dragging");
+        book3d.rx = -8;
+        book3d.ry = -28;
+        applyBook3dTransform();
+      }));
+    }
+
+    {
+      const stage = $("#b3-stage");
+      let drag = null;
+      stage.addEventListener("pointerdown", (event) => {
+        drag = { x: event.clientX, y: event.clientY, rx: book3d.rx, ry: book3d.ry, moved: false };
+        stage.setPointerCapture(event.pointerId);
+        $("#b3-book").classList.add("is-dragging");
+      });
+      stage.addEventListener("pointermove", (event) => {
+        if (!drag) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+        book3d.ry = drag.ry + dx * 0.6;
+        book3d.rx = Math.max(-40, Math.min(40, drag.rx - dy * 0.35));
+        applyBook3dTransform();
+      });
+      const endDrag = () => {
+        if (!drag) return;
+        const tap = !drag.moved;
+        drag = null;
+        $("#b3-book").classList.remove("is-dragging");
+        // Ťuknutie na knihu ju otvorí alebo zavrie.
+        if (tap) {
+          book3d.open = !book3d.open;
+          if (book3d.open) { book3d.rx = -6; book3d.ry = -8; }
+          applyBook3dTransform();
+        }
+      };
+      stage.addEventListener("pointerup", endDrag);
+      stage.addEventListener("pointercancel", endDrag);
+      $("#b3-open").addEventListener("click", () => {
+        book3d.open = !book3d.open;
+        book3d.rx = book3d.open ? -6 : -8;
+        book3d.ry = book3d.open ? -8 : -28;
+        applyBook3dTransform();
+      });
+      $("#b3-details").addEventListener("click", () => {
+        $("#book3d-dialog").close();
+        openBookDetails(books.find((item) => item.id === book3d.id));
+      });
+      $("#book3d-dialog").addEventListener("click", (event) => {
+        if (event.target.closest("[data-b3-close]") || event.target === $("#book3d-dialog")) $("#book3d-dialog").close();
+      });
+    }
+
+    // Pevná paleta tónov pre farbu z obálky. Obálka sa priradí k najbližšiemu tónu, takže karta aj režim čítania
+    // majú vždy vyladenú, tlmenú farbu (žiadna kričiaca ani olivová) a ladia so svetlými aj tmavými prvkami.
+    const COVER_PALETTE = [
+      { id: "ink", hue: 214, saturation: 0.42 },
+      { id: "teal", hue: 184, saturation: 0.36 },
+      { id: "forest", hue: 140, saturation: 0.3 },
+      { id: "amber", hue: 32, saturation: 0.45 },
+      { id: "rust", hue: 14, saturation: 0.45 },
+      { id: "wine", hue: 345, saturation: 0.4 },
+      { id: "plum", hue: 278, saturation: 0.3 },
+      { id: "graphite", hue: 220, saturation: 0.06 }
+    ];
+
+    function coverTone(color) {
+      if (color.s < 0.12) return COVER_PALETTE[COVER_PALETTE.length - 1];
+      // Žltá a olivová (45 až 100°) patria k jantárovej; inak rozhoduje najbližší odtieň na kruhu.
+      const hue = color.h >= 45 && color.h <= 100 ? 32 : color.h;
+      const distance = (tone) => Math.min(Math.abs(tone.hue - hue), 360 - Math.abs(tone.hue - hue));
+      return COVER_PALETTE.slice(0, -1).reduce((best, tone) => distance(tone) < distance(best) ? tone : best);
+    }
+
+    // Režim čítania vo farbe knihy: cez deň jemne tónované pozadie a akcent, v noci tmavé pozadie v odtieni obálky.
+    function applyReadingScreenColor(book) {
+      const cover = book && book.cover ? String(book.cover) : "";
+      const color = cover ? coverColors[coverColorKey(cover)] : null;
+      if (cover && !color) loadCoverColor(cover);
+      const key = `${cover.length}:${cover.slice(-64)}|${color ? `${color.h},${color.s}` : ""}`;
+      if (readingScreen.dataset.colorKey === key) return;
+      readingScreen.dataset.colorKey = key;
+      const names = ["--cover-url", "--bk-deep", "--bk-mid", "--bk-bg", "--bk-glow", "--bk-accent", "--bk-track", "--bk-line", "--bk-dim-bg", "--bk-dim-card", "--bk-dim-line", "--bk-dim-track", "--bk-dim-accent", "--bk-dim-on-accent"];
+      names.forEach((name) => readingScreen.style.removeProperty(name));
+      readingScreen.classList.toggle("has-book-cover", Boolean(cover));
+      readingScreen.classList.toggle("has-book-color", Boolean(color));
+      if (cover) readingScreen.style.setProperty("--cover-url", `url("${cover.replace(/["'\\\r\n()]/g, (char) => encodeURIComponent(char))}")`);
+      if (!color) return;
+      const { hue, saturation } = coverTone(color);
+      const tone = (sat, light) => hslToHex(hue, Math.min(1, saturation * sat), light);
+      [["--bk-deep", tone(0.85, 0.17)], ["--bk-mid", tone(1, 0.29)], ["--bk-bg", tone(0.45, 0.955)], ["--bk-glow", tone(0.8, 0.88)], ["--bk-accent", tone(1, 0.32)], ["--bk-track", tone(0.4, 0.86)], ["--bk-line", tone(0.35, 0.86)],
+        ["--bk-dim-bg", tone(0.35, 0.09)], ["--bk-dim-card", tone(0.3, 0.14)], ["--bk-dim-line", tone(0.3, 0.22)], ["--bk-dim-track", tone(0.3, 0.24)],
+        ["--bk-dim-accent", tone(0.8, 0.7)], ["--bk-dim-on-accent", tone(0.5, 0.12)]].forEach(([name, value]) => readingScreen.style.setProperty(name, value));
+    }
+
+    function loadCoverColor(url) {
+      const key = coverColorKey(url);
+      if (coverColors[key] || coverColorFailed.has(key) || coverColorPending.has(key)) return;
+      coverColorPending.add(key);
+      const image = new Image();
+      image.crossOrigin = "anonymous";
+      image.decoding = "async";
+      image.onload = () => {
+        let color = null;
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = 24;
+          canvas.height = 36;
+          const context = canvas.getContext("2d", { willReadFrequently: true });
+          context.drawImage(image, 0, 0, 24, 36);
+          color = pickCoverColor(context.getImageData(0, 0, 24, 36).data);
+        } catch {
+          color = null;
+        }
+        rememberCoverColor(key, color);
+      };
+      image.onerror = () => rememberCoverColor(key, null);
+      image.src = url;
+    }
+
+    function coverHeroStyle(book) {
+      if (!book.cover) return "";
+      const url = String(book.cover).replace(/["'\\\r\n()]/g, (char) => encodeURIComponent(char));
+      const color = coverColors[coverColorKey(book.cover)];
+      if (!color) loadCoverColor(book.cover);
+      const vars = [`--cover-url:url(&quot;${escapeHtml(url)}&quot;)`];
+      if (color) {
+        const { hue, saturation } = coverTone(color);
+        vars.push(`--cover-deep:${hslToHex(hue, saturation * 0.85, 0.17)}`, `--cover-mid:${hslToHex((hue + 354) % 360, saturation, 0.29)}`);
+      }
+      return ` style="${vars.join(";")}"`;
+    }
+
     function renderNowReading() {
       const reading = books.filter((book) => book.status === "Čítam")
         .sort((left, right) => bookActivityTime(right) - bookActivityTime(left));
@@ -6470,8 +7456,7 @@
       const week = weekReadingMinutes();
       const weekTotal = week.days.reduce((total, minutes) => total + minutes, 0);
       const weekMax = Math.max(30, ...week.days);
-      const weekHtml = `<div class="now-week" role="img" aria-label="Čítanie v tomto týždni: ${formatReadingDuration(weekTotal)}">
-        <div class="now-week-copy">Tento týždeň<strong>${escapeHtml(formatReadingDuration(weekTotal))}</strong></div>
+      const weekHtml = `<div class="today-week" role="img" aria-label="Čítanie v tomto týždni: ${formatReadingDuration(weekTotal)}" title="Tento týždeň: ${escapeHtml(formatReadingDuration(weekTotal))}">
         ${(uiLanguage === "en" ? ["M", "T", "W", "T", "F", "S", "S"] : ["P", "U", "S", "Š", "P", "S", "N"]).map((label, index) =>
           `<span class="now-week-day${index === week.todayIndex ? " is-today" : ""}" title="${week.days[index]} min"><i><b style="height:${Math.round((week.days[index] / weekMax) * 100)}%"></b></i>${label}</span>`
         ).join("")}
@@ -6503,14 +7488,14 @@
               <button class="button primary" type="button" data-read-now="${escapeHtml(featured.id)}">${readLabel}</button>
               <button class="button" type="button" data-log-session="${escapeHtml(featured.id)}">${PLUS_ICON}<span>Zapísať čítanie</span></button>
             </div>`;
-        html += `<article class="now-hero${live ? (timer.startedAt ? " is-live" : " is-paused") : ""}">
+        html += `<article class="now-hero is-cover${live ? (timer.startedAt ? " is-live" : " is-paused") : ""}"${coverHeroStyle(featured)}>
           <button class="now-hero-cover" type="button" data-book-details="${escapeHtml(featured.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(featured.title)}">${coverOf(featured)}</button>
           <div class="now-hero-copy">
             <span class="now-hero-eyebrow">${live ? "Práve teraz" : featured.status === "Čítam" ? "Pokračuj tam, kde príbeh prestal" : "Pripravená na čítanie"}</span>
             <h3 title="${escapeHtml(featured.title)}">${escapeHtml(featured.title)}</h3>
             <p>${escapeHtml(featured.author || "Neznámy autor")}</p>
             <div class="now-hero-meter">
-              ${total ? `<div class="now-hero-bar" role="progressbar" aria-label="Pokrok v čítaní" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span style="width:${pc}%"></span><i style="left:${pc}%"></i></div>` : ""}
+              ${total ? `<div class="now-hero-bar" role="progressbar" aria-label="Pokrok v čítaní" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span style="width:${pc ? `calc(10px + (100% - 20px) * ${pc / 100})` : "0"}"></span><i style="left:calc(10px + (100% - 20px) * ${pc / 100})"></i></div>` : ""}
               <div class="now-hero-meter-copy"><strong>Strana ${escapeHtml(page)}${total ? ` z ${escapeHtml(total)}` : ""}</strong>${total ? `<span>${pc} % knihy</span>` : ""}</div>
             </div>
             <div class="now-hero-facts">${facts}</div>
@@ -6523,8 +7508,8 @@
       const shelf = reading.length > (featured && featured.status === "Čítam" ? 1 : 0) ? `<div class="now-shelf" role="group" aria-label="Ďalšie rozčítané knihy">${reading.map((book) =>
         `<button class="now-mini" type="button" data-feature-book="${escapeHtml(book.id)}" aria-pressed="${book.id === featuredBookId}" aria-label="${escapeHtml(book.title)}, ${progress(book)} %" title="${escapeHtml(book.title)}"><span class="now-mini-cover">${coverOf(book)}</span><span class="now-mini-bar"><i style="width:${progress(book)}%"></i></span></button>`
       ).join("")}</div>` : "<div></div>";
-      html += `<div class="now-side">${shelf}${weekHtml}</div>`;
-      renderReadingToday(week);
+      html += `<div class="now-side">${shelf}</div>`;
+      renderReadingToday(week, weekHtml);
       renderNextReads(coverOf);
 
       const row = $("#now-reading-row");
@@ -6535,20 +7520,12 @@
     }
 
     // Záložka Čítanie: séria dní, dnešný čas a knihy, ktoré chce čitateľ čítať.
-    function renderReadingToday(week) {
+    function renderReadingToday(week, weekHtml = "") {
       const streaks = getReadingStreaks();
       const today = week.days[week.todayIndex] || 0;
-      const goal = Number(readingGoalMinutes) || 0;
-      const goalPc = goal ? Math.min(100, Math.round((today / goal) * 100)) : 0;
-      const html = `<article class="today-card today-streak${streaks.current ? " is-on" : ""}">
-          <span class="today-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.5 3.5c1.2 3.4-.6 4.6-.6 4.6s-.4-1.7-2.1-2.6C10 9 6.5 10 6.5 14a5.5 5.5 0 0 0 11 0c0-3.5-2.6-5.6-5-10.5z"></path></svg></span>
-          <span class="today-copy"><small>Séria čítania</small><strong>${escapeHtml(formatDayCount(streaks.current))}</strong><em>${streaks.current ? (today ? "Dnes už máš čítanie zapísané." : "Prečítaj dnes aspoň chvíľu a séria pokračuje.") : "Začni dnes novú sériu."}</em></span>
-        </article>
-        <article class="today-card today-minutes">
-          <span class="today-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"></circle><path d="M12 9v4l2.5 1.5M10 3h4"></path></svg></span>
-          <span class="today-copy"><small>Dnes</small><strong>${escapeHtml(formatReadingDuration(today))}</strong><em>${goal ? `Cieľ na jedno čítanie: ${goal} min` : "Cieľ na čítanie si nastavíš v režime čítania."}</em></span>
-          ${goal ? `<span class="today-meter" role="progressbar" aria-label="Dnešné čítanie oproti cieľu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${goalPc}"><i style="width:${goalPc}%"></i></span>` : ""}
-        </article>`;
+      const html = `<span class="today-stat${streaks.current ? " is-on" : ""}" title="Séria čítania"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 3.5c1.2 3.4-.6 4.6-.6 4.6s-.4-1.7-2.1-2.6C10 9 6.5 10 6.5 14a5.5 5.5 0 0 0 11 0c0-3.5-2.6-5.6-5-10.5z"></path></svg><strong>${escapeHtml(formatDayCount(streaks.current))}</strong><span>séria</span></span>
+        <span class="today-stat" title="Dnes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"></circle><path d="M12 9v4l2.5 1.5M10 3h4"></path></svg><strong>${escapeHtml(formatReadingDuration(today))}</strong><span>dnes</span></span>
+        ${weekHtml}`;
       const box = $("#reading-today");
       if (box.renderedHtml !== html) {
         box.renderedHtml = html;
@@ -6620,6 +7597,11 @@
     function clearGoalWithoutTime() {
       if (timer.startedAt || timer.elapsed) return;
       setGoalState(emptyGoalState());
+      if (readingGoalMinutes) {
+        readingGoalMinutes = 0;
+        localStorage.removeItem("tycitaj-reading-goal");
+        syncReadingGoalChips();
+      }
       if ($("#goal-done-dialog").open) $("#goal-done-dialog").close();
       void closeGoalNotification();
     }
@@ -7171,6 +8153,9 @@
           <button class="book-card-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button>
         </article>`;
       }).join("") : shelf.shelf && shelf.shelf.kind === "tag" && !search ? `<div class="empty shelf-empty"><strong>Polička je zatiaľ prázdna</strong><span>Vyber knihy, ktoré už máš, alebo pridaj novú cez odkaz či ISBN.</span><div class="shelf-empty-actions"><button class="button primary" type="button" data-empty-pick>Vybrať z mojich kníh</button><button class="button" type="button" data-empty-link>Pridať cez odkaz alebo ISBN</button></div></div>` : `<div class="empty"><strong>${books.length ? "Nenašli sa žiadne knihy." : "Tvoja polička čaká na prvú knihu."}</strong>${books.length ? "Skús upraviť filtre alebo hľadaný výraz." : "Pridaj knihu a začni si budovať svoju knižnicu."}</div>`;
+      const spineView = shelfSpineView();
+      $("#book-grid").classList.toggle("is-spines", spineView && filtered.length > 0);
+      if (spineView && filtered.length) $("#book-grid").innerHTML = renderSpineShelf(filtered);
       const bookCount = books.length === 1 ? "1 kniha" : books.length > 1 && books.length < 5 ? `${books.length} knihy` : `${books.length} kníh`;
       renderListFilterOptions();
       const listBooks = filteredListBooks();
@@ -7187,7 +8172,7 @@
         const listStatusClass = completed ? "is-read" : book.status === "Čítam" ? "is-reading" : "";
         const listProgress = book.status === "Čítam" && book.totalPages ?
           `<div class="book-list-progress" role="progressbar" aria-label="Pokrok v čítaní: ${escapeHtml(book.title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress(book)}"><span style="width:${progress(book)}%"></span></div>` : "";
-        return `<article class="book-list-card${listStatusClass ? ` ${listStatusClass}` : ""}"><div class="book-list-cover">${cover}</div><div class="book-list-copy"><h3>${escapeHtml(book.title)}</h3><p>${escapeHtml(book.author || "Neznámy autor")}</p><div class="book-list-meta">${statusBadge(book.status)}<span class="book-list-tag">${escapeHtml(ownershipText(book))}</span>${loanTag(book)}<span class="book-list-tag">${escapeHtml(book.format)}</span>${bookGenres(book).slice(0, 2).map((genre) => `<span class="book-list-tag is-genre">${escapeHtml(genre)}</span>`).join("")}</div>${detail ? `<small class="book-list-detail">${escapeHtml(detail)}</small>` : ""}${listProgress}</div><button class="book-list-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button><button class="book-list-edit" type="button" data-edit="${escapeHtml(book.id)}" title="Upraviť knihu" aria-label="Upraviť knihu ${escapeHtml(book.title)}">✎</button></article>`;
+        return `<article class="book-list-card${listStatusClass ? ` ${listStatusClass}` : ""}"><div class="book-list-cover">${cover}</div><div class="book-list-copy"><h3>${escapeHtml(book.title)}</h3><p>${escapeHtml(book.author || "Neznámy autor")}</p><div class="book-list-meta">${statusBadge(book.status)}${loanTag(book)}${detail ? `<small class="book-list-detail">${escapeHtml(detail)}</small>` : ""}</div>${listProgress}</div><button class="book-list-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button><button class="book-list-edit" type="button" data-edit="${escapeHtml(book.id)}" title="Upraviť knihu" aria-label="Upraviť knihu ${escapeHtml(book.title)}">✎</button></article>`;
       }).join("") : `<div class="book-list-empty"><strong>${books.length ? "Filtrom nevyhovuje žiadna kniha." : "Zatiaľ tu nie sú žiadne knihy."}</strong>${books.length ? "Skús filtre upraviť alebo zrušiť." : "Pridaj prvý príbeh a nájdeš ho tu."}</div>`;
       renderTimerBooks();
       updateTimerDisplay();
@@ -7657,6 +8642,7 @@
       if (!running && !paused) closeReadingScreen();
       checkReadingGoal(total, book);
       if (!readingScreen.hidden) {
+        applyReadingScreenColor(book);
         readingScreen.classList.toggle("is-running", running);
         readingScreen.classList.toggle("is-paused", paused);
         $("#reading-screen-time").textContent = formatClock(total);
@@ -10106,7 +11092,21 @@
         showToast("Kniha bola odstránená.");
       } catch (error) { showToast(error.message); }
     });
+    // Prepínač ukazuje pohľad, na ktorý sa prepne.
+    function syncShelfViewToggle() {
+      const spines = shelfSpineView();
+      $("#shelf-view-toggle").setAttribute("aria-pressed", String(spines));
+      $("#shelf-view-label").textContent = spines ? "Obálky" : "3D polička";
+    }
+    syncShelfViewToggle();
+    $("#shelf-view-toggle").addEventListener("click", () => {
+      localStorage.setItem("tycitaj-shelf-view", shelfSpineView() ? "covers" : "spines");
+      syncShelfViewToggle();
+      render();
+    });
     $("#book-grid").addEventListener("click", (event) => {
+      const spine = event.target.closest("[data-book3d]");
+      if (spine) return openBook3d(books.find((book) => book.id === spine.dataset.book3d));
       const details = event.target.closest("[data-book-details]");
       if (details) {
         openBookDetails(books.find((book) => book.id === details.dataset.bookDetails));
@@ -10357,7 +11357,11 @@
     confirmDialog.addEventListener("click", (event) => {
       if (event.target === confirmDialog) confirmDialog.close("no");
     });
-    $("#timer-open-screen").addEventListener("click", openReadingScreen);
+    $("#timer-open-screen").addEventListener("click", () => {
+      animateReadingOpen = timer.startedAt ? "quick" : "full";
+      captureReadingOpenSource();
+      openReadingScreen();
+    });
     $("#reading-screen-close").addEventListener("click", closeReadingScreen);
     $("#reading-screen-toggle").addEventListener("click", () => $("#timer-start").click());
     $("#reading-screen-save").addEventListener("click", saveTimer);
@@ -10768,6 +11772,12 @@
         render();
       });
     }
+    $("#list-filter-toggle").addEventListener("click", () => {
+      const toolbar = $(".list-toolbar");
+      const open = !toolbar.classList.contains("is-filters-open");
+      toolbar.classList.toggle("is-filters-open", open);
+      $("#list-filter-toggle").setAttribute("aria-expanded", String(open));
+    });
     $("#list-filter-reset").addEventListener("click", () => {
       listFilters = { search: "", status: "", genre: "", ownership: "", format: "", sort: listFilters.sort };
       $("#list-search").value = "";
@@ -10890,7 +11900,6 @@
       $("#reading-screen-dim").setAttribute("aria-pressed", String(dim));
       $("#reading-screen-dim").innerHTML = dim ? SUN_ICON : MOON_ICON;
       $("#reading-screen-dim").title = dim ? "Denný režim" : "Nočný režim";
-      localStorage.setItem("tycitaj-reading-dim", dim ? "1" : "0");
     });
     $("#reading-screen-slider").addEventListener("input", () => setTimerPage($("#reading-screen-slider").value));
     document.querySelectorAll("[data-page-step]").forEach((button) => button.addEventListener("click", () => {

@@ -2382,6 +2382,8 @@ app.put("/api/books/:id", async (req, res, next) => {
       }
       updated = normalizeBook(req.body, data.books[index]);
       duplicate = findDuplicateBook(data.books, updated, updated.id);
+      // Duplicita, ktorá v knižnici už bola, neblokuje úpravu (napr. uloženie čítania); blokuje sa len nová.
+      if (duplicate && findDuplicateBook(data.books, data.books[index], updated.id) === duplicate) duplicate = null;
       if (duplicate) return;
       data.books[index] = updated;
       await writeLibrary(data, req.user.email);

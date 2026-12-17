@@ -1,9 +1,9 @@
-const CACHE_NAME = "tycitaj-shell-v53";
+const CACHE_NAME = "tycitaj-shell-v66";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/offline-store.js?v=2",
-  "/i18n-en.js?v=38",
+  "/i18n-en.js?v=41",
   "/capacitor.js?v=9.0.0",
   "/native-android.js?v=12",
   "/manifest.webmanifest",

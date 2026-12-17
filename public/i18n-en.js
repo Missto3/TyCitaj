@@ -46,7 +46,7 @@ window.TYCITAJ_EN = {
   "Bez žánru ({n})": "No genre ({n})",
 
   // ---- sign-in ----
-  "Tvoja súkromná knižnica": "Your private library",
+  "Tvoja súkromná knižnica": "Reading Tracker · your reading, your library",
   "Vitaj v TyCitaj": "Welcome to TyCitaj",
   "Overujem prihlásenie…": "Checking sign-in…",
   "Prihlásiť sa cez Google": "Sign in with Google",
@@ -63,7 +63,7 @@ window.TYCITAJ_EN = {
   "Prihlás sa cez Google.": "Sign in with Google.",
 
   // ---- shell and navigation ----
-  "tvoja knižnica": "your library",
+  "tvoja knižnica": "reading tracker",
   "Knižnica": "Library",
   "Hlavná navigácia": "Main navigation",
   "Polička": "Shelf",
@@ -122,6 +122,16 @@ window.TYCITAJ_EN = {
   "{n} naraz": "{n} at once",
   "Čítanie v tomto týždni: {}": "Reading this week: {}",
   "Tento týždeň": "This week",
+  "Tento týždeň: {}": "This week: {}",
+  "séria": "streak",
+  "Filtre": "Filters",
+  "Knižnica ako polička s chrbtami kníh": "Library as a shelf of book spines",
+  "Zobraziť knihy ako 3D poličku": "Show books as a 3D shelf",
+  "3D polička": "3D shelf",
+  "Zavrieť knihu": "Close the book",
+  "Potiahni prstom a otoč knihou.": "Drag to turn the book.",
+  "Bez anotácie. Doplníš ju v úprave knihy.": "No description yet. Add it when editing the book.",
+  "Obálky": "Covers",
   "Do konca": "To the end",
   "Zostáva": "Remaining",
   "Naposledy": "Last read",
@@ -896,7 +906,7 @@ window.TYCITAJ_EN = {
   "Cieľ bol splnený pred {n} min. Stopky bežia ďalej.": "The goal was reached {n} min ago. The timer keeps running.",
 
   // ---- page title and composed texts ----
-  "TyCitaj — tvoja knižnica": "TyCitaj — your library",
+  "TyCitaj — tvoja knižnica": "TyCitaj – Reading Tracker",
   "{} naraz": "{} at once",
   "{} ({n})": "{} ({n})",
   "{}, {}, {}. Zmeniť knihu": "{}, {}, {}. Change book",
