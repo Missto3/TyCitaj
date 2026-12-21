@@ -4,6 +4,10 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.view.Window;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
@@ -105,8 +109,9 @@ public class TyCitajTimerPlugin extends Plugin {
                     getContext(),
                     title.isEmpty() ? "TyCitaj" : title,
                     content,
-                    call.getLong("elapsedMs", 0L),
-                    call.getLong("goalRemaining", 0L)
+                    // Small numbers arrive from JavaScript as Integer and getLong would drop them (0:00 in the notification).
+                    call.getData().optLong("elapsedMs", 0L),
+                    call.getData().optLong("goalRemaining", 0L)
                 );
                 resolvePermission(call, true);
             } catch (SecurityException error) {
@@ -159,6 +164,45 @@ public class TyCitajTimerPlugin extends Plugin {
         JSArray reminders = call.getArray("reminders", new JSArray());
         LoanReminders.sync(getContext(), reminders);
         call.resolve();
+    }
+
+    // Home screen widget: the page sends the book being read and its progress.
+    @PluginMethod
+    public void syncWidget(PluginCall call) {
+        ReadingWidgetProvider.save(
+            getContext(),
+            call.getString("title", "TyCitaj"),
+            call.getString("line", ""),
+            call.getData().optInt("percent", 0)
+        );
+        call.resolve();
+    }
+
+    // The web content is padded by the status bar height, so the window background shows behind the bar.
+    // The page sends its theme background colour here, so the strip matches the app in every theme.
+    @PluginMethod
+    public void setSystemBars(PluginCall call) {
+        String color = call.getString("color", "#f5f2eb");
+        boolean dark = Boolean.TRUE.equals(call.getBoolean("dark", false));
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.resolve();
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                int parsed = Color.parseColor(color);
+                Window window = activity.getWindow();
+                window.getDecorView().setBackgroundColor(parsed);
+                activity.findViewById(android.R.id.content).setBackgroundColor(parsed);
+                WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
+                controller.setAppearanceLightStatusBars(!dark);
+                controller.setAppearanceLightNavigationBars(!dark);
+                call.resolve();
+            } catch (IllegalArgumentException error) {
+                call.reject("Neplatná farba.");
+            }
+        });
     }
 
     // Opens this app's system settings page, where a permanently denied permission (camera) can be allowed.

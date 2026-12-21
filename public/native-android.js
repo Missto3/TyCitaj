@@ -272,6 +272,10 @@
     onTimerAction: (callback) => Timer.addListener("timerAction", callback),
     syncLoanReminders: (reminders) => Timer.syncLoanReminders({ reminders }),
     openAppSettings: () => Timer.openAppSettings(),
+    // Farba pásu pod systémovou lištou a svetlé alebo tmavé ikony v nej.
+    setSystemBars: (options) => Timer.setSystemBars(options),
+    // Widget na ploche: práve čítaná kniha a pokrok.
+    syncWidget: (data) => Timer.syncWidget(data),
     saveFile: (options) => Timer.saveFile(options),
     recognizeText: (options) => Timer.recognizeText(options),
     getAppInfo: () => App.getInfo(),

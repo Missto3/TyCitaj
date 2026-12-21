@@ -1875,6 +1875,16 @@ app.get("/api/lookup/google-books", async (req, res) => {
   }
 });
 
+// Farba chrbta knihy sa číta z obálky; cudzí server to prehliadaču nedovolí, preto appka dostane našu kópiu obálky.
+app.get("/api/cover-local", async (req, res) => {
+  const remote = String(req.query.url || "");
+  if (!brandCoverPattern.test(remote)) return res.status(400).json({ error: "Neplatná adresa obálky." });
+  const local = await localCover("", remote);
+  if (!local) return res.status(404).json({ error: "Obálku sa nepodarilo načítať." });
+  res.set("Cache-Control", "private, max-age=86400");
+  res.redirect(302, new URL(local).pathname);
+});
+
 app.get("/api/catalog/isbn/:isbn", async (req, res) => {
   const isbn = isbn13(req.params.isbn);
   if (!isbn) return res.status(400).json({ error: "Neplatné ISBN." });

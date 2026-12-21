@@ -4,4 +4,7 @@
     <string name="title_activity_main">TyCitaj</string>
     <string name="package_name">eu.tyvymysli.tycitaj</string>
     <string name="custom_url_scheme">eu.tyvymysli.tycitaj</string>
+    <string name="widget_name">TyCitaj – práve čítam</string>
+    <string name="widget_description">Kniha, ktorú práve čítaš, a tvoj pokrok.</string>
+    <string name="widget_label">PRÁVE ČÍTAM</string>
 </resources>
