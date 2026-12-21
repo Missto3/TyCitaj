@@ -41,6 +41,111 @@ const brandCoverPattern = /^https:\/\/([^/]+\.)?(mrtns\.sk|databazeknih\.cz)\//;
 function canUseBrandSources(email) {
   return brandSourceEmails.has(String(email || "").trim().toLowerCase());
 }
+
+// ---- Vyhľadávanie kníh pre všetky účty (rozhodnutie 21. 12. 2026) ----
+// Knihu smie vyhľadať každý prihlásený účet. Názov zdroja, odkaz naň a jeho hodnotenie vidia ďalej len
+// účty v BRAND_SOURCES_EMAIL. Aby sa cudzí web nezaťažoval: dopyty idú po jednom s pauzou, výsledok sa
+// pamätá, bežný účet má denný limit a obálka sa stiahne raz a potom ju dáva náš server.
+const coversDir = path.join(dataDir, "covers");
+const coverFiles = new Map();
+const coverFailures = new Map();
+const coverTypes = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+async function localCover(isbn, remoteUrl) {
+  const remote = String(remoteUrl || "");
+  if (!brandCoverPattern.test(remote) || !googleAuthConfig) return "";
+  const key = isbn13(isbn) || createHash("sha1").update(remote).digest("hex").slice(0, 20);
+  const publicUrl = (name) => `${googleAuthConfig.baseUrl}/covers/${name}`;
+  if (coverFiles.has(key)) return publicUrl(coverFiles.get(key));
+  for (const extension of Object.values(coverTypes)) {
+    try {
+      await fs.access(path.join(coversDir, `${key}.${extension}`));
+      coverFiles.set(key, `${key}.${extension}`);
+      return publicUrl(coverFiles.get(key));
+    } catch { /* súbor ešte nie je stiahnutý */ }
+  }
+  if (Date.now() - (coverFailures.get(remote) || 0) < 6 * 60 * 60 * 1000) return "";
+  try {
+    const image = await fetchPublicResource(remote, "image/*", 1500 * 1024);
+    const extension = coverTypes[image.type];
+    if (!extension) throw new Error(`nepodporovaný typ ${image.type}`);
+    await fs.mkdir(coversDir, { recursive: true });
+    await fs.writeFile(path.join(coversDir, `${key}.${extension}`), image.bytes);
+    coverFiles.set(key, `${key}.${extension}`);
+    return publicUrl(coverFiles.get(key));
+  } catch (error) {
+    if (coverFailures.size > 5000) coverFailures.clear();
+    coverFailures.set(remote, Date.now());
+    console.warn("Obálku sa nepodarilo stiahnuť:", error.message);
+    return "";
+  }
+}
+
+// Obálky z cudzieho zdroja v zozname kníh nahradí našimi kópiami (najviac 6 sťahovaní naraz).
+async function localizeCovers(list) {
+  const queue = (Array.isArray(list) ? list : []).filter((book) => book && typeof book === "object" && brandCoverPattern.test(String(book.cover || "")));
+  const worker = async () => {
+    while (queue.length) {
+      const book = queue.pop();
+      const local = await localCover(book.isbn, book.cover);
+      if (local) book.cover = local;
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+}
+
+let scrapeChain = Promise.resolve();
+let lastScrapeAt = 0;
+function scrapeSlot() {
+  const turn = scrapeChain.then(async () => {
+    const wait = lastScrapeAt + 1200 - Date.now();
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    lastScrapeAt = Date.now();
+  });
+  scrapeChain = turn.catch(() => {});
+  return turn;
+}
+
+const scrapeUse = new Map();
+const scrapeDailyLimit = 150;
+function scrapeAllowed(email) {
+  if (canUseBrandSources(email)) return true;
+  const day = new Date().toISOString().slice(0, 10);
+  const use = scrapeUse.get(email);
+  if (!use || use.day !== day) {
+    scrapeUse.set(email, { day, count: 1 });
+    return true;
+  }
+  use.count += 1;
+  return use.count <= scrapeDailyLimit;
+}
+
+// Výsledok hľadania podľa ISBN sa pamätá: nájdená kniha deň, nenájdená tri dni.
+const isbnLookups = new Map();
+function cachedIsbnLookup(source, isbn) {
+  const hit = isbnLookups.get(`${source}:${isbn}`);
+  if (!hit) return undefined;
+  if (Date.now() - hit.at > (hit.book ? 24 : 72) * 60 * 60 * 1000) return undefined;
+  return hit.book;
+}
+function rememberIsbnLookup(source, isbn, book) {
+  if (isbnLookups.size > 5000) isbnLookups.clear();
+  isbnLookups.set(`${source}:${isbn}`, { at: Date.now(), book: book || null });
+}
+
+// Čo dostane appka: obálka z nášho servera, kniha sa zapíše do katalógu TyCitaj
+// a bežnému účtu sa neposiela nič, z čoho je vidno zdroj.
+async function publicLookupBook(req, book) {
+  const brand = canUseBrandSources(req.user.email);
+  const result = { ...book };
+  if (brandCoverPattern.test(String(result.cover || ""))) {
+    const local = await localCover(result.isbn, result.cover);
+    result.cover = local || (brand ? result.cover : "");
+  }
+  rememberCatalogBooks([result]);
+  if (!brand) for (const key of ["martinusUrl", "rating", "martinusRating", "databazeknihUrl", "ratings"]) delete result[key];
+  return result;
+}
 let googleAuthConfig = null;
 
 // ---- Google Drive: knižnica je u používateľa, server drží len zašifrovaný refresh token ----
@@ -95,6 +200,17 @@ app.get("/capacitor.js", (req, res) => {
   res.sendFile(path.join(__dirname, "node_modules", "@capacitor", "core", "dist", "capacitor.js"));
 });
 // Logo Martinusu je cudzia značka: vydá sa len prihláseným účtom so značkovými zdrojmi.
+// Obálky stiahnuté serverom; názov súboru je ISBN alebo odtlačok adresy, nič iné sa nevydá.
+app.get("/covers/:name", (req, res) => {
+  const name = String(req.params.name || "");
+  if (!/^[0-9a-f]{13,20}\.(jpg|png|webp)$/.test(name)) return res.status(404).end();
+  res.set("Cache-Control", "public, max-age=2592000, immutable");
+  res.set("Access-Control-Allow-Origin", "*");
+  res.sendFile(path.join(coversDir, name), (error) => {
+    if (error && !res.headersSent) res.status(404).end();
+  });
+});
+
 app.get("/images/martinus-mark.png", (req, res, next) => {
   const session = getSession(req);
   if (session && canUseBrandSources(session.email)) return next();
@@ -219,8 +335,18 @@ function shareUrl(share) {
 app.get(["/s/:id", "/s/:id/:slug"], async (req, res, next) => {
   try {
     const share = await resolveShare(req.params.id);
-    if (!share) return res.status(404).type("text").send("Zdieľaný zoznam neexistuje alebo ho autor prestal zdieľať.");
     const template = await fs.readFile(path.join(__dirname, "legal", "share.html"), "utf8");
+    if (!share) {
+      // Aj neexistujúci odkaz dostane stránku vo vzhľade appky s cestou späť, nie holý text.
+      res.set("Cache-Control", "no-store");
+      return res.status(404).type("html").send(template
+        .replace(/<a class="share-button"[^>]*>[^<]*<\/a>/, () => '<a class="share-button" href="/">Otvoriť TyCitaj</a>')
+        .replace(/<p class="muted">[^<]*<\/p>/, "")
+        .replaceAll("{{TITLE}}", "Zoznam sa nenašiel")
+        .replaceAll("{{OWNER}}", "Zdieľaný zoznam neexistuje alebo ho autor prestal zdieľať.")
+        .replaceAll("{{ID}}", encodeURIComponent(req.params.id))
+        .replace("{{BOOKS}}", ""));
+    }
     // Knihy ako na poličke v appke: obálky v mriežke, bez obálky farebná obálka s názvom.
     const booksHtml = share.books.length ? `<ul class="share-grid">${share.books.map((book, index) => {
       const cover = book.cover
@@ -320,7 +446,7 @@ app.get("/api/auth/status", (req, res) => {
     baseUrl: googleAuthConfig ? googleAuthConfig.baseUrl : null,
     authenticated: Boolean(session),
     user: session ? { email: session.email, name: session.name, picture: session.picture } : null,
-    features: session ? { brandSources: canUseBrandSources(session.email), drive: Boolean(tokenKey) } : null
+    features: session ? { brandSources: canUseBrandSources(session.email), lookup: true, drive: Boolean(tokenKey) } : null
   });
 });
 
@@ -518,11 +644,11 @@ app.use("/api", (req, res, next) => {
   next();
 });
 
-// Obmedzenie platí na serveri, nielen skrytím tlačidiel v aplikácii.
-const brandSourceRoutes = new Set(["/api/lookup/martinus", "/api/lookup/martinus-search", "/api/lookup/martinus-isbn"]);
+// Hľadanie na cudzích stránkach smie každý účet, bežný účet len do denného limitu.
+const scrapeRoutes = new Set(["/api/lookup/martinus", "/api/lookup/martinus-search", "/api/lookup/martinus-isbn", "/api/lookup/databazeknih-isbn"]);
 app.use("/api", (req, res, next) => {
-  if (brandSourceRoutes.has(req.originalUrl.split("?")[0]) && !canUseBrandSources(req.user.email)) {
-    return res.status(403).json({ error: "Tento zdroj nie je pre tvoj účet dostupný." });
+  if (scrapeRoutes.has(req.originalUrl.split("?")[0]) && !scrapeAllowed(req.user.email)) {
+    return res.status(429).json({ error: "Dnes si už vyhľadal veľa kníh. Skús to zajtra alebo doplň údaje manuálne." });
   }
   next();
 });
@@ -736,6 +862,8 @@ app.post("/api/shares", async (req, res, next) => {
     const shelfKey = String(body.shelfKey || "").slice(0, 120);
     const title = String(body.title || "").replace(/\s+/g, " ").trim().slice(0, 80);
     if (!shelfKey || !title) return res.status(400).json({ error: "Chýba názov zdieľaného zoznamu." });
+    // Obálky z cudzieho zdroja sa do zdieľaného zoznamu dostanú ako naše kópie.
+    await localizeCovers(body.books);
     const result = await serializedWrite(async () => {
       const own = await listOwnShares(req.user.email);
       // shareId: existujúci zdieľaný zoznam sa prepojí s inou poličkou (obnovená polička) a odkaz ostane rovnaký.
@@ -1065,6 +1193,7 @@ function parseMartinusUrl(value) {
 }
 
 async function fetchMartinusPage(startUrl) {
+  await scrapeSlot();
   let url = startUrl;
   for (let redirects = 0; redirects <= 5; redirects += 1) {
     const response = await fetch(url, {
@@ -1146,6 +1275,8 @@ function extractMartinusBook(html, url) {
         totalPages: Math.max(0, Number.parseInt(schema.numberOfPages, 10) || 0),
         format: isEbook ? "E-kniha" : /hardcover/i.test(schemaFormat) ? "Pevná väzba" : /paperback/i.test(schemaFormat) ? "Mäkká väzba" : "",
         cover: typeof cover === "string" && cover.startsWith("https://mrtns.sk/") ? cover : "",
+        // Názov série z údajov o knihe; číslo dielu stránka neuvádza, dopĺňa sa ručne.
+        series: decodeHtmlText((html.match(/<dt[^>]*>\s*Séria\s*<\/dt>\s*<dd>\s*<a[^>]*>([^<]+)<\/a>/) || [])[1] || "").slice(0, 120),
         martinusUrl: url.toString()
       };
     } catch (error) {
@@ -1474,7 +1605,7 @@ app.post("/api/lookup/martinus", async (req, res) => {
     const page = await fetchMartinusPage(url);
     const book = extractMartinusBook(page.html, page.url);
     if (!book) return res.status(422).json({ error: "Na stránke sa nenašli údaje o knihe. Skontroluj odkaz alebo údaje doplň ručne." });
-    res.json(book);
+    res.json(await publicLookupBook(req, book));
   } catch (error) {
     console.error("Nepodarilo sa načítať knihu z Martinusu:", error);
     res.status(502).json({ error: "Stránku Martinusu sa nepodarilo načítať. Skús to znova alebo údaje doplň ručne." });
@@ -1744,13 +1875,25 @@ app.get("/api/lookup/google-books", async (req, res) => {
   }
 });
 
-app.get("/api/catalog/isbn/:isbn", (req, res) => {
+app.get("/api/catalog/isbn/:isbn", async (req, res) => {
   const isbn = isbn13(req.params.isbn);
   if (!isbn) return res.status(400).json({ error: "Neplatné ISBN." });
   const entry = catalogBooks.get(isbn);
   if (!entry) return res.status(404).json({ error: "Kniha v katalógu TyCitaj nie je." });
-  // Obálky z Martinusu dostanú len účty so značkovými zdrojmi.
-  const cover = brandCoverPattern.test(entry.cover) && !canUseBrandSources(req.user.email) ? "" : entry.cover;
+  // Obálka z cudzieho zdroja sa pri prvom dopyte stiahne k nám a katalóg si zapamätá našu kópiu.
+  let cover = entry.cover;
+  if (brandCoverPattern.test(String(cover || ""))) {
+    const local = await localCover(isbn, cover);
+    if (local) {
+      cover = local;
+      if (/^https:\/\//.test(local)) {
+        entry.cover = local;
+        scheduleCatalogSave();
+      }
+    } else if (!canUseBrandSources(req.user.email)) {
+      cover = "";
+    }
+  }
   res.json({ isbn: entry.isbn, title: entry.title, author: entry.author, totalPages: entry.totalPages, cover, genres: entry.genres });
 });
 
@@ -1764,12 +1907,12 @@ app.post("/api/lookup/complete", async (req, res) => {
   if (!book.title && !isbn13(book.isbn)) return res.status(400).json({ error: "Chýba názov alebo ISBN knihy." });
   const found = await findCatalogBook(book);
   const result = found ? { totalPages: found.totalPages, genres: found.genres, description: found.description, cover: found.cover } : {};
-  // Slovenské a české knihy často nemajú obálku vo voľných katalógoch; povolené účty ju dostanú z Databáze knih.
-  if (!result.cover && canUseBrandSources(req.user.email)) {
+  // Slovenské a české knihy často nemajú obálku vo voľných katalógoch; doplní sa z Databáze knih (do denného limitu).
+  if (!result.cover && scrapeAllowed(req.user.email)) {
     try {
       const extra = await findDatabazeKnihBook(book);
       if (extra) {
-        result.cover = extra.cover;
+        result.cover = await localCover(isbn13(book.isbn) || extra.isbn, extra.cover) || (canUseBrandSources(req.user.email) ? extra.cover : "");
         if (!result.description) result.description = extra.description;
         if (!(result.genres && result.genres.length)) result.genres = extra.genres;
       }
@@ -1784,6 +1927,7 @@ app.post("/api/lookup/complete", async (req, res) => {
 async function findDatabazeKnihBook(book) {
   const isbn = isbn13(book.isbn);
   const load = async (url) => {
+    await scrapeSlot();
     const page = await fetchPublicResource(url, "text/html", 4 * 1024 * 1024);
     return { html: page.bytes.toString("utf8"), url: page.url.toString() };
   };
@@ -1823,13 +1967,16 @@ async function findDatabazeKnihBook(book) {
 }
 
 app.post("/api/lookup/databazeknih-isbn", async (req, res) => {
-  if (!canUseBrandSources(req.user.email)) return res.status(403).json({ error: "Tento zdroj nie je pre tvoj účet dostupný." });
   const isbn = isbn13(req.body && req.body.isbn);
   if (!isbn) return res.status(400).json({ error: "Zadaj platné ISBN‑10 alebo ISBN‑13." });
   try {
-    const book = await findDatabazeKnihBook({ isbn });
+    let book = cachedIsbnLookup("databazeknih", isbn);
+    if (book === undefined) {
+      book = await findDatabazeKnihBook({ isbn });
+      rememberIsbnLookup("databazeknih", isbn, book);
+    }
     if (!book) return res.status(404).json({ error: "Kniha s týmto ISBN sa na Databáze knih nenašla." });
-    res.json(book);
+    res.json(await publicLookupBook(req, book));
   } catch (error) {
     console.error("Nepodarilo sa vyhľadať knihu na Databáze knih:", error);
     res.status(502).json({ error: "Databáze knih sa nepodarilo prehľadať." });
@@ -1839,14 +1986,23 @@ app.post("/api/lookup/databazeknih-isbn", async (req, res) => {
 app.post("/api/lookup/link", async (req, res) => {
   const value = req.body && req.body.url;
   if (typeof value !== "string" || !value.trim()) return res.status(400).json({ error: "Vlož odkaz na stránku knihy." });
-  // Bez značkových zdrojov sa dá načítať len odkaz z Google Books (verejné API).
-  if (!canUseBrandSources(req.user.email) && !googleBooksVolumeId(value)) {
+  // Výsledok hľadania (kníhkupectvo) smie otvoriť každý účet; ľubovoľnú inú stránku len účty so značkovými zdrojmi.
+  let fromShop = false;
+  try {
+    fromShop = Boolean(parseMartinusUrl(value.trim()));
+  } catch {
+    fromShop = false;
+  }
+  if (!canUseBrandSources(req.user.email) && !googleBooksVolumeId(value) && !fromShop) {
     return res.status(403).json({ error: "Načítať sa dá odkaz z Google Books. Iné stránky nie sú pre tvoj účet dostupné." });
+  }
+  if (fromShop && !scrapeAllowed(req.user.email)) {
+    return res.status(429).json({ error: "Dnes si už vyhľadal veľa kníh. Skús to zajtra alebo doplň údaje manuálne." });
   }
   try {
     const book = await lookupBookLink(value.trim());
     if (!book) return res.status(422).json({ error: "Na stránke sa nenašli údaje o knihe. Skús iný odkaz alebo údaje doplň manuálne." });
-    res.json(book);
+    res.json(fromShop ? await publicLookupBook(req, book) : book);
   } catch (error) {
     console.error("Nepodarilo sa načítať knihu z odkazu:", error);
     const known = /^(Vlož|Načítať|Stránk|Odkaz)/.test(error.message);
@@ -1872,9 +2028,13 @@ app.post("/api/lookup/martinus-isbn", async (req, res) => {
   const isbn = isbn13(req.body && req.body.isbn);
   if (!isbn) return res.status(400).json({ error: "Zadaj platné ISBN‑10 alebo ISBN‑13." });
   try {
-    const book = await findMartinusBookByIsbn(isbn);
+    let book = cachedIsbnLookup("martinus", isbn);
+    if (book === undefined) {
+      book = await findMartinusBookByIsbn(isbn);
+      rememberIsbnLookup("martinus", isbn, book);
+    }
     if (!book) return res.status(404).json({ error: "Kniha s týmto ISBN sa na Martinuse nenašla." });
-    res.json(book);
+    res.json(await publicLookupBook(req, book));
   } catch (error) {
     console.error("Nepodarilo sa vyhľadať knihu na Martinuse podľa ISBN:", error);
     res.status(502).json({ error: "Martinus sa nepodarilo prehľadať. Skús to znova neskôr." });
@@ -1959,6 +2119,7 @@ function siteRatingFromSchema(schema, url) {
 async function findSiteRating(site, book) {
   const isbn = isbn13(book.isbn);
   const load = async (url) => {
+    await scrapeSlot();
     const page = await fetchPublicResource(url, "text/html", 4 * 1024 * 1024);
     return { html: page.bytes.toString("utf8"), url: page.url.toString() };
   };

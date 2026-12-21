@@ -159,6 +159,12 @@ test("native OAuth exchanges a one-time PKCE ticket without changing web login",
           picture: "https://example.com/avatar.png"
         }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
+      if (url.startsWith("https://www.martinus.sk/search")) {
+        return new Response('<div class="mj-product listing__item"><a class="product-cover" href="/123-duna/kniha"></a><h3 class="listing__item__title"><a href="/123-duna/kniha">Duna</a></h3></div>', {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8" }
+        });
+      }
       throw new Error("Unexpected test network request: " + url);
     };
     require(process.env.TYCITAJ_TEST_SERVER);
@@ -259,18 +265,20 @@ test("native OAuth exchanges a one-time PKCE ticket without changing web login",
   const account = await status.json();
   assert.equal(account.authenticated, true);
   assert.equal(account.user.email, "reader@example.com");
-  // Martinus a ďalšie značkové zdroje sú len pre účty v BRAND_SOURCES_EMAIL.
+  // Vyhľadávať smie každý účet; názov zdroja, odkaz a hodnotenie ostávajú len účtom v BRAND_SOURCES_EMAIL.
   assert.equal(account.features.brandSources, false);
+  assert.equal(account.features.lookup, true);
   const brandLookup = await fetch(`${baseUrl}/api/lookup/martinus-search`, {
     method: "POST",
     headers: { Origin: baseUrl, "Content-Type": "application/json", Cookie: `tycitaj_session=${sessionCookie}` },
     body: JSON.stringify({ q: "Duna" })
   });
-  assert.equal(brandLookup.status, 403);
+  assert.equal(brandLookup.status, 200);
+  assert.equal((await brandLookup.json()).results[0].title, "Duna");
   const otherLink = await fetch(`${baseUrl}/api/lookup/link`, {
     method: "POST",
     headers: { Origin: baseUrl, "Content-Type": "application/json", Cookie: `tycitaj_session=${sessionCookie}` },
-    body: JSON.stringify({ url: "https://www.martinus.sk/?uItem=1" })
+    body: JSON.stringify({ url: "https://example.com/kniha" })
   });
   assert.equal(otherLink.status, 403);
 

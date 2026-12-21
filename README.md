@@ -134,9 +134,10 @@ Zvyšok je orientačne **3–4 týždne**. Odhad nezahŕňa prípadné čakanie 
 
 ## Nasadenie a prístup
 
-Web sa nasadzuje ručne na serveri:
+Web sa nasadzuje ručne na serveri. Na Proxmoxe otvor konzolu virtuálky alebo kontajnera, kde beží Docker (`docker ps` musí ukázať `tycitaj`). Aplikácia je v priečinku `/opt/apps/TyCitaj`:
 
 ```sh
+cd /opt/apps/TyCitaj
 git pull --ff-only
 docker compose up -d --build
 ```
