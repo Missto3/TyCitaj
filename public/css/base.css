@@ -1,0 +1,100 @@
+/* Reset, fonts, typography and the shared primitives: buttons, fields, form controls, status labels. See docs/ARCHITECTURE.md. */
+
+@font-face { font-family: "DM Sans"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("/fonts/dm-sans-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "DM Sans"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("/fonts/dm-sans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Playfair Display"; font-style: normal; font-weight: 500 700; font-display: swap; src: url("/fonts/playfair-display-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Playfair Display"; font-style: normal; font-weight: 500 700; font-display: swap; src: url("/fonts/playfair-display-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+:root {
+  color-scheme: light;
+  --paper: var(--b-f5f2eb);
+  --white: var(--b-fffefa);
+  --ink: var(--t-242822);
+  --muted: var(--t-81847b);
+  --green: var(--t-49624d);
+  --green-light: var(--b-e7ece3);
+  --line: var(--l-e9e6de);
+  --peach: var(--b-f0dfd2);
+  --shadow: 0 16px 40px var(--s-363c3012);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--b-f5f2eb); color: var(--t-242822); font-family: "DM Sans", sans-serif; font-size: 15px; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+.icon-library { position: absolute; width: 0; height: 0; overflow: hidden; }
+.actions { display: flex; gap: 9px; align-items: center; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 39px; padding: 0 15px; border: 1px solid var(--l-e9e6de); border-radius: 9px; background: var(--b-fffefa); color: var(--t-242822); font-size: 12px; font-weight: 600; }
+.button:hover { border-color: var(--l-b7c1b2); }
+.button.primary { border-color: var(--l-49624d); background: var(--b-49624d); color: var(--t-ffffff); }
+.button.primary:hover { background: var(--b-3c5440); }
+.button:disabled { cursor: not-allowed; opacity: .7; }
+.button.quiet { border-color: transparent; background: transparent; color: var(--t-81847b); }
+.button.danger { color: var(--t-a44f43); }
+.button-icon { display: grid; width: 20px; height: 20px; place-items: center; font: 400 21px/1 Arial, sans-serif; }
+.section-subheading small { margin-left: 6px; color: var(--t-81847b); font: 400 10px "DM Sans", sans-serif; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.section-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 15px; }
+.section-heading h2 { margin: 0; font: 600 21px "Playfair Display", serif; }
+.section-heading p { margin: 4px 0 0; color: var(--t-81847b); font-size: 11px; }
+.section-subheading { margin: 24px 0 0; font: 600 17px "Playfair Display", serif; }
+.search { position: relative; flex: 1; min-width: 0; }
+.search span { position: absolute; top: 10px; left: 12px; color: var(--t-a2a39b); }
+.search input { width: 100%; height: 38px; padding: 0 12px; border: 1px solid var(--l-e9e6de); border-radius: 9px; outline: none; background: var(--b-fffefa); color: var(--t-242822); font-size: 12px; }
+.search input { padding-left: 34px; }
+.search input:focus, .form-control:focus { border-color: var(--l-92a58e); }
+.badge { position: absolute; top: 10px; left: 10px; padding: 5px 8px; border-radius: 20px; background: var(--b-fffefaed); color: var(--t-59614f); font-size: 9px; font-weight: 700; }
+.status { display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border-radius: 20px; background: var(--b-f0eee7); color: var(--t-6d6c60); white-space: nowrap; }
+.status.reading { background: var(--b-f6e7c6); color: var(--t-8a6420); }
+.status.read { background: var(--b-e3efdf); color: var(--t-365f3b); box-shadow: inset 0 0 0 1px var(--s-a8c39f); }
+.status.want { background: var(--b-e9edf8); color: var(--t-53658b); }
+.status.waiting { background: var(--b-f7eedc); color: var(--t-8a682e); }
+.status-icon { font-size: 11px; font-weight: 700; line-height: 1; }
+.empty { grid-column: 1/-1; padding: 48px 20px; border: 1px dashed var(--l-dcd9d0); border-radius: 13px; color: var(--t-81847b); text-align: center; }
+.empty strong { display: block; margin-bottom: 5px; color: var(--t-242822); font: 600 19px "Playfair Display", serif; }
+.field { min-width: 0; }
+.field.full { grid-column: 1/-1; }
+.field label { display: block; margin-bottom: 6px; color: var(--t-5d6158); font-size: 11px; font-weight: 600; }
+.form-control { width: 100%; min-height: 38px; padding: 9px 10px; border: 1px solid var(--l-e9e6de); border-radius: 8px; outline: none; background: var(--b-ffffff); color: var(--t-242822); font-size: 12px; }
+textarea.form-control { min-height: 74px; resize: vertical; }
+.field-help { display: block; margin-top: 5px; color: var(--t-81847b); font-size: 10px; line-height: 1.4; }
+@media (max-width: 600px) {
+  .actions { gap: 5px; }
+}
+@media (max-width: 600px) {
+  .field.full { grid-column: auto; }
+}
+@media (max-width: 400px) {
+  .actions { gap: 5px; }
+}
+/* Pevné krajné stĺpce: názov ostane v strede aj vtedy, keď je pravé tlačidlo skryté. */
+/* Android appka odsadzuje obsah od stavového riadku natívne, preto sa tu výrez nepripočíta druhýkrát. */
+html { --safe-top: env(safe-area-inset-top, 0px); }
+/* Zjednotený vzhľad: tlačidlá, okná, formuláre */
+.button { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 13px; transition: transform .1s, border-color .15s, background .15s; }
+.button:active { transform: scale(.97); }
+.button.danger-fill { border-color: var(--l-b5594b); background: var(--b-b5594b); color: var(--t-ffffff); }
+.button.danger-fill:hover { border-color: var(--l-a04c3f); background: var(--b-a04c3f); }
+.status.paused { background: var(--b-ecebe6); color: var(--t-62665d); }
+.status.waiting { background: var(--b-f6e3d2); color: var(--t-9a5b3c); }
+.search input { height: 46px; border-radius: 12px; font-size: 14px; }
+.search > span { top: 13px; }
+.field label, .choice-field-title { margin-bottom: 7px; font-size: 13px; }
+.form-control { min-height: 46px; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
+textarea.form-control { min-height: 96px; }
+.field-help { font-size: 12px; }
+/* Ikony v tlačidlách */
+.button svg { width: 17px; height: 17px; flex: 0 0 auto; fill: currentColor; }
+/* Prepínač a výbery */
+.segmented { display: inline-grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 3px; padding: 3px; border: 1px solid var(--l-e9e6de); border-radius: 14px; background: var(--b-f0eee7); }
+.segmented button { min-height: 38px; min-width: 56px; padding: 0 14px; border: 0; border-radius: 11px; background: transparent; color: var(--t-5d6257); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background .15s, color .15s; }
+.segmented button[aria-checked="true"] { background: var(--b-fffefa); color: var(--t-49624d); box-shadow: 0 2px 6px var(--s-24282218); }
+@media (max-width: 600px) {
+  .segmented { display: grid; width: 100%; }
+}
+/* Jednotná sada ikon */
+.ui-icon { display: block; width: 1.2em; height: 1.2em; flex: 0 0 auto; }
+.status-icon { display: inline-grid; place-items: center; font-size: 12px; }
+.status-icon .ui-icon { width: 13px; height: 13px; }
+/* ---- Stavy: nedočítané ---- */
+.status.dnf { background: var(--b-ead9d4); color: var(--t-8d4a3e); }
+html, body { overflow-x: clip; }

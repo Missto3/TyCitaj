@@ -1,0 +1,129 @@
+/* Dialogs: base dialog, header, confirmation dialog, small form dialogs, open and close motion. See docs/ARCHITECTURE.md. */
+
+dialog.timer-book-dialog { width: min(560px, calc(100vw - 24px)); max-height: min(82vh, 720px); }
+dialog.timer-change-dialog { width: min(440px, calc(100vw - 24px)); }
+.timer-change-content { padding: 20px 24px 10px; }
+.timer-change-warning { display: flex; align-items: flex-start; gap: 12px; }
+.timer-change-icon { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 11px; background: var(--b-f3ead6); color: var(--t-896a32); font-size: 18px; font-weight: 700; }
+.timer-change-warning p { margin: 0; color: var(--t-62665d); font-size: 13px; line-height: 1.55; }
+.timer-change-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 24px 22px; }
+.timer-change-actions .button { min-height: 42px; }
+.timer-change-actions .button.danger { border-color: var(--l-ead9d4); background: var(--b-fff7f4); }
+.timer-change-actions .button.danger:hover { border-color: var(--l-d9b8ad); background: var(--b-faeee9); }
+.timer-edit-form { padding: 18px 24px 4px; }
+.timer-edit-form p { margin: 0 0 14px; color: var(--t-62665d); font-size: 13px; line-height: 1.55; }
+.timer-edit-form label { display: block; margin-bottom: 7px; color: var(--t-62665d); font-size: 12px; font-weight: 600; }
+.timer-edit-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 58px; gap: 8px; }
+.timer-edit-row .button { min-height: 44px; padding: 0; }
+.timer-edit-row input { height: 44px; font-size: 18px; text-align: center; }
+.timer-edit-form .timer-change-actions { padding: 16px 0 18px; }
+dialog.stats-detail-dialog { width: min(560px, calc(100vw - 24px)); max-height: min(86vh, 760px); }
+dialog.stats-detail-dialog[open] { display: flex; flex-direction: column; }
+dialog.profile-dialog { width: min(560px, calc(100vw - 24px)); max-height: min(86vh, 760px); }
+dialog.import-confirm-dialog { width: min(460px, calc(100vw - 24px)); }
+.import-confirm-content { padding: 18px 24px 12px; color: var(--t-62665d); font-size: 12px; line-height: 1.55; }
+.import-confirm-content p { margin: 0 0 10px; }
+.import-confirm-content strong { color: var(--t-242822); }
+.import-confirm-warning { padding: 11px 12px; border: 1px solid var(--l-ead9d4); border-radius: 9px; background: var(--b-fff7f4); color: var(--t-874f42); }
+.import-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 24px 22px; }
+.import-confirm-actions .button.danger { border-color: var(--l-ead9d4); background: var(--b-fff7f4); }
+dialog.reading-session-dialog { width: min(500px, calc(100vw - 24px)); }
+dialog { width: min(590px, calc(100vw - 28px)); max-height: min(90vh, 850px); padding: 0; border: 0; border-radius: 16px; background: var(--b-fffefa); color: var(--t-242822); box-shadow: 0 24px 80px var(--s-161a1640); }
+dialog::backdrop { background: var(--b-20231f70); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 21px 24px 15px; border-bottom: 1px solid var(--l-e9e6de); }
+dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+.modal-head { flex: 0 0 auto; }
+.modal-head h2 { margin: 0; font: 600 21px "Playfair Display", serif; }
+.modal-close { width: 32px; height: 32px; border: 0; border-radius: 8px; background: var(--b-f3f1eb); color: var(--t-777777); font-size: 18px; }
+/* Oslava na celú obrazovku (séria, dočítaná kniha) */
+dialog.celebrate-dialog { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; background: radial-gradient(circle at 50% 30%, var(--b-49624d), var(--b-2f4434) 70%); color: var(--t-fffefa); box-shadow: none; }
+dialog.celebrate-dialog[open] { display: grid; place-items: center; overflow: hidden; animation: celebrate-in .35s ease-out; }
+.import-confirm-actions .button.primary { order: 3; }
+dialog.book-details-dialog { width: min(660px, calc(100vw - 24px)); }
+@media (max-width: 600px) {
+  dialog { width: calc(100vw - 20px); max-height: calc(100dvh - 16px); }
+}
+@media (max-width: 600px) {
+  dialog.timer-book-dialog { width: calc(100vw - 18px); max-height: calc(100dvh - 18px); border-radius: 17px; }
+  dialog.profile-dialog { width: calc(100vw - 18px); max-height: calc(100dvh - 18px); border-radius: 17px; }
+}
+@media (max-width: 600px) {
+  .timer-change-content { padding: 18px 17px 8px; }
+  .timer-change-actions { flex-direction: column; padding: 10px 17px 17px; }
+  .timer-change-actions .button { width: 100%; }
+}
+@media (max-width: 600px) {
+  .import-confirm-content { padding: 16px 17px 10px; }
+  .import-confirm-actions { flex-direction: column-reverse; padding: 8px 17px 17px; }
+  .import-confirm-actions .button { width: 100%; min-height: 44px; }
+}
+/* Potvrdzovacie okná s hĺbkou: okno vyskočí, pozadie sa rozmaže, ikona má prstenec a tieň, krížik je výrazný. */
+dialog.confirm-dialog { border-radius: 26px; box-shadow: 0 30px 80px var(--s-24282230), 0 4px 14px var(--s-24282216); }
+dialog.confirm-dialog[open] { animation: confirm-pop .3s cubic-bezier(.2, .9, .3, 1.25); }
+dialog.confirm-dialog::backdrop { background: rgba(20, 22, 18, .58); }
+@keyframes confirm-pop { from { opacity: 0; transform: translateY(16px) scale(.93); } }
+@media (prefers-reduced-motion: reduce) {
+  dialog.confirm-dialog[open] { animation: none; }
+}
+.confirm-body { padding-top: 34px; }
+.confirm-icon { width: 70px; height: 70px; margin-bottom: 18px; font: 800 32px "DM Sans", sans-serif; box-shadow: 0 0 0 9px color-mix(in srgb, currentColor 9%, transparent), 0 12px 24px color-mix(in srgb, currentColor 26%, transparent), inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -3px 0 color-mix(in srgb, currentColor 12%, transparent); }
+.confirm-body h2 { font-size: 24px; }
+.modal-close { border: 1px solid var(--l-e3dccb); background: var(--b-fffefa); color: var(--t-242822); font-weight: 600; box-shadow: 0 3px 9px var(--s-24282216); transition: background .15s, transform .1s; }
+.modal-close:hover { background: var(--b-f4f2ec); }
+.modal-close:active { transform: scale(.94); }
+/* Jemné prechody: okná vyskočia namiesto náhleho zjavenia, záložky sa vymenia v smere spodného menu. */
+@keyframes dialog-in { from { opacity: 0; transform: translateY(18px) scale(.96); } }
+@keyframes backdrop-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open]:not(#celebrate-dialog):not(#book3d-dialog):not(#barcode-dialog):not(#passage-dialog):not(.confirm-dialog) { animation: dialog-in .3s cubic-bezier(.2, .9, .3, 1.12); }
+  dialog[open]::backdrop { animation: backdrop-in .25s ease; }
+}
+/* Okná sa zatvárajú rovnako jemne, ako sa otvárajú (prechod cez display a overlay; starší prehliadač okno zavrie hneď). */
+@media (prefers-reduced-motion: no-preference) {
+  dialog:not(#celebrate-dialog):not(#book3d-dialog):not(#barcode-dialog):not(#passage-dialog) { opacity: 0; transform: translateY(14px) scale(.96); transition: opacity .2s ease, transform .2s ease, overlay .2s allow-discrete, display .2s allow-discrete; }
+  dialog[open]:not(#celebrate-dialog):not(#book3d-dialog):not(#barcode-dialog):not(#passage-dialog) { opacity: 1; transform: none; }
+  dialog::backdrop { opacity: 0; transition: opacity .2s ease, overlay .2s allow-discrete, display .2s allow-discrete; }
+  dialog[open]::backdrop { opacity: 1; }
+  /* Zatvárané okno už nemá atribút open ani stav modal, preto si rozloženie a miesto v strede drží odtiaľto. */
+  dialog:not([open]) { position: fixed; inset: 0; flex-direction: column; overflow: hidden; margin: auto; pointer-events: none; }
+}
+dialog { border-radius: 22px; }
+.modal-head { padding: 20px 22px 14px; }
+.modal-head h2 { font-size: 22px; }
+.modal-close { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; font-size: 20px; }
+.timer-change-content, .import-confirm-content { font-size: 14px; }
+.timer-change-warning p, .import-confirm-content p { font-size: 14px; line-height: 1.55; }
+.timer-change-icon { border-radius: 50%; background: var(--b-f6e7c6); color: var(--t-8a6420); }
+.timer-change-actions .button, .import-confirm-actions .button { min-height: 48px; }
+.timer-change-actions .button.danger, .import-confirm-actions .button.danger { border-color: var(--l-b5594b); background: var(--b-b5594b); color: var(--t-ffffff); }
+.timer-change-actions .button.danger:hover, .import-confirm-actions .button.danger:hover { border-color: var(--l-a04c3f); background: var(--b-a04c3f); }
+/* Potvrdzovacie okno */
+dialog.confirm-dialog { width: min(420px, calc(100vw - 28px)); border: 1px solid var(--l-e3dccb); background: radial-gradient(ellipse at 100% 0, var(--b-e2ebdd) 0, transparent 52%), radial-gradient(ellipse at 0 100%, var(--b-f6e3d2) 0, transparent 48%), var(--b-fffefa); }
+.confirm-body { position: relative; padding: 30px 26px 8px; text-align: center; }
+.confirm-close { position: absolute; top: 12px; right: 12px; }
+.confirm-icon { display: grid; width: 60px; height: 60px; place-items: center; margin: 0 auto 14px; border-radius: 50%; background: var(--b-f6e7c6); color: var(--t-8a6420); font: 600 28px "Playfair Display", serif; }
+.confirm-icon::before { content: "?"; }
+.confirm-dialog[data-tone="danger"] .confirm-icon { background: var(--b-f6dfd9); color: var(--t-a04c3f); }
+.confirm-dialog[data-tone="danger"] .confirm-icon::before { content: "!"; }
+.confirm-dialog[data-tone="primary"] .confirm-icon { background: var(--b-e2ebdd); color: var(--t-49624d); }
+.confirm-body h2 { margin: 0; font: 600 22px "Playfair Display", serif; }
+.confirm-body p { margin: 10px 0 0; color: var(--t-5d6257); font-size: 14px; line-height: 1.55; }
+.confirm-choices { display: grid; gap: 8px; margin-top: 14px; text-align: left; }
+.confirm-choices[hidden] { display: none; }
+.confirm-choice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--l-e7dfcf); border-radius: 12px; background: var(--b-fffefa); cursor: pointer; }
+.confirm-choice:has(input:checked) { border-color: var(--l-49624d); background: var(--b-eaf0e6); }
+.confirm-choice input { margin-top: 3px; accent-color: var(--l-49624d); }
+.confirm-choice strong { display: block; color: var(--t-242822); font-size: 14px; }
+.confirm-choice small { display: block; margin-top: 2px; color: var(--t-81847b); font-size: 12px; line-height: 1.4; }
+.confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 20px 22px 22px; }
+.confirm-actions .button { min-height: 50px; border-radius: 14px; font-size: 14px; }
+.confirm-actions.goal-done-actions .button:last-child { order: 0; }
+@media (max-width: 600px) {
+  .confirm-actions { grid-template-columns: 1fr; }
+  .confirm-actions .button:last-child { order: -1; }
+}
+/* Záznam čítania v rovnakom duchu ako režim čítania */
+dialog.cozy-dialog { border: 1px solid var(--l-e3dccb); background: radial-gradient(ellipse at 0 100%, var(--b-f4dfd1) 0, transparent 42%), radial-gradient(ellipse at 100% 0, var(--b-dfe9da) 0, transparent 46%), var(--b-f5f2eb); }
+dialog.cozy-dialog .modal-head { border-bottom: 0; }
+dialog.reading-session-dialog { width: min(520px, calc(100vw - 24px)); }
+.timer-edit-form .duration-label { margin-top: 4px; }

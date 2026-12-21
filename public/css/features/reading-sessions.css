@@ -1,0 +1,60 @@
+/* Reading entries, history and the did-not-finish dialog. See docs/ARCHITECTURE.md. */
+
+.reading-history { display: grid; gap: 8px; margin-top: 18px; }
+.reading-history-item { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--l-e9e6de); border-radius: 11px; background: var(--b-fffefa); }
+.reading-history-copy { min-width: 0; }
+.reading-history-copy strong, .reading-history-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reading-history-copy strong { font-size: 13px; }
+.reading-history-copy small { margin-top: 4px; color: var(--t-81847b); font-size: 11px; }
+.reading-history-edit { flex: 0 0 auto; }
+.reading-history-toggle { justify-self: center; }
+.reading-session-form { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; padding: 20px 24px 16px; }
+.reading-session-form .field.full { grid-column: 1 / -1; }
+.reading-session-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 24px 22px; }
+@media (max-width: 600px) {
+  .reading-history-item { padding: 10px; }
+  .reading-session-form { grid-template-columns: 1fr; padding: 16px; }
+  .reading-session-form .field.full { grid-column: auto; }
+  .reading-session-actions { flex-direction: column-reverse; padding: 0 16px 16px; }
+  .reading-session-actions .button { width: 100%; min-height: 44px; }
+}
+.reading-session-hint { margin: -4px 0 0; padding: 9px 11px; border-radius: 9px; background: var(--b-f2f6ef); color: var(--t-405d44); font-size: 12px; line-height: 1.45; }
+.reading-session-form { gap: 14px; margin: 0 16px 16px; padding: 18px; overflow-y: auto; border: 1px solid var(--l-e7dfcf); border-radius: 22px; background: var(--b-fffefa); box-shadow: 0 14px 34px var(--s-24282216); }
+.session-book { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 14px; }
+.session-book-cover { display: grid; width: 64px; height: 92px; place-items: center; overflow: hidden; border-radius: 7px; background: var(--b-e8e1d5); box-shadow: 0 6px 14px var(--s-24282230); }
+.session-book-cover img { width: 100%; height: 100%; object-fit: cover; }
+.session-book-copy { display: grid; min-width: 0; gap: 6px; }
+.session-book-copy label { margin: 0; color: var(--t-81847b); font-size: 12px; font-weight: 600; }
+.reading-session-hint { margin: 0; padding: 0; background: none; color: var(--t-5d6257); font-size: 12px; line-height: 1.45; }
+.session-minutes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.session-minutes input { width: 96px; flex: 0 0 96px; font-size: 20px; font-weight: 700; text-align: center; }
+.session-minutes > span { color: var(--t-81847b); font-size: 14px; }
+.session-chips { display: flex; flex: 1 1 200px; gap: 6px; }
+.session-chips button { min-width: 0; min-height: 44px; flex: 1 1 0; border: 1px solid var(--l-e7dfcf); border-radius: 999px; background: var(--b-fffefa); color: var(--t-242822); font-size: 13px; font-weight: 600; transition: transform .1s; }
+.session-chips button:hover { border-color: var(--l-49624d); }
+.session-chips button:active { transform: scale(.96); }
+.session-page { display: flex; align-items: center; gap: 8px; }
+.session-page input { min-width: 0; flex: 1; }
+.session-page span { flex: 0 0 auto; color: var(--t-81847b); font-size: 14px; font-variant-numeric: tabular-nums; }
+.reading-session-form input[type="number"] { font-size: 17px; font-weight: 700; }
+.reading-session-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; padding: 4px 0 0; }
+.reading-session-actions .button { min-height: 56px; border-radius: 17px; font-size: 15px; }
+.reading-session-actions .button.primary { box-shadow: 0 8px 18px var(--s-24282226); }
+.reading-session-form .session-delete { justify-self: start; min-height: 44px; padding: 0 4px; color: var(--t-a44f43); font-weight: 600; }
+.reading-session-form .session-delete[hidden] { display: none; }
+@media (max-width: 600px) {
+  .reading-session-form { grid-template-columns: 1fr 1fr; margin: 0 10px 10px; padding: 14px; }
+  .reading-session-form .field.full { grid-column: 1 / -1; }
+  .reading-session-actions { flex-direction: unset; padding: 4px 0 0; }
+}
+.session-pages-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.session-from { color: var(--t-81847b); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#reading-session-slider { width: 100%; height: 30px; margin: 10px 0 0; accent-color: var(--t-49624d); }
+.session-pages-head label { margin-bottom: 0; }
+.session-pages .session-page { margin-top: 6px; }
+/* ---- Nedočítaná kniha: dôvody ---- */
+.dnf-lead, .dnf-hint { margin: 0; color: var(--t-5d6257); font-size: 13px; line-height: 1.5; }
+.dnf-reasons { display: flex; flex-wrap: wrap; gap: 8px; }
+.dnf-reasons button { min-height: 44px; padding: 0 14px; border: 1px solid var(--l-e7dfcf); border-radius: 999px; background: var(--b-fffefa); color: var(--t-242822); font-size: 13px; font-weight: 600; }
+.dnf-reasons button[aria-pressed="true"] { border-color: var(--l-49624d); background: var(--b-eaf0e6); color: var(--t-405d44); box-shadow: inset 0 0 0 1px var(--s-49624d); }
+.dnf-form textarea { min-height: 84px; }

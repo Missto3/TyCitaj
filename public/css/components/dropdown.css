@@ -1,0 +1,25 @@
+/* Custom dropdown over native selects. See docs/ARCHITECTURE.md. */
+
+/* ---- Vlastný rozbaľovací zoznam ---- */
+/* Natívny select ostáva len ako zdroj hodnoty; !important prebíja pravidlá typu „select { width: 100% }“, ktoré by ho roztiahli mimo obrazovku. */
+.dd-native { position: absolute !important; width: 1px !important; min-width: 0 !important; height: 1px !important; min-height: 0 !important; flex: 0 0 auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: hidden; clip-path: inset(50%); opacity: 0; pointer-events: none; }
+.dd { position: relative; display: block; min-width: 0; }
+.dd-trigger { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px 0 13px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-fffefa); color: var(--t-242822); font-size: 13px; font-weight: 500; text-align: left; transition: border-color .15s, background .15s; }
+.dd-trigger:hover, .dd.is-open .dd-trigger { border-color: var(--l-7f9c7b); }
+.dd-trigger:focus-visible { outline: 3px solid var(--l-78927555); outline-offset: 1px; }
+.dd.is-active .dd-trigger { border-color: var(--l-49624d); background: var(--b-edf2e9); color: var(--t-405d44); font-weight: 600; }
+.dd-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-trigger svg { width: 16px; height: 16px; flex: 0 0 16px; color: var(--t-49624d); transition: transform .15s; }
+.dd.is-open .dd-trigger svg { transform: rotate(180deg); }
+.dd-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; display: grid; min-width: 100%; width: max-content; max-width: min(300px, calc(100vw - 32px)); max-height: 300px; gap: 2px; overflow-y: auto; padding: 6px; border: 1px solid var(--l-e3dccb); border-radius: 14px; background: var(--b-fffefa); box-shadow: 0 16px 36px var(--s-24282226); overscroll-behavior: contain; }
+.dd.is-right .dd-menu { right: 0; left: auto; }
+.dd-menu button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: var(--t-242822); font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-menu button:hover, .dd-menu button:focus-visible { outline: 0; background: var(--b-f0eee7); }
+.dd-menu button[aria-selected="true"] { background: var(--b-e2ebdd); color: var(--t-405d44); font-weight: 700; }
+.dd-menu { position: fixed; top: auto; left: 0; z-index: 2147483000; display: flex; min-width: 0; max-width: none; flex-direction: column; gap: 6px; overflow: hidden; }
+.dd.is-right .dd-menu { right: auto; }
+.dd-options { display: grid; min-height: 0; gap: 2px; overflow-y: auto; overscroll-behavior: contain; }
+.dd-menu .dd-options button { min-height: 42px; padding: 8px 12px; overflow: visible; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; }
+.dd-search { width: 100%; min-height: 42px; flex: 0 0 auto; padding: 0 12px; border: 1px solid var(--l-e9e6de); border-radius: 10px; outline: 0; background: var(--b-f5f2eb); color: var(--t-242822); font-size: 14px; }
+.dd-search:focus { border-color: var(--l-49624d); }
+.dd-trigger:disabled { opacity: .6; cursor: default; }

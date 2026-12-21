@@ -12,7 +12,7 @@ function randomToken(size = 32) {
 }
 
 test("native OAuth reports when Android resumes without delivering the deep link", async () => {
-  const source = readFileSync(path.resolve(__dirname, "..", "public", "native-android.js"), "utf8");
+  const source = readFileSync(path.resolve(__dirname, "..", "public", "js", "platform", "native-android.js"), "utf8");
   const listeners = new Map();
   const localValues = new Map([["tycitaj-native-login", JSON.stringify({
     state: "pending-state",
@@ -71,7 +71,7 @@ test("native OAuth reports when Android resumes without delivering the deep link
 });
 
 test("native OAuth processes the launch URL only once across page reloads", async () => {
-  const source = readFileSync(path.resolve(__dirname, "..", "public", "native-android.js"), "utf8");
+  const source = readFileSync(path.resolve(__dirname, "..", "public", "js", "platform", "native-android.js"), "utf8");
   const values = new Map([["tycitaj-native-login", JSON.stringify({
     state: "launch-state",
     verifier: randomToken(),
@@ -204,7 +204,7 @@ test("native OAuth exchanges a one-time PKCE ticket without changing web login",
   const indexResponse = await fetch(`${baseUrl}/`);
   const index = await indexResponse.text();
   const capacitorScriptPosition = index.indexOf("/capacitor.js?v=9.0.0");
-  const nativeBridgePosition = index.indexOf("/native-android.js?v=13");
+  const nativeBridgePosition = index.indexOf("/js/platform/native-android.js?v=");
   assert.equal(indexResponse.status, 200);
   assert.ok(capacitorScriptPosition >= 0 && capacitorScriptPosition < nativeBridgePosition);
 

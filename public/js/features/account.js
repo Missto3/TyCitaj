@@ -1,0 +1,279 @@
+// Sign-in, account profile and nickname.
+// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+
+function showAuthScreen(message, detail, configured, canRetry = false, landing = false) {
+  $("#app-shell").hidden = true;
+  $("#auth-screen").hidden = false;
+  $("#auth-screen").classList.toggle("is-landing", landing);
+  $("#demo-start").hidden = !landing;
+  $("#auth-message").textContent = message;
+  $("#auth-help").textContent = detail;
+  $("#google-login").hidden = !configured;
+  $("#google-login-disabled").hidden = configured || canRetry;
+  $("#auth-retry").hidden = !canRetry;
+}
+
+function applyAccountProfile(user) {
+  currentAccount = {
+    email: String(user.email || "").trim().toLowerCase(),
+    name: user.name || "Čitateľ",
+    picture: user.picture || ""
+  };
+  $("#profile-email").textContent = currentAccount.email;
+  renderAccountName();
+  [["#account-avatar", "#account-avatar-placeholder"], ["#profile-avatar", "#profile-avatar-placeholder"]]
+    .forEach(([imageSelector, placeholderSelector]) => {
+      const image = $(imageSelector);
+      const placeholder = $(placeholderSelector);
+      image.onerror = null;
+      if (currentAccount.picture) {
+        image.hidden = false;
+        placeholder.hidden = true;
+        image.onerror = () => {
+          image.hidden = true;
+          placeholder.hidden = false;
+          image.onerror = null;
+        };
+        image.src = currentAccount.picture;
+      } else {
+        image.hidden = true;
+        image.removeAttribute("src");
+        placeholder.hidden = false;
+      }
+    });
+  $("#account").hidden = false;
+}
+
+// Zobrazované meno: prezývka, ktorú si používateľ zvolil, inak meno z Google účtu.
+// V režime Google Drive je prezývka v knižnici (platí na všetkých zariadeniach), kópia je v localStorage.
+function nicknameKey() {
+  return `tycitaj-nickname:${currentAccount ? currentAccount.email : ""}`;
+}
+
+function accountNickname() {
+  if (!currentAccount) return "";
+  const synced = localLibrary && localLibrary.profile;
+  if (synced && typeof synced.nickname === "string") return synced.nickname;
+  return localStorage.getItem(nicknameKey()) || "";
+}
+
+function googleFirstName() {
+  return String(currentAccount ? currentAccount.name : "").trim().split(/\s+/)[0];
+}
+
+// Meno pri zdieľanej poličke: celá prezývka, inak krstné meno z Google účtu.
+function shareOwnerName() {
+  return accountNickname() || googleFirstName();
+}
+
+function renderAccountName() {
+  if (!currentAccount) return;
+  const nickname = accountNickname();
+  if (nickname) localStorage.setItem(nicknameKey(), nickname);
+  else localStorage.removeItem(nicknameKey());
+  $("#profile-name").textContent = nickname || currentAccount.name;
+  const greeting = nickname || googleFirstName();
+  $("#welcome-heading").textContent = greeting ? `Vitaj späť, ${greeting}.` : "Vitaj späť.";
+}
+
+async function saveNickname(value) {
+  if (!currentAccount) return;
+  const nickname = String(value || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  if (nickname === accountNickname()) return;
+  if (nickname) localStorage.setItem(nicknameKey(), nickname);
+  else localStorage.removeItem(nicknameKey());
+  if (driveMode && localLibrary && !demoMode) {
+    localLibrary.profile = { nickname, updatedAt: new Date().toISOString() };
+    await commitLocalLibrary();
+  }
+  renderAccountName();
+  // Zdieľané poličky so zobrazeným menom sa znova zverejnia s novým menom.
+  scheduleShareRefresh();
+}
+
+async function showOfflineAccount(cause) {
+  if (!offlineStorageAvailable) return false;
+  try {
+    const savedAccount = currentAccount || await readOfflineCache("lastAccount");
+    if (!savedAccount || !savedAccount.email) return false;
+    const savedLibrary = savedAccount.drive ? await readLocalLibrary(savedAccount.email) : null;
+    const cachedBooks = savedLibrary ? savedLibrary.books : await readOfflineBooks(savedAccount.email);
+    if (!cachedBooks) return false;
+    applyAccountProfile(savedAccount);
+    if (savedLibrary) {
+      driveMode = true;
+      localLibrary = savedLibrary;
+      customShelves = savedLibrary.shelves;
+      shelvesLoaded = true;
+      renderAccountName();
+    }
+    books = cachedBooks;
+    render();
+    restoreTimer();
+    $("#app-shell").hidden = false;
+    $("#auth-screen").hidden = true;
+    await updateSyncStatus();
+    if (cause) console.warn("Using the saved TyCitaj library because the server is unavailable:", cause.message);
+    return true;
+  } catch (error) {
+    console.error("Offline library could not be restored:", error);
+    return false;
+  }
+}
+
+async function initializeAuth() {
+  const params = new URLSearchParams(window.location.search);
+  const authError = params.get("auth");
+  const nativeAuthError = sessionStorage.getItem("tycitaj-native-login-error");
+  if (authError) history.replaceState(null, "", window.location.pathname);
+  const messages = {
+    cancelled: "Prihlásenie cez Google bolo zrušené.",
+    failed: "Prihlásenie sa nepodarilo. Skús to znova.",
+    "not-allowed": "Tento Google účet nemá povolený prístup do knižnice."
+  };
+
+  try {
+    const status = await api("/api/auth/status");
+    if (status.configured && status.baseUrl && window.location.origin !== status.baseUrl) {
+      const canonicalUrl = new URL(`${window.location.pathname}${window.location.search}${window.location.hash}`, status.baseUrl);
+      window.location.replace(canonicalUrl);
+      return;
+    }
+    if (!status.configured) {
+      showAuthScreen(
+        "Google prihlásenie ešte nie je nastavené.",
+        "Doplň GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_ALLOWED_EMAIL a APP_BASE_URL do súboru .env podľa README.md a reštartuj aplikáciu.",
+        false
+      );
+      return;
+    }
+    if (status.authenticated) sessionStorage.removeItem("tycitaj-native-login-error");
+    if (!status.authenticated) {
+      currentAccount = null;
+      showAuthScreen(
+        messages[authError] || "Prihlás sa Google účtom, ktorý má prístup do tejto knižnice.",
+        nativeAuthError || "Prístup je obmedzený na Gmail nastavený v konfigurácii aplikácie.",
+        true,
+        false,
+        true
+      );
+      if (nativeAuthError) sessionStorage.removeItem("tycitaj-native-login-error");
+      return;
+    }
+
+    applyAccountProfile(status.user);
+    setBrandSources(status.features && status.features.brandSources);
+    shopLookup = Boolean(status.features && status.features.lookup);
+    driveMode = Boolean(status.features && status.features.drive);
+    if (driveMode) currentAccount.drive = true;
+    try {
+      await cacheOfflineValue("lastAccount", currentAccount);
+      await cacheOfflineValue(offlineCacheKey("account", currentAccount.email), currentAccount);
+    } catch {
+      renderSyncBanner("Offline úložisko nie je dostupné; aplikácia funguje iba online.", "error", false, false);
+    }
+    restoreTimer();
+    if (driveMode) {
+      await openDriveLibrary();
+      renderAccountName();
+    } else {
+      await syncPendingChanges(currentAccount.email);
+      await loadBooks();
+    }
+    void pullTimer();
+    $("#app-shell").hidden = false;
+    void openPendingSharedList().finally(() => syncFollowedShelves());
+    $("#auth-screen").hidden = true;
+    timerActionsReady = true;
+    void applyNativeTimerEvents().finally(runPendingTimerAction);
+  } catch (error) {
+    if (await showOfflineAccount(error)) return;
+    showAuthScreen("Prihlásenie sa nepodarilo overiť.", error.message, false, true);
+  }
+}
+
+$("#profile-button").addEventListener("click", () => {
+  profileDialog.showModal();
+  void pollMartinusJob();
+  $("#profile-button").setAttribute("aria-expanded", "true");
+});
+
+$("#profile-close").addEventListener("click", () => profileDialog.close());
+
+profileDialog.addEventListener("close", () => $("#profile-button").setAttribute("aria-expanded", "false"));
+
+profileDialog.addEventListener("click", (event) => {
+  if (event.target === profileDialog) profileDialog.close();
+});
+
+$("#google-login").addEventListener("click", (event) => {
+  if (!window.TycitajAndroid || !window.TycitajAndroid.isNative) return;
+  event.preventDefault();
+  window.TycitajAndroid.beginLogin().catch((error) => {
+    console.error("Google prihlásenie v Android aplikácii sa nepodarilo spustiť:", error);
+    showToast("Google prihlásenie sa nepodarilo spustiť. Skús to znova.", "warn");
+  });
+});
+
+$("#auth-retry").addEventListener("click", initializeAuth);
+
+// Zobrazované meno (prezývka) v profile.
+const closeNicknameForm = () => {
+  $("#profile-name-form").hidden = true;
+  $("#profile-name-line").hidden = false;
+};
+
+$("#profile-name-edit").addEventListener("click", () => {
+  const input = $("#profile-nickname");
+  input.value = accountNickname();
+  input.placeholder = currentAccount ? currentAccount.name : "";
+  $("#profile-name-line").hidden = true;
+  $("#profile-name-form").hidden = false;
+  input.focus();
+});
+
+$("#profile-name-cancel").addEventListener("click", closeNicknameForm);
+
+$("#profile-name-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await saveNickname($("#profile-nickname").value);
+  closeNicknameForm();
+});
+
+window.addEventListener("online", () => { void initializeAuth(); });
+
+$("#logout-button").addEventListener("click", async () => {
+  try {
+    if (demoMode) {
+      window.location.replace("/");
+      return;
+    }
+    if (driveMode && localLibrary) {
+      if (localLibrary.changeSeq !== localLibrary.syncedSeq) await driveSync();
+      if (localLibrary.changeSeq !== localLibrary.syncedSeq) {
+        showToast("Pred odhlásením sa zmeny musia nahrať na Google Drive. Pripoj sa na internet a skús to znova.");
+        return;
+      }
+    } else {
+      await syncPendingChanges();
+      const pending = await getPendingChanges();
+      if (pending.length) {
+        showToast("Pred odhlásením najprv zosynchronizuj alebo vyrieš čakajúce zmeny.");
+        return;
+      }
+    }
+    await api("/api/auth/logout", { method: "POST" });
+    if (offlineStorageAvailable && currentAccount) await offlineStore.deleteCache(offlineCacheKey("library", currentAccount.email)).catch(() => {});
+    localLibrary = null;
+    driveMode = false;
+    driveToken = null;
+    if (offlineStorageAvailable && currentAccount) {
+      await offlineStore.clearAccount(currentAccount.email);
+      await offlineStore.deleteCache("lastAccount");
+    }
+    profileDialog.close();
+    await initializeAuth();
+  } catch (error) {
+    showToast(`Odhlásenie sa nepodarilo: ${error.message}`);
+  }
+});

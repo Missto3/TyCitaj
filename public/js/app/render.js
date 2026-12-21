@@ -1,0 +1,138 @@
+// render() and loadBooks(): redraw of the whole app after a data change.
+// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+
+function render() {
+  renderLoanBanner();
+  void syncLoanReminders();
+  const read = books.filter((book) => book.status === "Prečítané").length;
+  const owned = books.filter((book) => book.ownership === "Vlastním").length;
+  const reading = books.filter((book) => book.status === "Čítam").length;
+  const minutes = books.reduce((total, book) => total + (book.sessions || []).reduce((sum, session) => sum + (Number(session.minutes) || 0), 0), 0);
+  $("#stats").innerHTML = [
+    ["V knižnici", books.length, "kníh"],
+    ["Prečítané", read, "kníh"],
+    ["Vlastním", owned, "kníh"],
+    ["Prečítaný čas", minutes < 60 ? minutes : `${Math.floor(minutes / 60)}h ${minutes % 60}m`, minutes < 60 ? "minút" : ""]
+  ].map(([label, value, unit]) => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value">${value}<small>${unit}</small></div></div>`).join("");
+
+  document.querySelectorAll("[data-chip-count]").forEach((badge) => {
+    const chipStatus = badge.dataset.chipCount;
+    badge.textContent = String(chipStatus ? books.filter((book) => book.status === chipStatus).length : books.length);
+  });
+  const search = foldText($("#search").value.trim());
+  const searchIsbn = search.replace(/\D/g, "");
+  const shelf = updateShelfFilterControls();
+  const filtered = books.filter((book) => {
+    const text = foldText(`${book.title} ${book.author || ""} ${book.isbn || ""}`);
+    const isbn = String(book.isbn || "").replace(/\D/g, "");
+    const matchesSearch = !search || text.includes(search) || (searchIsbn.length >= 10 && isbn.includes(searchIsbn));
+    return matchesSearch && shelf.matches(book);
+  });
+  filtered.sort((left, right) => bookActivityTime(right) - bookActivityTime(left));
+  const infoCache = readMartinusInfoCache();
+  $("#result-count").textContent = `${filtered.length} ${filtered.length === 1 ? "kniha" : filtered.length > 1 && filtered.length < 5 ? "knihy" : "kníh"}`;
+  $("#book-grid").innerHTML = filtered.length ? filtered.map((book) => {
+    const cover = book.cover ? `<img src="${book.cover}" alt="Obálka knihy ${escapeHtml(book.title)}">` :
+      `<div class="cover-placeholder"><span>${escapeHtml(book.title)}</span><small>${escapeHtml(book.author || "TyCitaj")}</small></div>`;
+    const extra = book.status === "Čaká na vydanie" ? daysUntil(book.releaseDate) : loanShortLabel(book) || ownershipText(book);
+    const pc = progress(book);
+    const statusClass = bookStatusClass(book.status);
+    const completed = book.status === "Prečítané";
+    const completedTime = completed ? bookCompletedTime(book) : 0;
+    const completedDate = completedTime ? formatCompletedDate(new Date(completedTime).toISOString()) : "";
+    const progressLabel = completed ?
+      (completedDate ? `<small class="card-progress-label">Dočítané ${escapeHtml(completedDate)}</small>` : "") :
+      book.status === "Čítam" && Number(book.totalPages) > 0 ?
+        `<small class="card-progress-label">Strana ${escapeHtml(book.currentPage || 0)} z ${escapeHtml(book.totalPages)} (${pc} %)</small>` : "";
+    return `<article class="book-card${statusClass ? ` book-card-${statusClass}` : ""}">
+          <div class="cover">
+            ${cover}
+            <span class="badge">${escapeHtml(book.format || "Mäkká väzba")}</span>
+            <div class="card-actions">
+              <button class="edit-action" type="button" data-edit="${escapeHtml(book.id)}" title="Upraviť knihu" aria-label="Upraviť knihu ${escapeHtml(book.title)}">✎</button>
+              ${ratingSourceButton(book, infoCache)}
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-heading"><h3 class="book-title" title="${escapeHtml(book.title)}">${escapeHtml(book.title)}</h3></div>
+            <div class="book-author">${escapeHtml(book.author || "Neznámy autor")}</div>
+            <div class="card-meta">${statusBadge(book.status)}<span>${escapeHtml(extra || "")}</span></div>
+            ${cardRatingMarkup(book, infoCache)}
+            <div class="card-progress${completed ? " is-complete" : ""}" role="progressbar" aria-label="Pokrok v čítaní: ${escapeHtml(book.title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span style="width:${pc}%"></span></div>
+            ${progressLabel}
+          </div>
+          <button class="book-card-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button>
+        </article>`;
+  }).join("") : shelf.shelf && shelf.shelf.kind === "tag" && !search ? `<div class="empty shelf-empty"><strong>Polička je zatiaľ prázdna</strong><span>Vyber knihy, ktoré už máš, alebo pridaj novú cez odkaz či ISBN.</span><div class="shelf-empty-actions"><button class="button primary" type="button" data-empty-pick>Vybrať z mojich kníh</button><button class="button" type="button" data-empty-link>Pridať cez odkaz alebo ISBN</button></div></div>` : `<div class="empty"><strong>${books.length ? "Nenašli sa žiadne knihy." : "Tvoja polička čaká na prvú knihu."}</strong>${books.length ? "Skús upraviť filtre alebo hľadaný výraz." : "Pridaj knihu a začni si budovať svoju knižnicu."}</div>`;
+  const spineView = shelfSpineView();
+  $("#book-grid").classList.toggle("is-spines", spineView && filtered.length > 0);
+  if (spineView && filtered.length) $("#book-grid").innerHTML = renderSpineShelf(filtered);
+  const bookCount = books.length === 1 ? "1 kniha" : books.length > 1 && books.length < 5 ? `${books.length} knihy` : `${books.length} kníh`;
+  renderListFilterOptions();
+  const listBooks = filteredListBooks();
+  renderListSelectBar(listBooks);
+  syncHomeWidget();
+  renderReaderLevel();
+  $("#list-count").textContent = listBooks.length === books.length ? `${bookCount} v tvojej zbierke.` : `${listBooks.length} z ${books.length} kníh podľa filtrov.`;
+  $("#book-list").innerHTML = listBooks.length ? listBooks.map((book) => {
+    const cover = book.cover ? `<img src="${escapeHtml(book.cover)}" alt="">` :
+      `<span class="book-list-cover-placeholder" aria-hidden="true">${escapeHtml(book.title.trim().slice(0, 1).toLocaleUpperCase("sk") || "✦")}</span>`;
+    const completed = book.status === "Prečítané";
+    const completedDate = completed ? formatCompletedDate(book.completedAt) : "";
+    const detail = completed ? `${completedDate ? `Prečítaná ${completedDate}` : "Dokončené"}${Number(book.totalPages) > 0 ? ` · ${progress(book)} %` : ""}` :
+      book.status === "Čítam" && Number(book.totalPages) > 0 ? `Strana ${book.currentPage || 0} z ${book.totalPages} (${progress(book)} %)` :
+        book.status === "Čaká na vydanie" ? daysUntil(book.releaseDate) :
+          book.totalPages ? `${book.totalPages} strán` : "";
+    const listStatusClass = completed ? "is-read" : book.status === "Čítam" ? "is-reading" : "";
+    const listProgress = book.status === "Čítam" && book.totalPages ?
+      `<div class="book-list-progress" role="progressbar" aria-label="Pokrok v čítaní: ${escapeHtml(book.title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress(book)}"><span style="width:${progress(book)}%"></span></div>` : "";
+    return `<article class="book-list-card${listStatusClass ? ` ${listStatusClass}` : ""}${listSelect && listSelect.has(book.id) ? " is-selected" : ""}"><div class="book-list-cover">${cover}</div><div class="book-list-copy"><h3>${escapeHtml(book.title)}</h3><p>${escapeHtml(book.author || "Neznámy autor")}</p><div class="book-list-meta">${statusBadge(book.status)}${loanTag(book)}${detail ? `<small class="book-list-detail">${escapeHtml(detail)}</small>` : ""}</div>${listProgress}</div>${listSelect ?
+          `<button class="book-list-open" type="button" data-select-book="${escapeHtml(book.id)}" aria-label="${escapeHtml(`Označiť knihu ${book.title}`)}"></button><span class="book-list-check" aria-hidden="true"></span>` :
+          `<button class="book-list-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button><button class="book-list-edit" type="button" data-edit="${escapeHtml(book.id)}" title="Upraviť knihu" aria-label="Upraviť knihu ${escapeHtml(book.title)}">✎</button>`}</article>`;
+  }).join("") : `<div class="book-list-empty"><strong>${books.length ? "Filtrom nevyhovuje žiadna kniha." : "Zatiaľ tu nie sú žiadne knihy."}</strong>${books.length ? "Skús filtre upraviť alebo zrušiť." : "Pridaj prvý príbeh a nájdeš ho tu."}</div>`;
+  renderTimerBooks();
+  updateTimerDisplay();
+  renderReadingStats();
+  updateMartinusSyncIdleStatus();
+}
+
+async function loadBooks() {
+  if (driveMode && localLibrary) {
+    setLocalBooks(localLibrary.books);
+    return;
+  }
+  const email = currentAccount && currentAccount.email;
+  if (email && offlineStorageAvailable) {
+    const pending = await getPendingChanges(email);
+    if (pending.length) {
+      const cachedBooks = await readOfflineBooks(email);
+      if (cachedBooks) {
+        setLocalBooks(cachedBooks);
+        await updateSyncStatus();
+        return;
+      }
+    }
+  }
+
+  let remoteBooks;
+  try {
+    remoteBooks = await api("/api/books");
+  } catch (error) {
+    const cachedBooks = email && offlineStorageAvailable ? await readOfflineBooks(email) : null;
+    if (!cachedBooks) throw error;
+    setLocalBooks(cachedBooks);
+    await updateSyncStatus();
+    return;
+  }
+
+  setLocalBooks(remoteBooks);
+  if (!shelvesLoaded) void loadShelves();
+  if (email && offlineStorageAvailable) {
+    try {
+      await cacheOfflineValue(offlineCacheKey("books", email), remoteBooks);
+    } catch {
+      renderSyncBanner("Offline úložisko nie je dostupné; aplikácia funguje iba online.", "error", false, false);
+    }
+  }
+  await updateSyncStatus();
+}

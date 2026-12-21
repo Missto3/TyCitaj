@@ -1,0 +1,133 @@
+// Light and dark mode and colour themes computed from the design tokens.
+// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+
+// ---- Vzhľad: tmavý režim aj farebné témy sa počítajú z jednej základnej palety ----
+// Farby v CSS sú premenné s rolou v názve: --b-* pozadie, --t-* text, --l-* linka, --s-* tieň.
+const THEMES = [
+  // darkHue: odtieň tmavého „papiera“ (pozadie, karty, sivé texty a linky), aby v tmavom režime nebol vo všetkých témach hnedý.
+  { id: "forest", name: "Les", hue: null, sat: 1, darkHue: 140 },
+  { id: "ocean", name: "Oceán", hue: 212, sat: 1.9, darkHue: 214 },
+  { id: "rose", name: "Ruža", hue: 342, sat: 2.5, darkHue: 336 },
+  { id: "lavender", name: "Levanduľa", hue: 266, sat: 1.8, darkHue: 262 },
+  { id: "terracotta", name: "Terakota", hue: 16, sat: 2.6, darkHue: 18 }
+];
+
+// Farby nočného režimu čítania; prechádzajú tou istou zmenou odtieňa ako zvyšok témy.
+const DIM_COLORS = ["9dbb98", "1d211c", "353b32", "262b24", "3b4137", "a5a99b"];
+
+// The design tokens are the custom properties of :root in css/tokens.css.
+const tokenSheet = [...document.styleSheets].find((sheet) => sheet.href && new URL(sheet.href).pathname === "/css/tokens.css");
+const themeTokens = tokenSheet ? [...tokenSheet.cssRules[0].style].filter((name) => /^--[btlsg]-[0-9a-f]{6,8}$/.test(name)) : [];
+
+function hexToHsl(hex) {
+  const red = Number.parseInt(hex.slice(0, 2), 16) / 255;
+  const green = Number.parseInt(hex.slice(2, 4), 16) / 255;
+  const blue = Number.parseInt(hex.slice(4, 6), 16) / 255;
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const lightness = (max + min) / 2;
+  const chroma = max - min;
+  if (!chroma) return [0, 0, lightness, 0];
+  const saturation = chroma / (1 - Math.abs(2 * lightness - 1));
+  const hue = max === red ? ((green - blue) / chroma + 6) % 6 : max === green ? (blue - red) / chroma + 2 : (red - green) / chroma + 4;
+  return [hue * 60, saturation, lightness, chroma];
+}
+
+function hslToHex(hue, saturation, lightness) {
+  const amount = saturation * Math.min(lightness, 1 - lightness);
+  const channel = (offset) => {
+    const k = (offset + hue / 30) % 12;
+    const value = lightness - amount * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(Math.max(0, Math.min(1, value)) * 255).toString(16).padStart(2, "0");
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`;
+}
+
+function themeColor(token, dark, theme) {
+  const role = token[2];
+  const hex = token.slice(4);
+  let [hue, saturation, lightness, chroma] = hexToHsl(hex);
+  // Téma mení len zelenú rodinu farieb; krémové, zlaté a červené tóny ostávajú.
+  if (theme.hue !== null && chroma > 0.015 && hue >= 70 && hue <= 175) {
+    hue = (theme.hue + (hue - 128) * 0.4 + 360) % 360;
+    saturation = Math.min(1, saturation * theme.sat);
+  } else if (dark && chroma > 0.015 && chroma < 0.1 && hue >= 25 && hue < 70) {
+    // V tmavom režime dostanú teplé neutrálne tóny (papier, karty, sivé texty) nádych témy; zlaté a výstražné tóny ostávajú.
+    hue = theme.darkHue;
+  }
+  if (dark) {
+    const light = lightness;
+    if (role === "b") {
+      if (light >= 0.955) { lightness = 0.15 + (light - 0.955) * 0.5; saturation = Math.min(saturation * 0.3, 0.09); }
+      else if (light >= 0.92) { lightness = 0.1 + (light - 0.92) * 0.6; saturation = Math.min(saturation * 0.3, 0.09); }
+      else if (light > 0.45) { lightness = 0.215 + (0.92 - light) * 0.53; saturation *= light > 0.75 ? 0.5 : 0.85; }
+    } else if (role === "t" || role === "g") {
+      if (light < 0.62) { lightness = 0.92 - light * 0.42; saturation = Math.min(saturation, 0.55); }
+    } else if (role === "l") {
+      if (light >= 0.6) { lightness = 0.2 + (1 - light) * 0.5; saturation *= 0.4; }
+      else if (light < 0.25) lightness = 0.9 - light * 0.45;
+    } else if (role === "s") {
+      if (light > 0.5) return "#00000000";
+      lightness *= 0.3;
+    }
+  }
+  return `${hslToHex(hue, saturation, lightness)}${hex.slice(6)}`;
+}
+
+function isDarkMode() {
+  const mode = localStorage.getItem("tycitaj-mode") || "auto";
+  return mode === "dark" || (mode !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+}
+
+function applyAppearance() {
+  const dark = isDarkMode();
+  const mode = localStorage.getItem("tycitaj-mode") || "auto";
+  const theme = THEMES.find((item) => item.id === localStorage.getItem("tycitaj-theme")) || THEMES[0];
+  const css = dark || theme.hue !== null ?
+    `:root{color-scheme:${dark ? "dark" : "light"};${themeTokens.map((token) => `${token}:${themeColor(token, dark, theme)}`).join(";")};${DIM_COLORS.map((hex) => `--dim-${hex}:${themeColor(`--b-${hex}`, false, theme)}`).join(";")}}` : "";
+  let style = $("#theme-override");
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "theme-override";
+    document.head.appendChild(style);
+  }
+  if (style.textContent !== css) style.textContent = css;
+  document.documentElement.dataset.mode = dark ? "dark" : "light";
+  try {
+    localStorage.setItem("tycitaj-theme-css", JSON.stringify({ key: `${theme.id}|${dark ? "dark" : "light"}|`, css }));
+  } catch { /* plné úložisko: vzhľad sa pri štarte dopočíta znova */ }
+  // Android: pás pod systémovou lištou hore dostane farbu pozadia témy (staršie APK túto funkciu nemá).
+  window.tycitajThemeBars = { color: themeColor("--b-f5f2eb", dark, theme), dark };
+  syncSystemBars();
+  document.querySelectorAll("[data-mode-choice]").forEach((button) => {
+    button.setAttribute("aria-checked", String(button.dataset.modeChoice === (["light", "dark"].includes(mode) ? mode : "auto")));
+  });
+  document.querySelectorAll("[data-lang]").forEach((button) => {
+    button.setAttribute("aria-checked", String(button.dataset.lang === uiLanguage));
+  });
+  $("#theme-swatches").innerHTML = THEMES.map((item) =>
+    `<button class="theme-swatch" type="button" role="radio" data-theme-choice="${item.id}" aria-checked="${item.id === theme.id}" aria-label="${escapeHtml(item.name)}" title="${escapeHtml(item.name)}"><span style="background:linear-gradient(135deg, ${themeColor("--b-49624d", false, item)} 0 55%, ${themeColor("--b-e2ebdd", false, item)} 55%)"></span></button>`
+  ).join("");
+  $("#theme-name").textContent = theme.name;
+  const screen = $("#reading-screen");
+  if (screen && !screen.hidden && dark) screen.classList.add("is-dim");
+}
+
+document.addEventListener("click", (event) => {
+
+  const modeChoice = event.target.closest("[data-mode-choice]");
+  const themeChoice = event.target.closest("[data-theme-choice]");
+  const langChoice = event.target.closest("[data-lang]");
+  if (modeChoice) {
+    localStorage.setItem("tycitaj-mode", modeChoice.dataset.modeChoice);
+    applyAppearance();
+  } else if (themeChoice) {
+    localStorage.setItem("tycitaj-theme", themeChoice.dataset.themeChoice);
+    applyAppearance();
+  } else if (langChoice && langChoice.dataset.lang !== uiLanguage) {
+    localStorage.setItem("tycitaj-lang", langChoice.dataset.lang);
+    window.location.reload();
+  }
+});
+
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyAppearance);

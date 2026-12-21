@@ -1,0 +1,217 @@
+/* 3D shelf: spines, woods, walls, lights, figures, look sheet, library room. See docs/ARCHITECTURE.md. */
+
+.shelf-view-toggle { display: inline-flex; min-height: 40px; flex: 0 0 auto; align-items: center; gap: 7px; padding: 0 13px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-fffefa); color: var(--t-242822); font-size: 13px; font-weight: 700; }
+.shelf-view-toggle svg { width: 18px; height: 18px; }
+.shelf-view-toggle:hover { background: var(--b-f4f2ec); }
+/* Polička s chrbtami: farbu chrbta dáva rozmazaný výrez skutočnej obálky (funguje pri každej obálke, aj bez CORS). */
+.spine-shelf { --zone: 196px; --plank: 16px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--plank) 3px; padding: 0 16px var(--plank); border-top: 16px solid #33261c; border-radius: 16px; background:
+  linear-gradient(180deg, transparent var(--zone), #c39a6e var(--zone), #a47b53 calc(var(--zone) + 3px), #7a5739 calc(var(--zone) + var(--plank) - 3px), #4f3624 calc(var(--zone) + var(--plank))) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
+  radial-gradient(ellipse at 50% 0, #4a3828, #2a1f17 75%) padding-box; box-shadow: inset 0 12px 26px rgba(0, 0, 0, .4), 0 10px 24px var(--s-24282226); }
+.spine { position: relative; display: block; overflow: hidden; width: var(--spine-w); height: var(--spine-h); margin: calc(var(--zone) - var(--spine-h)) 0 0; padding: 0; border: 0; border-radius: 3px 3px 1px 1px; background: linear-gradient(180deg, var(--spine-base), var(--spine-dark)); color: #fffaf2; cursor: pointer; box-shadow: 0 3px 6px rgba(0, 0, 0, .45); transform-origin: 50% 100%; transition: transform .25s cubic-bezier(.2, .8, .3, 1.2), box-shadow .25s; }
+.spine-art, .b3-art { position: absolute; inset: -14px; background: var(--spine-cover, none) center / cover no-repeat; filter: blur(7px) saturate(1.35); transform: scale(1.15); }
+.spine-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 16px 0; background:
+  linear-gradient(180deg, transparent 8px, rgba(255, 236, 200, .6) 8px, rgba(255, 236, 200, .6) 10px, transparent 10px, transparent calc(100% - 12px), rgba(255, 236, 200, .5) calc(100% - 12px), rgba(255, 236, 200, .5) calc(100% - 10px), transparent calc(100% - 10px)),
+  linear-gradient(90deg, rgba(0, 0, 0, .42), rgba(255, 255, 255, .16) 26%, rgba(255, 255, 255, .03) 52%, rgba(0, 0, 0, .4)), rgba(0, 0, 0, .22); }
+.spine-title { overflow: hidden; min-height: 0; flex: 0 1 auto; max-height: calc(100% - 44px); font: 600 13px/1.05 "Playfair Display", serif; letter-spacing: .2px; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); white-space: nowrap; writing-mode: vertical-rl; }
+.spine-author { overflow: hidden; max-height: 46%; color: rgba(255, 250, 242, .8); font-size: 9px; font-weight: 700; letter-spacing: .6px; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); text-transform: uppercase; white-space: nowrap; writing-mode: vertical-rl; }
+.spine.is-reading::before { content: ""; position: absolute; z-index: 2; top: 0; right: 5px; width: 7px; height: 18px; background: #e3a548; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+.spine:hover, .spine:focus-visible { z-index: 2; transform: translateY(-10px); box-shadow: 0 10px 14px rgba(0, 0, 0, .5); outline: none; }
+.spine:focus-visible { box-shadow: 0 0 0 3px #ffe2aa; }
+@media (max-width: 600px) {
+  .spine-shelf { --zone: 168px; padding: 0 10px var(--plank); gap: var(--plank) 2px; }
+  .spine { height: calc(var(--spine-h) * .86); margin-top: calc(var(--zone) - var(--spine-h) * .86); }
+  .spine-title { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spine, .b3-book, .b3-cover { transition: none; }
+}
+/* Prúžok okraja obálky natiahnutý na šírku plochy (chrbát, zadná strana). Bez obálky ostane farba knihy. */
+.spine-strip { position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--spine-cover, none) -6px 0 / auto 100% no-repeat, linear-gradient(180deg, var(--spine-base), var(--spine-dark)); transform: scaleX(var(--strip, 10)); transform-origin: 0 0; filter: blur(1.6px) saturate(1.15); }
+/* 3D polička: každá kniha je teleso pri pohľade mierne zhora (vidno vrch listov); pri prejdení sa vysunie a ukáže obálku. */
+.spine-shelf { border: 12px solid #4e3724; border-top-width: 16px; border-radius: 12px; background:
+  linear-gradient(180deg, rgba(0, 0, 0, .38) 0, transparent 46px, transparent var(--zone), #d6b083 var(--zone), #b88f63 calc(var(--zone) + 5px), #8a6442 calc(var(--zone) + 6px), #6e4f34 calc(var(--zone) + var(--plank) - 2px), #3f2b1c calc(var(--zone) + var(--plank))) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
+  linear-gradient(90deg, rgba(0, 0, 0, .35), transparent 12%, transparent 88%, rgba(0, 0, 0, .35)) padding-box,
+  radial-gradient(ellipse at 50% 0, #4a3828, #2a1f17 75%) padding-box; }
+.spine-shelf .spine { overflow: visible; border-radius: 0; background: none; box-shadow: none; transform-origin: 50% 0; transform: translateY(calc(var(--spine-h) * .045)) perspective(700px) rotateX(-9deg); transform-style: preserve-3d; transition: transform .45s cubic-bezier(.2, .8, .3, 1.1); }
+.sp-front { position: absolute; inset: 0; overflow: hidden; border-radius: 2px 2px 1px 1px; background: linear-gradient(180deg, var(--spine-base), var(--spine-dark)); box-shadow: 0 3px 5px rgba(0, 0, 0, .45); }
+.sp-top { position: absolute; bottom: 100%; left: 0; width: 100%; height: var(--bd, 76px); background: repeating-linear-gradient(90deg, #f1e8d6 0 1px, #d4c6ac 1px 2px); transform: rotateX(90deg); transform-origin: 50% 100%; }
+.sp-side { position: absolute; top: 0; left: 100%; width: var(--bd, 76px); height: 100%; background: var(--spine-cover, none) center / cover no-repeat, linear-gradient(180deg, var(--spine-base), var(--spine-dark)); transform: rotateY(90deg); transform-origin: 0 50%; filter: brightness(.75); }
+.spine-shelf .spine:hover, .spine-shelf .spine:focus-visible { z-index: 2; box-shadow: none; transform: translateY(calc(var(--spine-h) * .045)) perspective(700px) rotateX(-9deg) translateY(-16px) translateZ(70px) rotateY(-38deg); }
+.spine-shelf .spine:focus-visible .sp-front { box-shadow: 0 0 0 3px #ffe2aa; }
+.spine-shelf .spine.is-reading::before { z-index: 3; transform: translateZ(1px); }
+@media (max-width: 600px) {
+  .spine-shelf { border-width: 8px; border-top-width: 12px; }
+}
+.sp-front::after { content: ""; position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(90deg, rgba(0, 0, 0, .55) 0, rgba(0, 0, 0, .1) 10%, rgba(255, 255, 255, .26) 21%, rgba(255, 255, 255, .06) 33%, transparent 52%, rgba(0, 0, 0, .14) 76%, rgba(0, 0, 0, .6) 100%),
+  linear-gradient(180deg, rgba(255, 244, 222, .16), transparent 22%, transparent 70%, rgba(0, 0, 0, .42)); }
+.sp-back { position: absolute; top: 0; right: 100%; width: var(--bd, 76px); height: 100%; overflow: hidden; background: linear-gradient(90deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, .25)), linear-gradient(180deg, var(--spine-base), var(--spine-dark)); transform: rotateY(-90deg); transform-origin: 100% 50%; }
+.spine-shelf .spine:hover .sp-front { transition: filter .35s ease, box-shadow .35s ease; }
+.spine-shelf { background:
+  linear-gradient(180deg, rgba(0, 0, 0, .38) 0, transparent 46px, transparent calc(var(--zone) - 14px), rgba(0, 0, 0, .42) var(--zone), #e2bd8f var(--zone), #c09468 calc(var(--zone) + 4px), #8a6442 calc(var(--zone) + 6px), #6e4f34 calc(var(--zone) + var(--plank) - 2px), #2f2015 calc(var(--zone) + var(--plank))) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
+  radial-gradient(ellipse 55% 85% at 50% 0, rgba(255, 213, 156, .2), transparent 72%) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
+  linear-gradient(90deg, rgba(0, 0, 0, .45), transparent 10%, transparent 90%, rgba(0, 0, 0, .45)) padding-box,
+  radial-gradient(ellipse at 50% 0, #4a3828, #1f1711 80%) padding-box;
+  box-shadow: inset 0 14px 30px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 220, 170, .06), 0 1px 0 rgba(255, 220, 170, .12), 0 18px 40px var(--s-24282226); }
+@media (hover: hover) {
+  .sp-front::before { content: ""; position: absolute; z-index: 1; inset: 0; background: rgba(8, 6, 4, .34); opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+  .spine-shelf:hover .spine:not(:hover) .sp-front::before { opacity: 1; }
+  .spine-shelf .spine:hover .sp-front { filter: brightness(1.1) saturate(1.1); box-shadow: 0 22px 36px rgba(0, 0, 0, .65), 0 0 24px rgba(255, 214, 160, .18); }
+}
+/* Vzhľad 3D poličky: drevo cez premenné, čisté jedno- až dvojfarebné chrbty, svetielka, dekorácie, obľúbené knihy obálkou dopredu.
+   Farby dreva a dekorácií sú zámerne pevné (predmety), nie tokeny témy. */
+.spine-shelf { position: relative; --wood-frame: #4e3724; --plank-a: #e2bd8f; --plank-b: #c09468; --plank-c: #8a6442; --plank-d: #6e4f34; --plank-e: #2f2015; --back-a: #4a3828; --back-b: #1f1711; border-color: var(--wood-frame); background:
+  linear-gradient(180deg, rgba(0, 0, 0, .38) 0, transparent 46px, transparent calc(var(--zone) - 14px), rgba(0, 0, 0, .42) var(--zone), var(--plank-a) var(--zone), var(--plank-b) calc(var(--zone) + 4px), var(--plank-c) calc(var(--zone) + 6px), var(--plank-d) calc(var(--zone) + var(--plank) - 2px), var(--plank-e) calc(var(--zone) + var(--plank))) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
+  radial-gradient(ellipse 55% 85% at 50% 0, rgba(255, 213, 156, .2), transparent 72%) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
+  linear-gradient(90deg, rgba(0, 0, 0, .45), transparent 10%, transparent 90%, rgba(0, 0, 0, .45)) padding-box,
+  radial-gradient(ellipse at 50% 0, var(--back-a), var(--back-b) 80%) padding-box; }
+.spine-shelf[data-wood="walnut"] { --wood-frame: #2f1f16; --plank-a: #9a6b48; --plank-b: #7c5236; --plank-c: #5a3a26; --plank-d: #44291a; --plank-e: #1c110a; --back-a: #33241b; --back-b: #140d09; }
+.spine-shelf[data-wood="white"] { --wood-frame: #e9e2d4; --plank-a: #fbf7ee; --plank-b: #ece4d3; --plank-c: #d6ccb8; --plank-d: #c2b7a1; --plank-e: #8e8470; --back-a: #cfc6b4; --back-b: #a89f8c; }
+.spine-shelf[data-wood="black"] { --wood-frame: #1d1d1f; --plank-a: #55555a; --plank-b: #3c3c40; --plank-c: #2a2a2d; --plank-d: #1f1f22; --plank-e: #0c0c0d; --back-a: #2b2b2f; --back-b: #101012; }
+.spine-shelf .spine-strip { display: none; }
+.spine-shelf .spine-face { background: linear-gradient(180deg, transparent 9px, var(--spine-accent, rgba(255, 236, 200, .6)) 9px, var(--spine-accent, rgba(255, 236, 200, .6)) 11px, transparent 11px, transparent calc(100% - 13px), var(--spine-accent, rgba(255, 236, 200, .6)) calc(100% - 13px), var(--spine-accent, rgba(255, 236, 200, .6)) calc(100% - 11px), transparent calc(100% - 11px)); }
+.spine-shelf .spine-title { text-shadow: none; }
+.spine-shelf .spine-author { color: var(--spine-accent, rgba(255, 250, 242, .8)); text-shadow: none; }
+.spine-shelf { align-content: flex-start; }
+.spine-shelf[data-lights]::before { --l1: #ffc86e; --l2: #ffc86e; --l3: #ffc86e; --l4: #ffc86e; --row: calc(var(--zone) + var(--plank)); content: ""; position: absolute; z-index: 3; inset: 0; pointer-events: none; background:
+  radial-gradient(circle at 19px 8px, #fff 0 1.4px, var(--l1) 2.6px, color-mix(in srgb, var(--l1) 28%, transparent) 6px, transparent 11px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 57px 8px, #fff 0 1.4px, var(--l2) 2.6px, color-mix(in srgb, var(--l2) 28%, transparent) 6px, transparent 11px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 95px 8px, #fff 0 1.4px, var(--l3) 2.6px, color-mix(in srgb, var(--l3) 28%, transparent) 6px, transparent 11px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 133px 8px, #fff 0 1.4px, var(--l4) 2.6px, color-mix(in srgb, var(--l4) 28%, transparent) 6px, transparent 11px) 0 0 / 152px var(--row) repeat,
+  linear-gradient(180deg, transparent 4px, rgba(30, 22, 14, .6) 4px, rgba(30, 22, 14, .6) 5px, transparent 5px) 0 0 / 100% var(--row) repeat-y;
+  animation: shelf-lights 3.2s ease-in-out infinite alternate; }
+.spine-shelf[data-lights="xmas"]::before { --l1: #ff5a4f; --l2: #4fd46b; --l3: #ffd24a; --l4: #58a6ff; }
+.spine-shelf[data-lights="ice"]::before { --l1: #cfe9ff; --l2: #9fd0ff; --l3: #e8f4ff; --l4: #9fd0ff; }
+.spine-shelf[data-lights="candy"]::before { --l1: #ff8fc7; --l2: #b79bff; --l3: #6fe0d0; --l4: #ffd98a; }
+@keyframes shelf-lights { from { opacity: .7; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .spine-shelf[data-lights]::before, .shelf-slot { animation: none; }
+}
+/* Figúrky na poličke: miesto aj druh si volí používateľ. Farby sú pevné (predmety na dreve), nie tokeny témy. */
+.shelf-decor { position: relative; display: grid; width: 48px; height: 52px; flex: 0 0 auto; place-items: end center; margin: calc(var(--zone) - 52px) 2px 0; padding: 0; border: 0; background: none; font-size: 40px; line-height: 1; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .5)); pointer-events: none; }
+.shelf-decor::after { content: ""; position: absolute; z-index: -1; right: 8px; bottom: -1px; left: 8px; height: 7px; border-radius: 50%; background: rgba(0, 0, 0, .45); filter: blur(3px); }
+.spine-shelf.is-editing .shelf-decor { pointer-events: auto; cursor: pointer; }
+.spine-shelf.is-editing .shelf-decor::before { content: "×"; position: absolute; z-index: 1; top: -4px; right: -2px; display: grid; width: 20px; height: 20px; place-items: center; border-radius: 50%; background: #fff4e2; color: #3a2a1c; font: 700 14px/1 "DM Sans", sans-serif; }
+.shelf-slot { display: grid; width: 26px; height: 64px; flex: 0 0 auto; place-items: center; margin: calc(var(--zone) - 64px) 1px 0; padding: 0; border: 2px dashed rgba(255, 244, 226, .8); border-radius: 10px; background: rgba(255, 244, 226, .14); box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); color: #fff4e2; font-size: 18px; font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); cursor: pointer; animation: shelf-slot 1.2s ease-in-out infinite alternate; }
+@keyframes shelf-slot { from { background: rgba(255, 244, 226, .08); } to { background: rgba(255, 244, 226, .3); } }
+/* Panel vzhľadu vychádza zospodu a poličku nezakrýva. */
+.shelf-sheet { position: fixed; z-index: 30; right: 0; bottom: 0; left: 0; display: flex; max-width: 640px; height: min(48vh, 350px); flex-direction: column; margin: 0 auto; padding: 8px 14px calc(12px + env(safe-area-inset-bottom)); border: 1px solid var(--l-e9e6de); border-bottom: 0; border-radius: 24px 24px 0 0; background: var(--b-fffefa); color: var(--t-242822); box-shadow: 0 -10px 30px var(--s-24282226); transform: translateY(105%); transition: transform .32s cubic-bezier(.2, .8, .25, 1); will-change: transform; contain: layout paint; }
+.shelf-sheet.is-open { transform: none; }
+.shelf-sheet-grip { width: 40px; height: 4px; flex: 0 0 auto; margin: 0 auto 10px; border-radius: 2px; background: var(--l-e9e6de); }
+.shelf-sheet-tabs { display: flex; flex: 0 0 auto; gap: 5px; overflow-x: auto; margin: 0 -14px 12px; padding: 0 14px; scrollbar-width: none; }
+.shelf-sheet-tabs::-webkit-scrollbar { display: none; }
+.shelf-sheet-tabs button { min-height: 38px; flex: 1 0 auto; padding: 0 9px; border: 1px solid var(--l-e9e6de); border-radius: 999px; background: transparent; color: var(--t-656a60); font: inherit; font-size: 13px; font-weight: 600; }
+.shelf-sheet-tabs button[aria-selected="true"] { border-color: var(--l-49624d); background: var(--b-49624d); color: var(--t-ffffff); }
+.shelf-sheet-body { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.shelf-sheet-foot { display: grid; flex: 0 0 auto; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding-top: 10px; }
+.shelf-sheet-done { min-width: 132px; min-height: 46px; grid-column: 2; padding: 0 26px; border: 0; border-radius: 999px; background: var(--b-49624d); color: var(--t-ffffff); font: inherit; font-size: 15px; font-weight: 700; box-shadow: 0 6px 14px var(--s-24282226); }
+.shelf-sheet-done:active, .shelf-sheet-undo:active { transform: scale(.96); }
+.shelf-sheet-undo { display: inline-flex; min-height: 42px; grid-column: 1; grid-row: 1; align-items: center; justify-self: start; gap: 6px; padding: 0 6px; white-space: nowrap; border: 0; border-radius: 999px; background: transparent; color: var(--t-656a60); font: inherit; font-size: 13px; font-weight: 600; }
+.shelf-sheet-undo .ui-icon { width: 16px; height: 16px; }
+.shelf-sheet-undo:disabled { opacity: .35; }
+.shelf-sheet-hint { margin: 0 0 10px; color: var(--t-656a60); font-size: 12px; line-height: 1.4; }
+.decor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; padding: 2px; }
+.decor-grid button { display: grid; aspect-ratio: 1; place-items: center; padding: 0; border: 1px solid var(--l-e9e6de); border-radius: 16px; background: var(--b-f4f2ec); font-size: 30px; line-height: 1; cursor: pointer; transition: transform .12s; }
+.decor-grid button span { filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .25)); }
+.decor-grid button[aria-pressed="true"] { border-color: var(--l-49624d); background: var(--b-edf2e9); box-shadow: 0 0 0 2px var(--l-49624d); transform: translateY(-2px); }
+.sheet-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.sheet-options .bulk-chip { min-height: 42px; padding: 0 16px; }
+/* Dlaždice s náhľadom (drevo, stena, svetielka): farby náhľadov sú pevné, sú to obrázky predmetov, nie tokeny témy. */
+.look-title { margin: 0 0 8px; color: var(--t-656a60); font: 700 11px "DM Sans", sans-serif; letter-spacing: 1px; text-transform: uppercase; }
+.look-tiles + .look-title { margin-top: 16px; }
+.look-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; }
+.look-tile { display: grid; gap: 6px; padding: 6px 6px 8px; border: 1px solid var(--l-e9e6de); border-radius: 16px; background: var(--b-fffefa); color: var(--t-242822); font: inherit; font-size: 12px; font-weight: 600; text-align: center; cursor: pointer; transition: transform .12s; }
+.look-tile:active { transform: scale(.96); }
+.look-tile[aria-pressed="true"] { border-color: var(--l-49624d); background: var(--b-edf2e9); box-shadow: 0 0 0 2px var(--l-49624d); }
+.look-swatch { display: block; height: 50px; border-radius: 11px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
+.look-swatch.is-wood { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .09) 0 1px, transparent 1px 11px), linear-gradient(180deg, color-mix(in srgb, var(--c) 76%, #fff), var(--c) 46%, color-mix(in srgb, var(--c) 72%, #000)); }
+.look-swatch.is-wall { background: var(--wall, none), radial-gradient(ellipse at 50% 0, #5a4634, #2a1f16); }
+.look-swatch.is-lights { background:
+  radial-gradient(circle at 14% 46%, #fff 0 1.5px, var(--l1) 3px, color-mix(in srgb, var(--l1) 30%, transparent) 7px, transparent 12px),
+  radial-gradient(circle at 38% 58%, #fff 0 1.5px, var(--l2) 3px, color-mix(in srgb, var(--l2) 30%, transparent) 7px, transparent 12px),
+  radial-gradient(circle at 62% 58%, #fff 0 1.5px, var(--l3) 3px, color-mix(in srgb, var(--l3) 30%, transparent) 7px, transparent 12px),
+  radial-gradient(circle at 86% 46%, #fff 0 1.5px, var(--l4) 3px, color-mix(in srgb, var(--l4) 30%, transparent) 7px, transparent 12px),
+  radial-gradient(ellipse at 50% 0, #4a3828, #1f1711); }
+.look-swatch.is-lights.is-off { background:
+  radial-gradient(circle at 14% 46%, var(--l1) 0 3px, transparent 3.5px), radial-gradient(circle at 38% 58%, var(--l2) 0 3px, transparent 3.5px),
+  radial-gradient(circle at 62% 58%, var(--l3) 0 3px, transparent 3.5px), radial-gradient(circle at 86% 46%, var(--l4) 0 3px, transparent 3.5px),
+  radial-gradient(ellipse at 50% 0, #4a3828, #1f1711); }
+/* Zadná stena poličky: vzor leží nad pozadím a pod knihami, na doskách políc sa nekreslí. */
+[data-wall="boards"] { --wall: repeating-linear-gradient(90deg, rgba(0, 0, 0, .3) 0 2px, rgba(255, 255, 255, .07) 2px 3px, transparent 3px 44px); }
+[data-wall="bricks"] { --wall: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='44'%3E%3Cpath d='M0 1h56M0 23h56M1 0v22M29 22v22' stroke='%23000' stroke-opacity='.32' stroke-width='2' fill='none'/%3E%3Cpath d='M0 3h56M0 25h56' stroke='%23fff' stroke-opacity='.07' stroke-width='1' fill='none'/%3E%3C/svg%3E"); }
+[data-wall="dots"] { --wall: radial-gradient(circle, rgba(255, 255, 255, .2) 0 2.4px, transparent 3px) 0 0 / 26px 26px; }
+[data-wall="stripes"] { --wall: repeating-linear-gradient(90deg, rgba(255, 255, 255, .08) 0 14px, transparent 14px 28px); }
+[data-wall="diamonds"] { --wall: repeating-linear-gradient(45deg, rgba(255, 255, 255, .1) 0 1.5px, transparent 1.5px 24px), repeating-linear-gradient(-45deg, rgba(255, 255, 255, .1) 0 1.5px, transparent 1.5px 24px); }
+.spine-shelf { z-index: 0; }
+.spine-shelf[data-wall]:not([data-wall="plain"])::after { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--wall); pointer-events: none;
+  -webkit-mask: linear-gradient(180deg, #000 0, #000 var(--zone), transparent var(--zone)) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y;
+  mask: linear-gradient(180deg, #000 0, #000 var(--zone), transparent var(--zone)) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y; }
+.spine-shelf[data-wood="white"][data-wall]::after, .spine-shelf[data-wood="rose"][data-wall]::after { filter: invert(1); opacity: .55; }
+.spine-shelf[data-wood="pine"] { --wood-frame: #5a4526; --plank-a: #f3dba6; --plank-b: #dcb876; --plank-c: #b08c4f; --plank-d: #8f6f3a; --plank-e: #3f2f17; --back-a: #5a472b; --back-b: #261c0f; }
+.spine-shelf[data-wood="cherry"] { --wood-frame: #4a2018; --plank-a: #c9795a; --plank-b: #a4553a; --plank-c: #7c3a26; --plank-d: #5f2a1b; --plank-e: #260f09; --back-a: #40221a; --back-b: #180b08; }
+.spine-shelf[data-wood="grey"] { --wood-frame: #3b3936; --plank-a: #bdb8ae; --plank-b: #98938a; --plank-c: #736f67; --plank-d: #5a5650; --plank-e: #262422; --back-a: #3d3b38; --back-b: #171615; }
+.spine-shelf[data-wood="sage"] { --wood-frame: #2f4232; --plank-a: #b4c7ae; --plank-b: #8ea58a; --plank-c: #6a8267; --plank-d: #51664f; --plank-e: #1f2c20; --back-a: #334536; --back-b: #131c15; }
+.spine-shelf[data-wood="navy"] { --wood-frame: #1c2740; --plank-a: #6079a0; --plank-b: #3f5374; --plank-c: #2c3c58; --plank-d: #202d45; --plank-e: #0b111d; --back-a: #26334d; --back-b: #0c121e; }
+.spine-shelf[data-wood="rose"] { --wood-frame: #5a3531; --plank-a: #edc4be; --plank-b: #d6a39c; --plank-c: #b07d77; --plank-d: #8f605b; --plank-e: #3d2422; --back-a: #553633; --back-b: #241514; }
+body.shelf-room[data-shelf-wood="pine"] { --room-bg: #3d2f1a; }
+body.shelf-room[data-shelf-wood="cherry"] { --room-bg: #2c1510; }
+body.shelf-room[data-shelf-wood="grey"] { --room-bg: #262523; }
+body.shelf-room[data-shelf-wood="sage"] { --room-bg: #1f2b22; }
+body.shelf-room[data-shelf-wood="navy"] { --room-bg: #131a27; }
+body.shelf-room[data-shelf-wood="rose"] { --room-bg: #35201f; }
+.spine-shelf[data-lights="sunset"]::before { --l1: #ff9a5a; --l2: #ff6f91; --l3: #ffc75f; --l4: #ff8066; }
+.spine-shelf[data-lights="forest"]::before { --l1: #9be564; --l2: #ffd166; --l3: #6fcf97; --l4: #e9f5a1; }
+.spine-shelf[data-lights="violet"]::before { --l1: #c9a7ff; --l2: #9d7bff; --l3: #f0c6ff; --l4: #7fb0ff; }
+/* Prepínače v záložke Knihy: riadok s obrázkom, popisom a posuvným prepínačom. */
+.look-switches { display: grid; gap: 10px; }
+.look-switch { display: grid; grid-template-columns: 56px minmax(0, 1fr) 50px; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: var(--b-fffefa); color: var(--t-242822); font: inherit; text-align: left; cursor: pointer; }
+.look-switch[aria-checked="true"] { border-color: var(--l-49624d); background: var(--b-edf2e9); }
+.look-switch-copy strong { display: block; font-size: 14px; }
+.look-switch-copy small { display: block; margin-top: 2px; color: var(--t-656a60); font-size: 12px; line-height: 1.35; }
+.look-switch-knob { position: relative; width: 50px; height: 30px; border-radius: 15px; background: var(--b-e3ded0); transition: background .2s; }
+.look-switch-knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, .3); transition: transform .2s cubic-bezier(.2, .8, .25, 1); }
+.look-switch[aria-checked="true"] .look-switch-knob { background: var(--b-49624d); }
+.look-switch[aria-checked="true"] .look-switch-knob::after { transform: translateX(20px); }
+.look-switch-picture { display: flex; height: 46px; align-items: flex-end; justify-content: center; gap: 2px; padding: 0 5px 4px; border-radius: 11px; background: linear-gradient(180deg, #4a3828 0, #2a1f16 86%, #c09468 86%); }
+.look-switch-picture i { display: block; width: 8px; border-radius: 1.5px 1.5px 0 0; }
+.look-switch-picture i:nth-child(1) { height: 30px; background: #b5594b; }
+.look-switch-picture i:nth-child(2) { height: 24px; background: #5d7f95; }
+.look-switch-picture i:nth-child(3) { height: 33px; background: #c99a3a; }
+.look-switch-picture i:nth-child(4) { height: 27px; background: #6f8f6a; }
+.look-picture-faceout i:nth-child(3) { width: 20px; background: linear-gradient(160deg, #e0b765, #a5742a); }
+.look-picture-even i { height: 30px !important; }
+body.shelf-editing .fab-add { display: none; }
+body.shelf-editing main { padding-bottom: 380px; }
+/* Pri úprave poličky sa kniha pod prstom nedvíha ako pri otváraní; len sa jemne zvýrazní. */
+.spine-shelf.is-editing .spine { cursor: pointer; }
+body.shelf-room #shelf-view .shelf-chip[aria-pressed="true"] span { background: rgba(0, 0, 0, .14); color: inherit; }
+/* Miestnosť s knižnicou: v 3D pohľade je polička cez celú obrazovku a ovládanie je súčasťou knižnice. */
+body.shelf-room { --room-bg: #3a2a1c; --room-ink: #fff4e2; --room-soft: rgba(255, 244, 226, .68); --room-glass: rgba(255, 244, 226, .1); --room-line: rgba(255, 244, 226, .22); }
+body.shelf-room[data-shelf-wood="walnut"] { --room-bg: #241710; }
+body.shelf-room[data-shelf-wood="white"] { --room-bg: #e9e2d4; --room-ink: #2b2622; --room-soft: rgba(43, 38, 34, .66); --room-glass: rgba(43, 38, 34, .06); --room-line: rgba(43, 38, 34, .18); }
+body.shelf-room[data-shelf-wood="black"] { --room-bg: #1d1d1f; }
+body.shelf-room main { background: var(--room-bg); }
+body.shelf-room #shelf-view .shelf-heading h2 { color: var(--room-ink); }
+body.shelf-room #shelf-view #result-count { color: var(--room-soft); }
+body.shelf-room #shelf-view .loan-banner, body.shelf-room #shelf-view .shelf-search-label { display: none; }
+body.shelf-room #shelf-view .shelf-view-toggle, body.shelf-room #shelf-view .shelf-heading-actions .button.quiet, body.shelf-room #shelf-view .search, body.shelf-room #shelf-view .shelf-scan-button, body.shelf-room #shelf-view .shelf-chip:not([aria-pressed="true"]) { border-color: var(--room-line); background: var(--room-glass); color: var(--room-ink); }
+body.shelf-room #shelf-view .search input { background: transparent; color: var(--room-ink); }
+body.shelf-room #shelf-view .search input::placeholder { color: var(--room-soft); }
+body.shelf-room #shelf-view .shelf-chip[aria-pressed="true"] { border-color: var(--room-ink); background: var(--room-ink); color: var(--room-bg); }
+body.shelf-room #shelf-view .spine-shelf { min-height: calc(100vh - 220px); margin: 0 calc(-1 * clamp(20px, 4vw, 58px)) -55px; padding-bottom: 70px; border-right: 0; border-bottom: 0; border-left: 0; border-radius: 0; }
+@media (max-width: 600px) {
+  body.shelf-room #shelf-view .spine-shelf { min-height: calc(100dvh - 250px); margin: 0 -14px calc(-98px - env(safe-area-inset-bottom)); padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+}
+.spine-shelf .spine.is-faceout .sp-front { border-radius: 2px 4px 4px 2px; background: var(--spine-cover, none) center / cover no-repeat, linear-gradient(180deg, var(--spine-base), var(--spine-dark)); }
+.spine-shelf .spine.is-faceout .spine-face { display: none; }
+.spine-shelf .spine.is-faceout .sp-front::after { background: linear-gradient(90deg, rgba(0, 0, 0, .35) 0, rgba(255, 255, 255, .18) 4%, transparent 9%, transparent 92%, rgba(0, 0, 0, .25)); }
+.spine-shelf .spine.is-faceout .sp-side { background: linear-gradient(180deg, var(--spine-base), var(--spine-dark)); }
+.spine-shelf .spine.is-faceout:hover, .spine-shelf .spine.is-faceout:focus-visible { transform: translateY(calc(var(--spine-h) * .045)) perspective(700px) rotateX(-9deg) translateY(-12px) translateZ(50px); }
+/* Chrbát má farbu okraja obálky a je na ňom len názov knihy (autor sa nezmestil a nedal sa čítať); tieňovanie je jemnejšie. */
+.spine-shelf .spine-author, .b3-spine .spine-author { display: none; }
+.spine-shelf .spine-face, .b3-spine .spine-face { justify-content: center; padding: 18px 0; }
+.spine-shelf .spine-title, .b3-spine .spine-title { max-width: calc(100% - 6px); max-height: calc(100% - 38px); color: var(--spine-ink, #fffaf2); font-size: clamp(11px, calc(var(--spine-w, 30px) * .36), 15px); line-height: 1.14; text-align: center; white-space: normal; }
+.spine-shelf .sp-front::after { background:
+  linear-gradient(90deg, rgba(0, 0, 0, .3) 0, rgba(0, 0, 0, .04) 12%, rgba(255, 255, 255, .2) 22%, rgba(255, 255, 255, .04) 36%, transparent 55%, rgba(0, 0, 0, .08) 80%, rgba(0, 0, 0, .34) 100%),
+  linear-gradient(180deg, rgba(255, 244, 222, .12), transparent 22%, transparent 78%, rgba(0, 0, 0, .22)); }
+.spine-shelf .spine.is-moving .sp-front { box-shadow: 0 0 0 3px #ffe2aa, 0 10px 18px rgba(0, 0, 0, .5); }

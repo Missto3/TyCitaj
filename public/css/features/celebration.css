@@ -1,0 +1,37 @@
+/* Full-screen celebration. See docs/ARCHITECTURE.md. */
+
+.celebrate-dialog::backdrop { background: var(--b-20231f70); }
+.celebrate-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti-piece { position: absolute; top: -24px; width: 9px; height: 14px; border-radius: 2px; background: currentColor; opacity: 0; animation: confetti-fall 3s ease-in forwards; }
+.confetti-piece.is-gold { color: var(--t-c99a3a); }
+.confetti-piece.is-cream { color: var(--t-d6d0c1); }
+.confetti-piece.is-leaf { color: var(--t-8fa58a); width: 12px; height: 8px; border-radius: 0 8px 0 8px; }
+.confetti-piece.is-white { color: var(--t-fffefa); width: 7px; height: 7px; border-radius: 50%; }
+.celebrate-body { position: relative; display: grid; justify-items: center; gap: 14px; width: min(440px, calc(100vw - 40px)); padding: 24px 0 calc(24px + env(safe-area-inset-bottom)); text-align: center; }
+.celebrate-eyebrow { margin: 0; color: var(--t-c99a3a); font-size: 12px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; }
+.celebrate-badge { position: relative; display: grid; place-items: center; align-content: center; width: 176px; height: 176px; margin: 8px 0; border: 3px solid currentColor; border-radius: 50%; color: var(--t-c99a3a); animation: celebrate-pop .6s cubic-bezier(.2, 1.6, .4, 1) .1s both; }
+.celebrate-badge::after { content: ""; position: absolute; inset: -14px; border: 2px solid currentColor; border-radius: 50%; opacity: 0; animation: celebrate-ring 1.8s ease-out .5s infinite; }
+.celebrate-badge strong { font: 600 76px/1 "Playfair Display", serif; }
+.celebrate-badge span { margin-top: 4px; color: var(--t-fffefa); font-size: 13px; font-weight: 600; letter-spacing: .4px; }
+.celebrate-dialog[data-kind="book"] .celebrate-badge { width: 132px; height: 196px; border-radius: 10px; overflow: visible; }
+.celebrate-dialog[data-kind="book"] .celebrate-badge::after { inset: -12px; border-radius: 16px; }
+.celebrate-badge img, .celebrate-badge .timer-cover-placeholder { width: 100%; height: 100%; border-radius: 7px; object-fit: cover; }
+.celebrate-badge .timer-cover-placeholder { display: grid; place-items: center; color: var(--t-fffefa); font: 600 54px "Playfair Display", serif; }
+.celebrate-dialog h2 { margin: 6px 0 0; font: 600 clamp(28px, 7vw, 38px)/1.15 "Playfair Display", serif; letter-spacing: -.4px; }
+.celebrate-message { max-width: 360px; margin: 0; color: var(--t-d6d0c1); font-size: 16px; line-height: 1.5; }
+.celebrate-week { display: flex; gap: 10px; margin: 10px 0 6px; }
+.celebrate-day { display: grid; justify-items: center; gap: 6px; color: var(--t-d6d0c1); font-size: 11px; font-weight: 600; }
+.celebrate-day i { width: 26px; height: 26px; border: 2px solid currentColor; border-radius: 50%; opacity: .55; }
+.celebrate-day.is-read i { border-color: var(--l-c99a3a); background: var(--b-c99a3a); opacity: 1; }
+.celebrate-day.is-today { color: var(--t-fffefa); }
+.celebrate-day.is-today.is-read i { animation: celebrate-pop .5s cubic-bezier(.2, 1.6, .4, 1) .7s both; }
+.button.celebrate-close { min-width: 210px; min-height: 52px; margin-top: 12px; border-color: var(--l-c99a3a); background: var(--b-d9b46a); color: var(--t-242822); font-size: 16px; font-weight: 700; }
+.button.celebrate-close:hover { background: var(--b-c99a3a); }
+@keyframes celebrate-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes celebrate-pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes celebrate-ring { 0% { transform: scale(.92); opacity: .6; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes confetti-fall { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(var(--drift), 110vh) rotate(var(--spin)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .celebrate-dialog[open], .celebrate-badge, .celebrate-badge::after, .celebrate-day i { animation: none !important; }
+  .celebrate-confetti { display: none; }
+}

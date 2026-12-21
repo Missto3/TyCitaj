@@ -1,0 +1,12 @@
+/* Hours and minutes input. See docs/ARCHITECTURE.md. */
+
+/* ---- Čas v hodinách a minútach ---- */
+.duration-label { display: block; margin-bottom: 6px; color: var(--t-5d6257); font-size: 13px; font-weight: 600; }
+.duration-input { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.duration-part { display: flex; align-items: center; gap: 8px; padding: 0 14px 0 0; border: 1px solid var(--l-e7dfcf); border-radius: 14px; background: var(--b-fffefa); color: var(--t-81847b); font-size: 14px; font-weight: 600; }
+.duration-part input.form-control { min-width: 0; height: 52px; flex: 1; border: 0; background: transparent; box-shadow: none; font-size: 22px; font-weight: 700; text-align: center; }
+.duration-part:focus-within { border-color: var(--l-49624d); box-shadow: 0 0 0 3px var(--s-78927540); }
+.duration-part input.form-control:focus { outline: 0; }
+.duration-input + .session-chips { flex-wrap: wrap; margin-top: 10px; }
+.duration-input + .session-chips button { flex: 1 1 62px; padding: 0 6px; white-space: nowrap; }
+.duration-input label.duration-part { display: flex; margin-bottom: 0; color: var(--t-81847b); font-size: 14px; }

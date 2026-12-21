@@ -173,7 +173,9 @@ public class TyCitajTimerPlugin extends Plugin {
             getContext(),
             call.getString("title", "TyCitaj"),
             call.getString("line", ""),
-            call.getData().optInt("percent", 0)
+            call.getData().optInt("percent", 0),
+            call.getString("color", ""),
+            call.getString("accent", "")
         );
         call.resolve();
     }

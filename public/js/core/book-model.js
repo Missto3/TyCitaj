@@ -1,0 +1,142 @@
+// Pure helpers over a book record: status, progress, ownership, tags, activity times.
+// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+
+const bookTime = (book) => Date.parse(book && book.updatedAt) || 0;
+
+const bookStatusPresentation = new Map([
+  ["Chcem čítať", { className: "want", icon: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-3.6L7 20z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>' }],
+  ["Čítam", { className: "reading", icon: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5C10 6 7.4 5.6 4 6v12c3.4-.4 6 0 8 1.5 2-1.5 4.6-1.9 8-1.5V6c-3.4-.4-6 0-8 1.5zM12 7.5v12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>' }],
+  ["Pozastavené", { className: "paused", icon: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>' }],
+  ["Nedočítané", { className: "dnf", icon: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 5.6l12.8 12.8M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>' }],
+  ["Čaká na vydanie", { className: "waiting", icon: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5V12l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>' }],
+  ["Prečítané", { className: "read", icon: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>' }]
+]);
+
+function bookStatusClass(status) {
+  const presentation = bookStatusPresentation.get(status);
+  return presentation ? presentation.className : "";
+}
+
+function statusBadge(status) {
+  const presentation = bookStatusPresentation.get(status);
+  const icon = presentation ? `<span class="status-icon" aria-hidden="true">${presentation.icon}</span>` : "";
+  return `<span class="status ${presentation ? presentation.className : ""}">${icon}${escapeHtml(status)}</span>`;
+}
+
+function formatCompletedDate(value, month = "short") {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ?
+    date.toLocaleDateString(uiLocale(), { day: "numeric", month, year: "numeric" }) : "";
+}
+
+function completedDateInputValue(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 10);
+}
+
+function completedDateFromInput(value) {
+  if (!value) return "";
+  const date = new Date(`${value}T12:00:00`);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : "";
+}
+
+function progress(book) {
+  if (book.status === "Prečítané") return 100;
+  if (!book.totalPages) return 0;
+  return Math.min(100, Math.round((Number(book.currentPage || 0) / book.totalPages) * 100));
+}
+
+// V údajoch ostáva hodnota "Požičané"; zobrazuje sa ako "Mám požičanú", aby bol jasný smer.
+function ownershipLabel(value) {
+  return value === "Požičané" ? "Mám požičanú" : value || "";
+}
+
+// Posledné vrátenie požičanej knihy (od niekoho), ak ju teraz požičanú nemám.
+function returnedLoan(book) {
+  if (!book || book.ownership === "Požičané") return null;
+  const history = Array.isArray(book.loanHistory) ? book.loanHistory : [];
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    const entry = history[index];
+    if (entry && entry.kind !== "lent" && entry.returned) return entry;
+  }
+  return null;
+}
+
+// Na kartičke namiesto strohého „Nevlastním“ pri vrátenej knihe „Vrátená 11. 12.“, v tom istom štítku.
+function ownershipText(book) {
+  const returned = book.ownership === "Nevlastním" ? returnedLoan(book) : null;
+  if (!returned) return ownershipLabel(book.ownership);
+  // Krátko: v tomto roku bez roka (11. 12.), inak s rokom.
+  const date = new Date(`${returned.returned}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return "Vrátená";
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return `Vrátená ${date.getDate()}. ${date.getMonth() + 1}.${sameYear ? "" : ` ${date.getFullYear()}`}`;
+}
+
+// Filter vlastníctva pozná aj "Požičaná niekomu": vlastná kniha, ktorá je práve u niekoho.
+function matchesOwnership(book, wanted) {
+  if (!wanted) return true;
+  if (wanted === "Požičaná niekomu") return book.ownership === "Vlastním" && book.lentOut === true;
+  return book.ownership === wanted;
+}
+
+function daysUntil(date) {
+  if (!date) return "";
+  const target = new Date(`${date}T00:00:00`);
+  const days = Math.ceil((target - new Date(new Date().toDateString())) / 86400000);
+  if (days < 0) return "Vydaná";
+  if (days === 0) return "Vychádza dnes";
+  return `O ${days} ${days === 1 ? "deň" : days < 5 ? "dni" : "dní"}`;
+}
+
+function bookLastSessionTime(book) {
+  return (Array.isArray(book.sessions) ? book.sessions : []).reduce((latest, session) => {
+    const time = Date.parse(session.date);
+    return Number.isFinite(time) && time > latest ? time : latest;
+  }, 0);
+}
+
+// Posledná aktivita knihy: najnovší čítací záznam alebo pridanie do knižnice.
+function bookActivityTime(book) {
+  const created = Date.parse(book.createdAt);
+  return Math.max(bookLastSessionTime(book), Number.isFinite(created) ? created : 0);
+}
+
+// Dátum dočítania; pri starších importoch bez dátumu sa použije posledný čítací záznam.
+function bookCompletedTime(book) {
+  if (book.status !== "Prečítané") return 0;
+  const completed = Date.parse(book.completedAt);
+  return Number.isFinite(completed) ? completed : bookLastSessionTime(book);
+}
+
+// Len vlastné štítky používateľa. Štítky z importu Bookmory (bookmoryTags) sa medzi ne nerátajú,
+// staršie importy ich mali uložené aj v tags.
+function bookTags(book) {
+  if (!book || !Array.isArray(book.tags)) return [];
+  const imported = new Set((Array.isArray(book.bookmoryTags) ? book.bookmoryTags : []).map((tag) => String(tag).toLocaleLowerCase("sk")));
+  return book.tags.filter((tag) => typeof tag === "string" && tag && !imported.has(tag.toLocaleLowerCase("sk")));
+}
+
+const sameName = (left, right) => String(left || "").toLocaleLowerCase("sk") === String(right || "").toLocaleLowerCase("sk");
+
+function bookGenres(book) {
+  return Array.isArray(book.genres) ? book.genres.filter((genre) => typeof genre === "string" && genre) : [];
+}
+
+function foldText(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("sk");
+}
+
+function bookNotes(book) {
+  const notes = String((book && book.notes) || "");
+  // Staršie importy z Bookmory uložili anotáciu knihy do poznámok.
+  return book && book.bookmoryDescription && notes.trim() === String(book.bookmoryDescription).trim() ? "" : notes;
+}
+
+function bookDescription(book) {
+  return String((book && (book.description || book.bookmoryDescription)) || "");
+}

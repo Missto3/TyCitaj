@@ -1,0 +1,88 @@
+/* 3D book dialog. See docs/ARCHITECTURE.md. */
+
+/* 3D kniha: skutočný kváder (obálka, chrbát, zadná strana, listy), otáča sa prstom a dá sa otvoriť. */
+.book3d-dialog { width: min(560px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); padding: 0; overflow: hidden; border: 0; border-radius: 26px; background: radial-gradient(ellipse at 50% 30%, var(--b3-glow, #3b4a5a) 0, #15130f 72%); color: #fffaf2; }
+.book3d-dialog::backdrop { background: rgba(10, 9, 7, .8); }
+.b3-close { position: absolute; z-index: 3; top: 14px; right: 14px; display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid rgba(255, 255, 255, .2); border-radius: 50%; background: rgba(255, 255, 255, .08); color: inherit; font-size: 20px; }
+.b3-stage { position: relative; display: grid; height: min(440px, 58dvh); place-items: center; perspective: 1300px; touch-action: none; cursor: grab; user-select: none; }
+.b3-stage:active { cursor: grabbing; }
+.b3-book { --w: 196px; --h: 294px; --d: 40px; position: relative; width: var(--w); height: var(--h); transform-style: preserve-3d; transition: transform .9s cubic-bezier(.2, .8, .25, 1); }
+.b3-book.is-dragging { transition: none; }
+.b3-face { position: absolute; overflow: hidden; backface-visibility: hidden; }
+.b3-front, .b3-back { width: var(--w); height: var(--h); }
+.b3-back { border-radius: 4px 2px 2px 4px; background: #2b2620; transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); }
+.b3-back .b3-art { filter: blur(14px) saturate(1.3) brightness(.55); transform: scaleX(-1) scale(1.2); }
+.b3-back-copy { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 24px 20px; font-size: 11px; line-height: 1.45; }
+.b3-back-copy strong { font: 600 16px/1.2 "Playfair Display", serif; }
+.b3-back-copy p { display: -webkit-box; overflow: hidden; margin: 0; color: rgba(255, 250, 242, .82); -webkit-box-orient: vertical; -webkit-line-clamp: 11; }
+.b3-spine { left: calc(50% - var(--d) / 2); width: var(--d); height: var(--h); background: #3a3128; transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); }
+.b3-spine .spine-face { padding: 18px 0; }
+.b3-spine .spine-title { font-size: 14px; }
+.b3-pages-r { left: calc(50% - var(--d) / 2); width: var(--d); height: var(--h); top: 0; background: repeating-linear-gradient(90deg, #f3ecdd 0 1px, #d8ccb4 1px 2px); transform: rotateY(90deg) translateZ(calc(var(--w) / 2 - .5px)); }
+.b3-pages-t, .b3-pages-b { top: calc(50% - var(--d) / 2); width: var(--w); height: var(--d); background: repeating-linear-gradient(180deg, #f3ecdd 0 1px, #d8ccb4 1px 2px); }
+.b3-pages-t { transform: rotateX(90deg) translateZ(calc(var(--h) / 2 - .5px)); }
+.b3-pages-b { transform: rotateX(-90deg) translateZ(calc(var(--h) / 2 - .5px)); }
+/* Predná doska je pánt: pri otvorení sa otočí okolo chrbta a ukáže prvú stranu. */
+.b3-cover { position: absolute; inset: 0; transform: translateZ(calc(var(--d) / 2)); transform-origin: 0 50%; transform-style: preserve-3d; transition: transform 1.1s cubic-bezier(.3, .7, .2, 1); }
+.b3-book.is-open .b3-cover { transform: translateZ(calc(var(--d) / 2)) rotateY(-168deg); }
+.b3-front { border-radius: 2px 4px 4px 2px; background: #3a3128 center / cover no-repeat; box-shadow: inset 4px 0 6px rgba(0, 0, 0, .35), inset -1px 0 0 rgba(255, 255, 255, .18); }
+.b3-front::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, rgba(255, 255, 255, .22), transparent 32%, transparent 70%, rgba(0, 0, 0, .18)); }
+.b3-front-empty { display: flex; height: 100%; flex-direction: column; justify-content: center; gap: 8px; padding: 22px; font: 600 20px/1.2 "Playfair Display", serif; text-align: center; }
+.b3-inside { width: var(--w); height: var(--h); background: #efe7d6; color: #5d5446; transform: rotateY(180deg); }
+.b3-inside-copy { display: grid; height: 100%; place-content: center; gap: 6px; padding: 24px; text-align: center; font-size: 11px; }
+.b3-inside-copy b { color: #3d362c; font: 600 15px "Playfair Display", serif; }
+.b3-page { width: var(--w); height: var(--h); background: linear-gradient(90deg, #ddd2bd, #f7f1e4 9%, #f9f4e8); color: #2f2a22; transform: translateZ(calc(var(--d) / 2 - 1px)); }
+.b3-page-copy { display: flex; height: 100%; flex-direction: column; gap: 8px; padding: 26px 20px 20px 24px; font-size: 11.5px; line-height: 1.45; }
+.b3-page-copy small { color: #8a7d68; font-size: 9px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; }
+.b3-page-copy h3 { margin: 0; font: 600 19px/1.15 "Playfair Display", serif; }
+.b3-page-copy em { color: #6d6252; font-style: normal; }
+.b3-page-copy .b3-progress { height: 4px; margin-top: auto; overflow: hidden; border-radius: 4px; background: #e2d8c4; }
+.b3-page-copy .b3-progress span { display: block; height: 100%; background: #b0822a; }
+.b3-page-copy .b3-stars svg { width: 15px; height: 15px; }
+.b3-shadow { position: absolute; bottom: calc(50% - 175px); left: 50%; width: 240px; height: 26px; margin-left: -120px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0, 0, 0, .55), transparent 70%); pointer-events: none; }
+.b3-info { padding: 0 22px 22px; text-align: center; }
+.b3-info h2 { margin: 0; font: 600 22px/1.2 "Playfair Display", serif; }
+.b3-info p { margin: 4px 0 0; color: rgba(255, 250, 242, .7); font-size: 13px; }
+.b3-hint { margin-top: 10px !important; font-size: 12px !important; }
+.b3-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.b3-actions button { min-height: 44px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, .3); border-radius: 14px; background: rgba(255, 255, 255, .08); color: #fffaf2; font-weight: 700; }
+.b3-actions button.is-primary { border-color: #fffaf2; background: #fffaf2; color: #1d1a15; }
+/* Svetlá téma: svetlé okno s jemným nádychom farby knihy. */
+.book3d-dialog.is-light { background: radial-gradient(ellipse at 50% 32%, color-mix(in srgb, var(--b3-glow, #8a7656) 48%, #ece4d6) 0, color-mix(in srgb, var(--b3-glow, #8a7656) 20%, #e4ddd0) 78%); color: #242822; }
+/* Svetlé pozadie: listy knihy dostanú obrys a tieň, aby nesplývali s pozadím. */
+.book3d-dialog.is-light .b3-page, .book3d-dialog.is-light .b3-inside, .book-open-anim.is-light .b3-page, .book-open-anim.is-light .b3-inside { box-shadow: inset 0 0 0 1px rgba(70, 52, 28, .16), inset 0 -14px 24px rgba(70, 52, 28, .06); }
+.book3d-dialog.is-light .b3-shadow, .book-open-anim.is-light .b3-shadow { opacity: .8; }
+.book3d-dialog.is-light::backdrop { background: rgba(60, 50, 35, .28); }
+.book3d-dialog.is-light .b3-close { border-color: rgba(36, 40, 34, .14); background: rgba(255, 255, 255, .7); }
+.book3d-dialog.is-light .b3-info p { color: #6b6a62; }
+.book3d-dialog.is-light .b3-actions button { border-color: rgba(36, 40, 34, .16); background: rgba(255, 255, 255, .72); color: #242822; }
+.book3d-dialog.is-light .b3-actions button.is-primary { border-color: #2b2620; background: #2b2620; color: #fffaf2; }
+@media (max-width: 600px) {
+  .b3-book { --w: 168px; --h: 252px; }
+  .b3-shadow { bottom: calc(50% - 150px); }
+}
+.b3-back-strip { --strip: 49; background-position: right 6px top 0, 0 0; }
+.b3-back { background: var(--spine-dark); }
+.b3-back-copy { background: linear-gradient(180deg, rgba(0, 0, 0, .38), rgba(0, 0, 0, .52)); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.b3-back-copy p { -webkit-line-clamp: 9; }
+.b3-back-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: auto; }
+.b3-back-foot .b3-stars { display: inline-flex; flex: 0 0 auto; gap: 1px; }
+.b3-back-foot .b3-stars svg { width: 13px; height: 13px; }
+.b3-barcode { width: 92px; height: auto; flex: 0 0 auto; border-radius: 2px; }
+.b3-spine .spine-face { background:
+  linear-gradient(180deg, transparent 10px, rgba(255, 236, 200, .55) 10px, rgba(255, 236, 200, .55) 12px, transparent 12px, transparent calc(100% - 14px), rgba(255, 236, 200, .45) calc(100% - 14px), rgba(255, 236, 200, .45) calc(100% - 12px), transparent calc(100% - 12px)),
+  linear-gradient(90deg, rgba(0, 0, 0, .35), rgba(255, 255, 255, .14) 25%, rgba(255, 255, 255, .02) 55%, rgba(0, 0, 0, .35)), rgba(0, 0, 0, .18); }
+@media (max-width: 600px) {
+  .b3-back-strip { --strip: 42; }
+}
+.b3-spine .spine-title { font-size: 14px; }
+/* Čistý chrbát aj v 3D náhľade knihy a v animáciách: jeden tón, svetlé linky, žiadny rozmazaný výrez obálky. */
+.b3-spine .spine-strip, .anim-spine .spine-strip, .b3-back-strip { display: none; }
+.b3-spine { background: linear-gradient(180deg, var(--spine-base), var(--spine-dark)); }
+.b3-spine .spine-face, .anim-spine .spine-face { background:
+  linear-gradient(180deg, transparent 10px, var(--spine-accent, rgba(255, 236, 200, .55)) 10px, var(--spine-accent, rgba(255, 236, 200, .55)) 12px, transparent 12px, transparent calc(100% - 14px), var(--spine-accent, rgba(255, 236, 200, .55)) calc(100% - 14px), var(--spine-accent, rgba(255, 236, 200, .55)) calc(100% - 12px), transparent calc(100% - 12px)),
+  linear-gradient(90deg, rgba(0, 0, 0, .35), rgba(255, 255, 255, .14) 25%, rgba(255, 255, 255, .02) 55%, rgba(0, 0, 0, .35)); }
+.b3-spine .spine-title, .anim-spine .spine-title { text-shadow: none; }
+.b3-spine .spine-author { color: var(--spine-accent, rgba(255, 250, 242, .8)); text-shadow: none; }
+/* Otvorená 3D kniha sa otáča okolo chrbta (stred dvojstrany), nie okolo stredu zatvorenej knihy. */
+#b3-book { transition: transform .9s cubic-bezier(.2, .8, .25, 1), transform-origin .9s cubic-bezier(.2, .8, .25, 1); }

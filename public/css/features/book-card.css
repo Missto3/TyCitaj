@@ -1,0 +1,57 @@
+/* Book cover card and cover placeholder. See docs/ARCHITECTURE.md. */
+
+.book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 16px; }
+.book-card { overflow: hidden; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-fffefa); transition: transform .18s, box-shadow .18s; }
+.book-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.cover { position: relative; display: grid; place-items: center; height: 208px; overflow: hidden; background: var(--b-e8e1d5); color: var(--t-807966); }
+.cover > img { width: 100%; height: 100%; object-fit: cover; }
+.cover-placeholder { width: 72%; padding: 14px 10px; border-left: 5px solid var(--l-718069); background: var(--b-d7dbcf); color: var(--t-445142); text-align: center; box-shadow: 4px 5px 12px var(--s-24282220); }
+.cover-placeholder span { display: block; font: 600 14px "Playfair Display", serif; }
+.cover-placeholder small { display: block; margin-top: 8px; font-size: 9px; }
+.card-body { padding: 11px 12px 12px; }
+.card-heading { display: flex; min-height: 38px; align-items: flex-start; }
+.book-title { display: -webkit-box; min-width: 0; flex: 1; overflow: hidden; margin: 0; font: 600 14px/1.3 "Playfair Display", serif; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.book-author { overflow: hidden; margin-top: 4px; color: var(--t-81847b); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.card-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; color: var(--t-73776e); font-size: 9px; }
+.book-card-reading { border-color: var(--l-e6d3a3); background: var(--b-fffaf0); box-shadow: 0 3px 12px var(--s-8a64200d); }
+.book-card-reading:hover { border-color: var(--l-d9b46a); }
+.book-card-reading .card-progress { background: var(--b-f6e7c6); }
+.book-card-reading .card-progress span { background: var(--b-c99a3a); }
+.book-card-read { border: 2px solid var(--l-91ad86); background: var(--b-f8fcf5); box-shadow: 0 3px 12px var(--s-55724d18); }
+.book-card-read .card-progress { background: var(--b-e1ebdd); }
+.book-card-read .card-progress span { background: var(--b-52734d); }
+.cover-completed { position: absolute; z-index: 2; bottom: 9px; left: 9px; display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border: 1px solid var(--l-d6e5d0); border-radius: 20px; background: var(--b-f8fff2ed); color: var(--t-3e6042); box-shadow: 0 2px 6px var(--s-24282220); font-size: 10px; font-weight: 700; pointer-events: none; }
+.card-progress { height: 4px; margin-top: 10px; overflow: hidden; border-radius: 5px; background: var(--b-eeece5); }
+.card-progress span { display: block; height: 100%; background: var(--b-7d9a77); }
+.card-progress-label { display: block; margin-top: 5px; color: var(--t-77776d); font-size: 10px; line-height: 1.3; }
+.card-actions { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.card-actions button { position: absolute; display: inline-flex; min-width: 34px; height: 30px; align-items: center; justify-content: center; padding: 0 8px; border: 1px solid var(--l-eeece5); border-radius: 20px; background: var(--b-f4f2eced); color: var(--t-59614f); font-size: 15px; line-height: 1; box-shadow: 0 2px 6px var(--s-24282220); backdrop-filter: blur(4px); pointer-events: auto; }
+.card-actions [data-edit] { top: 9px; right: 9px; }
+.card-actions .martinus-action { right: 9px; bottom: 9px; }
+.card-actions button:hover { border-color: var(--l-c4cfbf); background: var(--b-eaf0e6); }
+.card-actions .martinus-action { border-color: var(--l-f0e2dc); background: var(--b-fff7f2); }
+.card-actions .martinus-action img { display: block; width: 17px; height: 17px; object-fit: contain; }
+.book-card { position: relative; }
+.book-card-open { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; border: 0; border-radius: inherit; background: transparent; }
+.book-card-open:focus-visible { outline: 3px solid var(--l-789275); outline-offset: 3px; }
+.book-card .card-actions { z-index: 2; }
+@media (max-width: 600px) {
+  .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .cover { height: clamp(150px, 48vw, 205px); }
+  .book-title { font-size: 12px; }
+}
+/* 3D polička: drevo a chrbty majú pevné farby (z palety obálok), aby polička vyzerala rovnako v každej téme. */
+.book-grid.is-spines { display: block; }
+/* Hodnotenie */
+.card-rating { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; }
+.card-rating .rating-stars { gap: 1px; font-size: 13px; }
+.card-rating strong { font-size: 12px; }
+.card-rating small { color: var(--t-81847b); font-size: 10px; }
+.card-rating.is-own small { color: var(--t-8a6420); font-weight: 700; }
+.card-rating small { color: var(--t-81847b); font-size: 11px; }
+.card-rating:not(.is-own) .rating-stars { --star-on: var(--t-8fa58a); }
+.card-rating.is-own strong { color: var(--t-8a6420); }
+/* ---- Hodnotenie na kartičke ---- */
+.card-actions .martinus-action { gap: 5px; padding: 0 7px 0 9px; color: var(--t-5d6257); font-size: 12px; font-weight: 700; }
+.card-rating.is-empty .rating-stars { opacity: .55; }
+html[data-mode="dark"] .cover img, html[data-mode="dark"] .book-list-cover img { filter: brightness(.92); }

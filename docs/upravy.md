@@ -202,7 +202,7 @@ Návrhy z tretieho kola: body „Pridanie knihy“ a filtre sú týmto vyriešen
 - **Výber obdobia**: ťuknutie na názov mesiaca alebo roka v štatistikách aj v kalendári otvorí výber, netreba listovať šípkami.
 
 - **Stránka s hodnoteniami podľa krajiny**: výber v profile obsahuje Martinus, Databáze knih, Goodreads, The StoryGraph, Amazon, Lubimyczytać, LovelyBooks, Babelio, Google Books a Open Library. Predvolená sa určí z jazyka zariadenia. Číslo hodnotenia sa dá ukázať len pri Martinuse, Google Books a Open Library; ostatné stránky nemajú verejné API, tlačidlo na nich knihu vyhľadá.
-- **Slovník angličtiny** sa načítava ako `/i18n-en.js?v=N`. Po zmene slovníka treba zvýšiť `N` v `index.html` aj v `service-worker.js` (a číslo cache), inak prehliadač použije starú verziu.
+- **Slovník angličtiny** je v `public/js/i18n/en.js`. Verzie súborov dopĺňa server sám (pozri `docs/ARCHITECTURE.md`), ručne sa už nič nezvyšuje.
 
 - **Hodnotenie zo zvolenej stránky**: „Načítať údaje“ dotiahne hodnotenie a odkaz aj zo stránky zvolenej v profile, ak ju vieme čítať: Goodreads (len knihy s ISBN) a Databáze knih (ISBN alebo názov s kontrolou autora). Babelio, LovelyBooks, The StoryGraph a Amazon automatické čítanie blokujú, Lubimyczytać nevracia výsledky hľadania v stránke; pri nich tlačidlo knihu len vyhľadá.
 - **Poradie hľadania údajov** nezávisí od jazyka knihy: vždy najprv Martinus (uložený odkaz, ISBN, potom názov s kontrolou autora), chýbajúce údaje z Google Books a Open Library.
@@ -218,7 +218,7 @@ V TyCitaj preto: dva samostatné stavy, pri Nedočítané ostáva pokrok, zázna
 ### Technické poznámky
 
 - **Farby**: každá farba v CSS je premenná s rolou v názve (`--b-*` pozadie, `--t-*` text, `--l-*` linka, `--s-*` tieň, za pomlčkou pôvodná hex hodnota). Tmavý režim a témy sa z nich počítajú v `applyAppearance()`. Nové CSS má používať tieto premenné, nie priame hex hodnoty, inak sa farba v tmavom režime nezmení.
-- **Preklad**: aplikácia je písaná po slovensky a pri angličtine sa vykreslený text prekladá podľa slovníka. Nový text treba doplniť aj do `public/i18n-en.js`, inak ostane slovenský. Údaje (názvy kníh, žánre z Martinusu) sa neprekladajú.
+- **Preklad**: aplikácia je písaná po slovensky a pri angličtine sa vykreslený text prekladá podľa slovníka. Nový text treba doplniť aj do `public/js/i18n/en.js`, inak ostane slovenský. Údaje (názvy kníh, žánre z Martinusu) sa neprekladajú.
 - **Overenie**: logika prešla testom v simulovanom prehliadači (jsdom) v oboch jazykoch a v tmavom režime bez chýb; vzhľad v skutočnom prehliadači overený nebol.
 
 ## Postrehy z 30. 11. 2026 (body 21–28)

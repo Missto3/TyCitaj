@@ -1,0 +1,274 @@
+// Manual reading entries: add, edit, delete.
+// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+
+function getRecordedReadingPage(book) {
+  return (book && book.sessions || []).reduce((highest, session) => {
+    const page = Number(session.page);
+    return Number.isInteger(page) && page >= 0 ? Math.max(highest, page) : highest;
+  }, Math.max(0, Number.parseInt(book && book.currentPage, 10) || 0));
+}
+
+function updateReadingSessionPageLimit() {
+  const book = books.find((item) => item.id === $("#reading-session-book").value);
+  const endPage = $("#reading-session-end-page");
+  if (book && Number(book.totalPages) > 0) endPage.max = String(book.totalPages);
+  else endPage.removeAttribute("max");
+  if (!editingSession) $("#reading-session-start-page").value = String(getRecordedReadingPage(book));
+  const startText = $("#reading-session-start-page").value;
+  $("#reading-session-from").textContent = startText === "" ? "" : `od strany ${startText}`;
+  const slider = $("#reading-session-slider");
+  const sliderTotal = book && Number(book.totalPages) > 0 ? Number(book.totalPages) : 0;
+  slider.hidden = !sliderTotal;
+  if (sliderTotal) {
+    const sliderStart = Math.min(sliderTotal, Math.max(0, Number.parseInt(startText, 10) || 0));
+    slider.min = String(sliderStart);
+    slider.max = String(sliderTotal);
+    slider.value = String(Math.max(sliderStart, Number.parseInt(endPage.value, 10) || sliderStart));
+  }
+  const hint = $("#reading-session-hint");
+  const total = book && Number(book.totalPages) > 0 ? Number(book.totalPages) : 0;
+  endPage.placeholder = total ? `najviac ${total}` : "";
+  $("#reading-session-cover").innerHTML = timerBookCover(book);
+  $("#reading-session-total").textContent = total ? `/ ${total}` : "";
+  hint.hidden = !book;
+  if (book) {
+    hint.textContent = total ?
+      `Kniha má ${total} strán. Naposledy zapísaná strana: ${getRecordedReadingPage(book)}.` :
+      `Počet strán knihy nie je vyplnený. Naposledy zapísaná strana: ${getRecordedReadingPage(book)}.`;
+  }
+}
+
+function openReadingSession(bookId = "", sessionIndex = null) {
+  editingSession = Number.isInteger(sessionIndex) ? { bookId, index: sessionIndex } : null;
+  const book = books.find((item) => item.id === (editingSession ? editingSession.bookId : bookId));
+  const session = book && editingSession ? (book.sessions || [])[editingSession.index] : null;
+  if (editingSession && !session) {
+    editingSession = null;
+    return showToast("Tento záznam sa už nenašiel.");
+  }
+
+  const options = [...books].sort((left, right) => left.title.localeCompare(right.title, "sk"));
+  $("#reading-session-book").innerHTML = options.map((item) =>
+    `<option value="${escapeHtml(item.id)}">${escapeHtml(item.title)}</option>`
+  ).join("");
+  const preferredBookId = bookId || timer.bookId || selectedBookId;
+  const availableBookId = options.some((item) => item.id === preferredBookId) ? preferredBookId :
+    options.some((item) => item.id === selectedBookId) ? selectedBookId : (options[0] && options[0].id) || "";
+  $("#reading-session-book").value = availableBookId;
+  $("#reading-session-book").disabled = Boolean(editingSession);
+  $("#reading-session-title").textContent = editingSession ? "Upraviť čítanie" : "Doplniť čítanie";
+  $("#reading-session-form button[type='submit']").textContent = editingSession ? "Uložiť zmeny" : "Uložiť čítanie";
+  $("#reading-session-delete").hidden = !editingSession;
+  $("#reading-session-date").value = dateFieldValue(session && session.date);
+  setDuration("reading-session", session ? Number(session.minutes) || 0 : 0);
+  $("#reading-session-start-page").value = session && session.startPage !== undefined ? session.startPage : "";
+  $("#reading-session-end-page").value = session && session.page !== undefined ? session.page : "";
+  updateReadingSessionPageLimit();
+  syncDropdown($("#reading-session-book"));
+  readingSessionDialog.showModal();
+}
+
+async function saveReadingSession(event) {
+  event.preventDefault();
+  const book = books.find((item) => item.id === $("#reading-session-book").value);
+  if (!book) return showToast("Vyber knihu.");
+  const minutes = readDuration("reading-session");
+  if (!Number.isInteger(minutes) || minutes < 1) return showToast("Zadaj, ako dlho sa čítalo.");
+  const startValue = $("#reading-session-start-page").value;
+  const endValue = $("#reading-session-end-page").value;
+  let hasPageRange = Boolean(endValue) && startValue !== "";
+  let startPage = hasPageRange ? Number.parseInt(startValue, 10) : null;
+  let endPage = endValue ? Number.parseInt(endValue, 10) : null;
+  let wholeBook = false;
+  if (endValue && (!Number.isInteger(endPage) || endPage < 0) ||
+      hasPageRange && (!Number.isInteger(startPage) || endPage < startPage)) {
+    return showToast("Koncová strana musí byť rovnaká alebo vyššia než začiatočná.");
+  }
+  if (endValue && Number(book.totalPages) > 0 && endPage > Number(book.totalPages)) {
+    return showToast(`Kniha má iba ${book.totalPages} strán.`);
+  }
+  if (startValue !== "" && !editingSession) {
+    const recordedPage = getRecordedReadingPage(book);
+    if (Number.parseInt(startValue, 10) < recordedPage) {
+      return showToast(
+        `Pokrok v tejto knihe je už zaznamenaný po strane ${recordedPage}. Začni od tejto strany alebo uprav predchádzajúci záznam.`
+      );
+    }
+  }
+
+  const selectedDate = new Date(`${$("#reading-session-date").value}T12:00:00`);
+  if (!Number.isFinite(selectedDate.getTime())) return showToast("Zadaj platný dátum čítania.");
+  // Bez koncovej strany alebo s rovnakou stranou sa pokrok neposunie: strana alebo dočítaná kniha sú povinné.
+  if (!editingSession && (!endValue || (hasPageRange && endPage === startPage))) {
+    const start = startValue === "" ? getRecordedReadingPage(book) : Number.parseInt(startValue, 10) || 0;
+    const answer = await askEndPage({ book, start });
+    if (!answer) return;
+    startPage = start;
+    endPage = answer.page;
+    hasPageRange = true;
+    wholeBook = answer.finished;
+  }
+  const session = {
+    date: selectedDate.toISOString(),
+    minutes,
+    page: endPage === null ? Number(book.currentPage) || 0 : endPage
+  };
+  if (hasPageRange) session.startPage = startPage;
+
+  const sessions = [...(book.sessions || [])];
+  if (editingSession) {
+    if (editingSession.bookId !== book.id || editingSession.index >= sessions.length) {
+      return showToast("Tento záznam sa už nenašiel.");
+    }
+    sessions[editingSession.index] = session;
+  } else {
+    sessions.push(session);
+  }
+  const currentPage = hasPageRange ? Math.max(Number(book.currentPage) || 0, endPage) : Number(book.currentPage) || 0;
+  const isEditing = Boolean(editingSession);
+  // Posledná strana knihy znamená dočítané: stav sa prepne sám.
+  const finished = (wholeBook || hasPageRange && Number(book.totalPages) > 0 && endPage >= Number(book.totalPages)) && book.status !== "Prečítané";
+  // Zapísaná časť knihy znamená, že sa kniha číta. Pozastavenú alebo nedočítanú knihu prepne len nový záznam,
+  // úprava starého záznamu ju nechá tak.
+  const startsReading = !finished && currentPage > 0 && (
+    ["Chcem čítať", "Čaká na vydanie"].includes(book.status) ||
+    !isEditing && ["Pozastavené", "Nedočítané"].includes(book.status));
+  const finishedFields = finished ? { status: "Prečítané", completedAt: session.date } :
+    startsReading ? { status: "Čítam" } : {};
+  const submit = $("#reading-session-form button[type='submit']");
+  submit.disabled = true;
+  submit.setAttribute("aria-busy", "true");
+  const streakBefore = getReadingStreaks();
+  try {
+    await api(`/api/books/${encodeURIComponent(book.id)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...book, sessions, currentPage, ...finishedFields })
+    });
+    readingSessionDialog.close();
+    await loadBooks();
+    const savedText = finished ? `Dočítané! „${book.title}“ je medzi prečítanými.` :
+      startsReading ? `Záznam bol uložený. „${book.title}“ je teraz medzi rozčítanými.` :
+      isEditing ? "Záznam bol upravený." : "Záznam bol pridaný.";
+    // Odmena: dočítaná kniha alebo predĺžená séria dní čítania sa oslávi na celej obrazovke.
+    const streakAfter = isEditing ? { current: 0, longest: 0 } : getReadingStreaks();
+    const streakGrew = !isEditing && streakAfter.current >= 2 && streakAfter.current > streakBefore.current &&
+      localStorage.getItem("tycitaj-streak-celebrated") !== todayKey();
+    if (finished) {
+      if (streakGrew) localStorage.setItem("tycitaj-streak-celebrated", todayKey());
+      celebrateFinishedBook(book, streakGrew ? streakAfter.current : 0);
+    } else if (streakGrew) {
+      localStorage.setItem("tycitaj-streak-celebrated", todayKey());
+      celebrateStreak(streakAfter.current, streakAfter.current > streakBefore.longest && streakBefore.longest >= 2);
+    } else {
+      showToast(savedText, "ok");
+    }
+  } catch (error) {
+    showToast(`Záznam čítania sa nepodarilo uložiť: ${error.message}`);
+  } finally {
+    submit.disabled = false;
+    submit.removeAttribute("aria-busy");
+  }
+}
+
+// Vymazanie omylom zadaného záznamu: strana a stav knihy sa vrátia podľa zostávajúcich záznamov.
+async function deleteReadingSession() {
+  if (!editingSession) return;
+  const book = books.find((item) => item.id === editingSession.bookId);
+  const removed = book && (book.sessions || [])[editingSession.index];
+  if (!removed) return showToast("Tento záznam sa už nenašiel.");
+  const confirmed = await askConfirm({
+    title: "Vymazať záznam?",
+    message: `Záznam čítania knihy „${book.title}“ sa natrvalo vymaže. Strana a stav knihy sa vrátia podľa ostatných záznamov.`,
+    confirmLabel: "Vymazať"
+  });
+  if (!confirmed) return;
+  const sessions = (book.sessions || []).filter((_, index) => index !== editingSession.index);
+  const pageOf = (session) => {
+    const page = Number(session && session.page);
+    return Number.isInteger(page) && page >= 0 ? page : 0;
+  };
+  const remainingPage = sessions.reduce((highest, session) => Math.max(highest, pageOf(session)), 0);
+  let currentPage = Number(book.currentPage) || 0;
+  // Strana sa vráti len vtedy, keď ju určil práve vymazaný záznam.
+  if (pageOf(removed) >= currentPage) currentPage = remainingPage;
+  const total = Number(book.totalPages) || 0;
+  const changes = { sessions, currentPage };
+  if (book.status === "Prečítané" && total > 0 && currentPage < total &&
+      (pageOf(removed) >= total || book.completedAt === removed.date)) {
+    changes.status = currentPage > 0 ? "Čítam" : "Chcem čítať";
+    changes.completedAt = "";
+  } else if (book.status === "Čítam" && !sessions.length && currentPage === 0) {
+    changes.status = "Chcem čítať";
+  }
+  const button = $("#reading-session-delete");
+  button.disabled = true;
+  try {
+    await api(`/api/books/${encodeURIComponent(book.id)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...book, ...changes })
+    });
+    readingSessionDialog.close();
+    await loadBooks();
+    showToast(changes.status ? `Záznam bol vymazaný. „${book.title}“ je teraz v stave ${changes.status}.` : "Záznam bol vymazaný.", "ok");
+  } catch (error) {
+    showToast(`Záznam sa nepodarilo vymazať: ${error.message}`);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+document.querySelectorAll("[data-open-reading-session]").forEach((button) => button.addEventListener("click", () => {
+  if (!books.length) return showToast("Najprv pridaj knihu do knižnice.");
+  openReadingSession(timer.bookId || selectedBookId);
+}));
+
+$("#reading-session-close").addEventListener("click", () => readingSessionDialog.close());
+
+$("#reading-session-cancel").addEventListener("click", () => readingSessionDialog.close());
+
+$("#reading-session-delete").addEventListener("click", deleteReadingSession);
+
+readingSessionDialog.addEventListener("close", () => {
+  closeDropdowns();
+  editingSession = null;
+  $("#reading-session-book").disabled = false;
+});
+
+$("#reading-session-book").addEventListener("change", updateReadingSessionPageLimit);
+
+readingSessionForm.addEventListener("submit", saveReadingSession);
+
+$("#reading-history").addEventListener("click", (event) => {
+  if (event.target.closest("#toggle-reading-history")) {
+    readingHistoryVisible += 10;
+    renderReadingStats();
+    return;
+  }
+  const edit = event.target.closest("[data-edit-reading-session]");
+  if (!edit) return;
+  openReadingSession(edit.dataset.editReadingSession, Number.parseInt(edit.dataset.sessionIndex, 10));
+});
+
+document.querySelectorAll("[data-session-minutes]").forEach((chip) => chip.addEventListener("click", () => {
+  setDuration("reading-session", Number(chip.dataset.sessionMinutes));
+}));
+
+$("#reading-session-slider").addEventListener("input", () => { $("#reading-session-end-page").value = $("#reading-session-slider").value; });
+
+$("#reading-session-end-page").addEventListener("input", () => {
+  const slider = $("#reading-session-slider");
+  const value = Number.parseInt($("#reading-session-end-page").value, 10);
+  if (Number.isInteger(value)) slider.value = String(Math.max(Number(slider.min), Math.min(Number(slider.max), value)));
+});
+
+$("#reading-history-toggle").addEventListener("click", () => {
+  const list = $("#reading-history");
+  list.hidden = !list.hidden;
+  $("#reading-history-toggle").setAttribute("aria-expanded", String(!list.hidden));
+  if (list.hidden && readingHistoryVisible !== 5) {
+    readingHistoryVisible = 5;
+    renderReadingStats();
+  }
+});

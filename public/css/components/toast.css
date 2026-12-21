@@ -1,0 +1,38 @@
+/* Toast messages. See docs/ARCHITECTURE.md. */
+
+.toast { position: fixed; right: auto; bottom: 20px; left: 50%; z-index: 2147483647; max-width: min(400px, calc(100vw - 28px)); padding: 13px 17px; border: 1px solid var(--l-49624d); border-left: 5px solid var(--l-49624d); border-radius: 10px; outline: 2px solid var(--l-fffefa); background: var(--b-fffefa); color: var(--t-242822); box-shadow: 0 14px 36px var(--s-10151080), 0 2px 6px var(--s-ffffff80); font-size: 13px; font-weight: 700; line-height: 1.45; opacity: 0; pointer-events: none; transform: translate(-50%, 8px); transition: .2s; }
+.toast[popover] { inset: auto auto 20px 50%; margin: 0; }
+.toast[popover]:popover-open { display: block; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (max-width: 600px) {
+  .toast { right: auto; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; max-width: calc(100vw - 24px); padding: 13px 16px; text-align: center; }
+  .toast[popover] { inset: auto auto calc(76px + env(safe-area-inset-bottom)) 50%; }
+}
+/* Oznámenia */
+.toast { display: flex; align-items: center; gap: 11px; max-width: min(440px, calc(100vw - 28px)); padding: 14px 20px 14px 16px; border: 0; border-radius: 18px; outline: 0; background: var(--b-2f4434); color: var(--t-fffefa); box-shadow: 0 16px 36px var(--s-1d211c4d); font-size: 14px; font-weight: 600; line-height: 1.45; }
+.toast::before { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 50%; background: var(--b-d9b46a); box-shadow: 0 0 0 4px var(--s-d9b46a33); content: ""; }
+.toast[popover]:popover-open { display: flex; }
+@media (max-width: 600px) {
+  .toast { border-radius: 16px; text-align: left; }
+}
+/* ---- Oznámenie: pokojná kartička dole, ikona podľa typu ---- */
+.toast, .toast[popover] { inset: auto auto calc(24px + env(safe-area-inset-bottom)) 50%; top: auto; }
+.toast { display: flex; align-items: center; gap: 12px; max-width: min(440px, calc(100vw - 28px)); padding: 12px 18px 12px 12px; border: 1px solid var(--l-e3dccb); border-radius: 16px; outline: 0; background: var(--b-fffefa); color: var(--t-242822); box-shadow: 0 14px 34px var(--s-24282226); font-size: 14px; font-weight: 600; line-height: 1.4; text-align: left; }
+.toast::before { content: none; }
+.toast-icon { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border-radius: 50%; background: var(--b-e2ebdd); color: var(--t-405d44); }
+.toast-icon svg { width: 17px; height: 17px; }
+.toast[data-tone="warn"] { border-color: var(--l-ead9d4); }
+.toast[data-tone="warn"] .toast-icon { background: var(--b-f6e3d2); color: var(--t-a04c3f); }
+@media (max-width: 600px) {
+  .toast, .toast[popover] { inset: auto auto calc(88px + env(safe-area-inset-bottom)) 50%; top: auto; }
+}
+/* ---- Oznámenie: hore a výraznejšie ---- */
+.toast, .toast[popover] { inset: calc(14px + var(--safe-top)) auto auto 50%; bottom: auto; }
+.toast { padding: 13px 20px 13px 13px; border: 1px solid var(--l-a4b49f); border-left: 5px solid var(--l-49624d); box-shadow: 0 18px 44px var(--s-24282238), 0 0 0 4px var(--s-a4b49f35); font-size: 15px; transform: translate(-50%, -16px); }
+.toast.show { transform: translate(-50%, 0); }
+.toast-icon { width: 34px; height: 34px; flex: 0 0 34px; background: var(--b-49624d); color: var(--t-ffffff); }
+.toast[data-tone="warn"] { border-color: var(--l-dbb8ac); border-left-color: var(--l-a04c3f); box-shadow: 0 18px 44px var(--s-24282238), 0 0 0 4px var(--s-d9b46a33); }
+.toast[data-tone="warn"] .toast-icon { background: var(--b-a04c3f); color: var(--t-ffffff); }
+/* Toast je ukotvený na left: 50 %, bez width by sa zmestil len do pravej polovice obrazovky a zalamoval sa na 3 riadky. */
+.toast { box-sizing: border-box; width: max-content; max-width: min(620px, calc(100vw - 24px)); }
+.toast-text { min-width: 0; }

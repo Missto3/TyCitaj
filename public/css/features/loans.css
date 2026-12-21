@@ -1,0 +1,15 @@
+/* Loan due banner. See docs/ARCHITECTURE.md. */
+
+.loan-banner-title + button ~ .loan-banner-title, .loan-banner-title + .loan-banner-row ~ .loan-banner-title { margin-top: 6px; }
+.loan-banner-row { display: flex; min-width: 0; gap: 6px; }
+.loan-banner-row > button[data-book-details] { flex: 1 1 auto; min-width: 0; }
+.loan-banner .loan-banner-return { flex: 0 0 auto; justify-content: center; padding: 6px 14px; color: var(--t-8a6420); font-weight: 700; }
+.loan-banner { display: grid; gap: 6px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--l-ecd9ae); border-radius: 16px; background: var(--b-faf0dc); }
+.loan-banner-title { margin: 0; color: var(--t-8a6420); font-size: 13px; font-weight: 700; }
+.loan-banner button { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; border: 0; border-radius: 12px; background: var(--b-fffefa); color: var(--t-242822); font-size: 13px; text-align: left; }
+.loan-banner button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loan-banner-book { display: grid; min-width: 0; gap: 1px; }
+.loan-banner button .loan-banner-book em { overflow: hidden; color: var(--t-81847b); font-size: 12px; font-style: normal; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.loan-banner.is-compact { padding: 6px; }
+.loan-banner button span { flex: 0 0 auto; color: var(--t-8a6420); font-weight: 700; }
+.loan-banner button.is-late span { color: var(--t-a04c3f); }

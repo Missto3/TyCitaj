@@ -1,0 +1,35 @@
+/* Choice buttons (segmented options with icons). See docs/ARCHITECTURE.md. */
+
+.choice-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.choice-field { min-width: 0; margin: 0; padding: 0; border: 0; }
+.choice-field-title { display: block; margin-bottom: 6px; color: var(--t-5d6158); font-size: 11px; font-weight: 600; }
+.choice-source { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
+.choice-group { display: grid; gap: 5px; }
+.choice-group.format-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.choice-group.ownership-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.choice-group.status-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.choice-button { display: flex; min-width: 0; min-height: 49px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 5px 3px; border: 1px solid var(--l-e9e6de); border-radius: 9px; background: var(--b-ffffff); color: var(--t-686d63); text-align: center; }
+.choice-button[aria-checked="true"] { border-color: var(--l-83977f); background: var(--b-edf2e9); color: var(--t-405d44); box-shadow: inset 0 0 0 1px var(--s-83977f30); }
+.choice-button:focus-visible { outline: 3px solid var(--l-78927555); outline-offset: 1px; }
+.choice-symbol { font-size: 14px; line-height: 1; }
+.choice-label { font-size: 9px; line-height: 1.15; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .choice-settings { grid-template-columns: 1fr; gap: 8px; }
+}
+@media (max-width: 600px) {
+  .choice-group { gap: 4px; }
+  .choice-button { min-height: 48px; padding: 4px 2px; }
+  .choice-label { font-size: 9px; }
+}
+.choice-button { min-height: 58px; gap: 4px; border-radius: 12px; }
+.choice-symbol { font-size: 16px; }
+.choice-label { font-size: 12px; }
+.choice-group.status-choices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 600px) {
+  .choice-group.status-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .choice-label { font-size: 12px; }
+}
+.choice-symbol { display: grid; place-items: center; }
+.choice-symbol .ui-icon { width: 20px; height: 20px; }
+.choice-group.format-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.choice-group.status-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -1,0 +1,104 @@
+/* All books list, filters, selection and bulk edit. See docs/ARCHITECTURE.md. */
+
+.filter-trigger { position: relative; display: flex; width: 100%; min-width: 0; min-height: 40px; align-items: center; justify-content: center; gap: 5px; padding: 6px 8px; border: 1px solid var(--l-e9e6de); border-radius: 11px; background: var(--b-fffefa); color: var(--t-686d63); font-size: 11px; line-height: 1.15; }
+.filter-trigger-icon { flex: 0 0 auto; color: var(--t-49624d); font-size: 12px; }
+.filter-trigger-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-trigger[aria-pressed="true"], .filter-trigger[aria-expanded="true"] { border-color: var(--l-a4b49f); background: var(--b-eaf0e6); color: var(--t-405d44); }
+.filter-trigger:focus-visible { outline: 3px solid var(--l-78927555); outline-offset: 1px; }
+.filter-panel { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--l-e9e6de); border-radius: 11px; background: var(--b-fffefa); box-shadow: 0 6px 18px var(--s-25291d0c); }
+.filter-panel[hidden] { display: none; }
+.filter-panel-heading { margin: 0; color: var(--t-686d63); font-size: 10px; font-weight: 600; }
+.filter-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
+.filter-option { display: flex; width: 100%; min-width: 0; min-height: 36px; align-items: center; justify-content: center; gap: 4px; padding: 6px 8px; border: 1px solid var(--l-eeece5); border-radius: 10px; background: var(--b-f8f7f2); color: var(--t-6a6d64); font-size: 11px; line-height: 1.15; text-align: center; white-space: normal; }
+.filter-option:hover { border-color: var(--l-c4cfbf); }
+.filter-option[aria-pressed="true"] { border-color: var(--l-a4b49f); background: var(--b-eaf0e6); color: var(--t-405d44); }
+.filter-option:focus-visible { outline: 3px solid var(--l-78927555); outline-offset: 1px; }
+.filter-option-icon { color: var(--t-49624d); font-size: 12px; line-height: 1; }
+.book-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr)); gap: 13px; }
+.book-list-card { position: relative; display: grid; min-width: 0; min-height: 112px; grid-template-columns: 58px minmax(0, 1fr) 40px; align-items: center; gap: 13px; padding: 13px 15px; border: 1px solid var(--l-e9e6de); border-radius: 13px; background: var(--b-fffefa); box-shadow: 0 3px 11px var(--s-363c3008); transition: border-color .16s, box-shadow .16s, transform .16s; }
+.book-list-card:hover { border-color: var(--l-d3ddce); box-shadow: 0 8px 20px var(--s-363c3010); transform: translateY(-1px); }
+/* Zoznam bez kariet: obyčajné riadky oddelené linkou. */
+.book-list { gap: 0 24px !important; }
+.book-list-card, .book-list-card.is-read, .book-list-card.is-reading { min-height: 0; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--l-e9e6de); border-radius: 0; background: transparent; box-shadow: none; }
+.book-list-card:hover { border-color: var(--l-e9e6de); background: var(--b-f4f2ec); box-shadow: none; transform: none; }
+.book-list-card .book-list-edit { border-color: transparent; background: transparent; color: var(--t-81847b); }
+.book-list-meta .book-list-detail { display: inline; margin: 0 0 0 2px; }
+.book-list-open { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; border: 0; border-radius: inherit; background: transparent; }
+.book-list-open:focus-visible { outline: 3px solid var(--l-789275); outline-offset: 3px; }
+.book-list-cover { display: grid; width: 58px; height: 78px; place-items: center; overflow: hidden; border-radius: 5px; background: var(--b-ece7dc); box-shadow: 0 2px 5px var(--s-24282218); }
+.book-list-cover img { width: 100%; height: 100%; object-fit: cover; }
+.book-list-cover-placeholder { display: grid; width: 100%; height: 100%; place-items: center; background: linear-gradient(145deg, var(--b-dce4d6), var(--b-bdcdb8)); color: var(--t-49624d); font: 600 18px "Playfair Display", serif; }
+.book-list-copy { min-width: 0; }
+.book-list-copy h3 { overflow: hidden; margin: 0; font: 600 15px "Playfair Display", serif; text-overflow: ellipsis; white-space: nowrap; }
+.book-list-copy > p { overflow: hidden; margin: 3px 0 7px; color: var(--t-81847b); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.book-list-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.book-list-meta .status { font-size: 10px; }
+.book-list-tag { padding: 4px 7px; border-radius: 18px; background: var(--b-f4f2ec); color: var(--t-77786f); font-size: 10px; white-space: nowrap; }
+.book-list-detail { display: block; margin-top: 6px; color: var(--t-73776e); font-size: 11px; }
+.book-list-progress { height: 3px; margin-top: 7px; overflow: hidden; border-radius: 5px; background: var(--b-eeece5); }
+.book-list-progress span { display: block; height: 100%; background: var(--b-7d9a77); }
+.book-list-card.is-reading .book-list-progress span { background: var(--b-c99a3a); }
+.book-list-edit { position: relative; z-index: 2; display: inline-flex; min-width: 34px; height: 28px; align-items: center; justify-content: center; padding: 0 8px; border: 1px solid var(--l-eeece5); border-radius: 18px; background: var(--b-f4f2ec); color: var(--t-59614f); font-size: 16px; }
+.book-list-edit:hover { border-color: var(--l-c4cfbf); background: var(--b-eaf0e6); }
+.book-list-empty { padding: 30px 18px; border: 1px dashed var(--l-dcd9d0); border-radius: 13px; color: var(--t-81847b); text-align: center; }
+.book-list-empty strong { display: block; margin-bottom: 5px; color: var(--t-242822); font: 600 18px "Playfair Display", serif; }
+@media (max-width: 600px) {
+  .filter-trigger { min-height: 43px; flex-direction: column; gap: 2px; padding: 4px 2px; font-size: 11px; }
+  .filter-panel { padding: 8px; }
+  .filter-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .filter-option { min-height: 40px; padding: 5px 4px; font-size: 11px; }
+}
+@media (max-width: 600px) {
+  .book-list { grid-template-columns: 1fr; gap: 8px; }
+  .book-list-card { grid-template-columns: 42px minmax(0, 1fr) 38px; gap: 9px; padding: 10px; }
+  .book-list-cover { width: 42px; height: 58px; }
+  .book-list-copy h3 { font-size: 14px; }
+}
+.bulk-chip[aria-pressed="true"] { border-color: var(--l-49624d); background: var(--b-49624d); color: var(--t-ffffff); }
+/* Všetky knihy: filtre */
+.list-toolbar { display: grid; gap: 10px; margin: 0 0 10px; }
+.list-toolbar:not(.is-filters-open) .list-filters { display: none; }
+.list-toolbar.is-filters-open .list-filters { padding: 14px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: var(--b-fffefa); }
+.list-filter-toggle { display: inline-flex; min-height: 44px; flex: 0 0 auto; align-items: center; gap: 7px; padding: 0 14px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-fffefa); color: var(--t-242822); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.list-filter-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.9; }
+.list-filter-toggle.is-active, .list-toolbar.is-filters-open .list-filter-toggle { border-color: var(--l-49624d); background: var(--b-edf2e9); }
+.list-filter-toggle b { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 5px; border-radius: 999px; background: var(--b-49624d); color: var(--t-ffffff); font-size: 11px; }
+@media (max-width: 520px) {
+  .list-filter-toggle span { display: none; }
+  .list-filter-toggle { padding: 0 12px; }
+}
+.list-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 8px; }
+.list-filter { display: grid; gap: 4px; min-width: 0; color: var(--t-81847b); font-size: 11px; font-weight: 600; }
+.list-filter select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-ffffff); color: var(--t-242822); font-size: 13px; }
+.list-filter select.is-active { border-color: var(--l-49624d); background: var(--b-edf2e9); }
+#list-filter-reset { align-self: end; }
+.list-filters:not(.is-more) .list-filter.is-extra { display: none; }
+.list-more-toggle { grid-column: 1 / -1; justify-self: start; min-height: 36px; padding: 0 12px; font-size: 13px; }
+.list-more-toggle::after { content: " ▾"; }
+.list-filters.is-more .list-more-toggle::after { content: " ▴"; }
+.book-list-tag { padding: 5px 9px; font-size: 11px; }
+.book-list-tag.is-genre { background: var(--b-e9f0e5); color: var(--t-405d44); }
+@media (max-width: 860px) {
+  .list-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #list-filter-reset { grid-column: 1 / -1; }
+}
+.list-filter select { padding: 0 34px 0 12px; appearance: none; -webkit-appearance: none; background: var(--b-ffffff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2349624d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center / 16px; cursor: pointer; }
+.list-filter select.is-active { background-color: var(--b-edf2e9); }
+.list-search-row { display: flex; gap: 8px; }
+.list-select-bar { position: sticky; z-index: 5; top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--l-49624d); border-radius: 14px; background: var(--b-edf2e9); }
+.list-select-bar strong { margin-right: auto; color: var(--t-242822); font-size: 13px; }
+.list-select-bar .button { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.book-list-card.is-selected, .book-list-card.is-selected:hover { background: var(--b-edf2e9); }
+.book-list-check { display: grid; width: 24px; height: 24px; justify-self: center; place-items: center; border: 2px solid var(--l-c4cfbf); border-radius: 8px; color: var(--t-ffffff); font-size: 15px; font-weight: 700; line-height: 1; }
+.book-list-card.is-selected .book-list-check { border-color: var(--l-49624d); background: var(--b-49624d); }
+.book-list-card.is-selected .book-list-check::after { content: "✓"; }
+.bulk-group { display: grid; gap: 8px; }
+.bulk-group small { color: var(--t-656a60); font-size: 12px; font-weight: 600; }
+.bulk-chips { display: flex; max-height: 34vh; flex-wrap: wrap; gap: 8px; overflow-y: auto; }
+.bulk-chip { min-height: 36px; padding: 0 14px; border: 1px solid var(--l-e9e6de); border-radius: 999px; background: var(--b-fffefa); color: var(--t-242822); font: inherit; font-size: 13px; cursor: pointer; }
+.bulk-chip:hover { border-color: var(--l-49624d); background: var(--b-edf2e9); }
+.bulk-dialog .timer-edit-form label.bulk-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 400; }
+.book-list-tag.is-loan, .bd-chip.is-loan { background: var(--b-faf0dc); color: var(--t-8a6420); }
+.book-list-tag.is-late, .bd-chip.is-late { background: var(--b-ead9d4); color: var(--t-8d4a3e); }
+/* Všetky knihy: rovnaké odsadenie každého riadku (mobilné pravidlo .book-list-card ho inak prepísalo pri knihách bez stavu). */
+.book-list .book-list-card { padding: 12px 2px; }

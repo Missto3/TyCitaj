@@ -1,0 +1,12 @@
+/* Finger-dragged ruler input. See docs/ARCHITECTURE.md. */
+
+.rs-ruler { position: relative; min-width: 0; max-width: 100%; margin: 12px 0 2px; color: var(--rs-muted); contain: inline-size; }
+.rs-ruler::before { content: ""; position: absolute; z-index: 1; top: 0; left: 50%; width: 3px; height: 30px; margin-left: -1.5px; border-radius: 2px; background: var(--rs-accent); pointer-events: none; }
+.rs-ruler-scroll { overflow-x: auto; overflow-y: hidden; cursor: grab; scrollbar-width: none; touch-action: pan-x; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
+.rs-ruler-scroll::-webkit-scrollbar { display: none; }
+.rs-ruler-scroll.is-dragging { cursor: grabbing; }
+.rs-ruler-ticks { position: relative; height: 54px; margin: 0 50%; background:
+  repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px var(--major, 100px)) 0 0 / 100% 22px no-repeat,
+  repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px var(--tick, 10px)) 0 0 / 100% 12px no-repeat; }
+.rs-ruler-ticks span { position: absolute; top: 30px; font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600; transform: translateX(-50%); }
+.end-page-ruler { margin: 14px 20px 0; --rs-muted: var(--t-777a70); --rs-accent: var(--t-49624d); }

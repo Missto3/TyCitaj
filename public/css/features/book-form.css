@@ -1,0 +1,161 @@
+/* Add and edit book form, lookup results. See docs/ARCHITECTURE.md. */
+
+.add-book-button { min-height: 46px; gap: 8px; padding: 5px 13px 5px 7px; border-radius: 12px; box-shadow: 0 5px 14px var(--s-30483426); order: 2; }
+.add-book-icon { position: relative; display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border-radius: 9px; background: var(--b-ffffff20); }
+.add-book-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.add-book-plus { position: absolute; top: -3px; right: -4px; display: grid; width: 14px; height: 14px; place-items: center; border: 1px solid var(--l-49624d); border-radius: 50%; background: var(--b-fffefa); color: var(--t-49624d); font: 700 11px/1 Arial, sans-serif; }
+.add-book-copy { display: grid; gap: 2px; text-align: left; }
+.add-book-copy strong { font-size: 12px; line-height: 1.2; }
+.add-book-button { flex: 0 0 auto; }
+.form { display: grid; min-height: 0; grid-template-columns: 1fr 1fr; gap: 13px 14px; padding: 18px 24px 23px; overflow-y: auto; overscroll-behavior: contain; }
+.inline-search { display: flex; gap: 7px; }
+.inline-search input { flex: 1; min-width: 0; }
+.inline-search button { flex-shrink: 0; padding: 0 10px; border: 1px solid var(--l-e9e6de); border-radius: 8px; background: var(--b-f7f5ef); color: var(--t-49624d); font-size: 10px; font-weight: 600; }
+.inline-search .scan-button { display: grid; width: 40px; min-width: 40px; padding: 0; place-items: center; }
+.inline-search button:disabled { cursor: wait; opacity: .8; }
+.inline-search button.is-loading { display: inline-flex; align-items: center; gap: 7px; }
+.inline-search button.is-loading::before { width: 12px; height: 12px; border: 2px solid var(--l-c7d2c3); border-top-color: var(--l-49624d); border-radius: 50%; content: ""; animation: lookup-spin .75s linear infinite; }
+.page-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 14px; }
+.lookup-status { display: flex; align-items: center; gap: 9px; margin-top: 8px; padding: 9px 11px; border-radius: 8px; background: var(--b-edf2e9); color: var(--t-405d44); font-size: 11px; line-height: 1.45; }
+.lookup-status[hidden] { display: none; }
+.lookup-status.is-loading::before { width: 14px; height: 14px; flex: 0 0 14px; border: 2px solid var(--l-c7d2c3); border-top-color: var(--l-49624d); border-radius: 50%; content: ""; animation: lookup-spin .75s linear infinite; }
+.lookup-status.is-error { background: var(--b-f7eae6); color: var(--t-914c40); }
+.lookup-status.is-success { background: var(--b-e7efe4); color: var(--t-405d44); }
+@keyframes lookup-spin { to { transform: rotate(360deg); } }
+.cover-preview { display: flex; align-items: center; gap: 12px; }
+.cover-preview img { width: 42px; height: 57px; border-radius: 4px; object-fit: cover; background: var(--b-eeeeee); }
+.cover-preview input { max-width: 100%; font-size: 10px; }
+.form-footer { display: flex; justify-content: space-between; align-items: center; grid-column: 1/-1; padding-top: 8px; }
+.form-footer div { display: flex; gap: 8px; }
+@media (max-width: 600px) {
+  .actions .button.add-book-button { min-width: 90px; min-height: 42px; gap: 7px; padding: 4px 10px 4px 6px; border-radius: 12px; }
+  .add-book-icon { width: 27px; height: 27px; flex-basis: 27px; border-radius: 8px; }
+  .add-book-icon svg { width: 22px; height: 22px; }
+  .add-book-copy strong { font-size: 11px; }
+}
+@media (max-width: 600px) {
+  .form { grid-template-columns: 1fr; padding: 16px; }
+}
+@media (max-width: 600px) {
+  .form .choice-settings, .form .choice-field.full { grid-column: 1; }
+}
+@media (max-width: 600px) {
+  .page-fields { gap: 10px; }
+}
+@media (max-width: 600px) {
+  .form-footer { grid-column: auto; }
+}
+@media (max-width: 600px) {
+  .form { max-height: none; flex: 1; }
+}
+@media (max-width: 400px) {
+  .actions .add-book-copy { display: none; }
+  .actions .button.add-book-button { width: 44px; min-width: 44px; height: 44px; justify-content: center; padding: 0; }
+}
+.tag-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tag-suggest:empty { display: none; }
+.tag-suggest button { min-height: 32px; padding: 0 11px; border: 1px dashed var(--l-e7dfcf); border-radius: 999px; background: var(--b-fffefa); color: var(--t-5d6257); font-size: 12px; }
+.add-book-button { min-height: 52px; padding: 6px 18px 6px 9px; border-radius: 14px; }
+.add-book-icon { width: 36px; height: 36px; flex-basis: 36px; }
+.add-book-copy strong { font-size: 14px; }
+@media (max-width: 600px) {
+  .actions .add-book-button { display: none; }
+}
+/* Pridať knihu: plus */
+.add-plus { display: grid; width: 52px; height: 52px; flex: 0 0 52px; order: 2; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--b-49624d); color: var(--t-ffffff); box-shadow: 0 8px 18px var(--s-30483440); font: 300 32px/1 Arial, sans-serif; transition: transform .12s, background .15s; }
+.add-plus:hover { background: var(--b-3c5440); transform: rotate(90deg); }
+.add-plus:active { transform: scale(.94); }
+/* Formulár knihy */
+.form { gap: 15px 14px; padding: 18px 22px 0; }
+.inline-search { gap: 8px; }
+.inline-search button { min-height: 46px; padding: 0 14px; border-radius: 12px; font-size: 13px; }
+.inline-search .scan-button { width: 46px; min-width: 46px; }
+.lookup-status { font-size: 13px; }
+.form-section { margin: 8px 0 -4px; padding-top: 14px; border-top: 1px solid var(--l-e9e6de); font: 600 17px "Playfair Display", serif; }
+.cover-preview img { width: 54px; height: 78px; border-radius: 6px; }
+.cover-preview input { font-size: 13px; }
+.form-footer { position: sticky; bottom: 0; z-index: 1; margin: 6px -22px 0; padding: 12px 22px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--l-e9e6de); background: var(--b-fffefaf2); backdrop-filter: blur(6px); }
+.form-footer .button { min-height: 48px; }
+.form-footer .button.primary { min-width: 150px; }
+.add-chooser-title { margin: 0 0 10px; font: 600 18px "Playfair Display", serif; }
+.add-methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.add-method { display: grid; justify-items: start; gap: 4px; min-height: 104px; padding: 13px; border: 1px solid var(--l-e9e6de); border-radius: 16px; background: var(--b-fffefa); color: var(--t-242822); text-align: left; transition: border-color .15s, background .15s, transform .1s; }
+.add-method:active { transform: scale(.98); }
+.add-method[aria-pressed="true"] { border-color: var(--l-49624d); background: var(--b-edf2e9); box-shadow: inset 0 0 0 1px var(--s-49624d); }
+.add-method-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px; background: var(--b-e2ebdd); color: var(--t-49624d); }
+.add-method-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.add-method strong { font-size: 14px; }
+.add-method small { color: var(--t-81847b); font-size: 12px; line-height: 1.35; }
+.title-search-field .button { width: 100%; min-height: 48px; }
+.title-results { display: grid; gap: 8px; margin-top: 10px; }
+.title-result { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 9px 12px 9px 9px; border: 1px solid var(--l-e9e6de); border-radius: 14px; background: var(--b-fffefa); color: var(--t-242822); text-align: left; }
+.title-result:hover { border-color: var(--l-b7c8b3); background: var(--b-f7faf5); }
+.title-result-cover { display: grid; width: 46px; height: 66px; place-items: center; overflow: hidden; border-radius: 5px; background: var(--b-e8e1d5); }
+.title-result-cover img { width: 100%; height: 100%; object-fit: cover; }
+.title-result strong { display: block; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.title-result small { display: block; overflow: hidden; margin-top: 3px; color: var(--t-81847b); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.title-result em { padding: 4px 9px; border-radius: 999px; background: var(--b-f4f2ec); color: var(--t-5d6257); font-size: 11px; font-style: normal; }
+.add-manual { min-height: 44px; color: var(--t-49624d); }
+.form[data-stage="find"] { padding-bottom: 20px; }
+.form[data-stage="find"] > *:not(.add-chooser):not([data-find]):not(.add-manual) { display: none; }
+.form[data-stage="find"][data-method="isbn"] > [data-find]:not([data-find="isbn"]),
+.form[data-stage="find"][data-method="title"] > [data-find]:not([data-find="title"]),
+.form[data-stage="find"][data-method="link"] > [data-find]:not([data-find="link"]) { display: none; }
+.form[data-stage="details"] > .add-chooser, .form[data-stage="details"] > .add-manual { display: none; }
+.form[data-stage="details"] > [data-find="title"] { order: -1; }
+@media (max-width: 600px) {
+  .actions .add-plus { display: none; }
+}
+@media (max-width: 600px) {
+  .form { padding: 14px 16px 0; }
+  .form-footer { margin: 6px -16px 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .form-footer .button.primary { min-width: 0; flex: 1; }
+  .form-footer > div:last-child { flex: 1; }
+  .add-methods { grid-template-columns: 1fr; }
+  .add-method { grid-template-columns: 36px minmax(0, 1fr); align-items: center; min-height: 68px; column-gap: 12px; }
+  .add-method-icon { grid-row: 1 / span 2; }
+}
+@media (max-width: 600px) {
+  .form[data-stage="details"] > [data-find="title"] { order: -1; }
+}
+.title-result { grid-template-columns: 46px minmax(0, 1fr) auto; }
+.title-result-copy { min-width: 0; }
+.title-result-source { padding: 4px 9px; border-radius: 999px; background: var(--b-f0eee7); color: var(--t-5d6257); font-size: 11px; font-style: normal; white-space: nowrap; }
+.title-result-source[data-source="Martinus"] { background: var(--b-e2ebdd); color: var(--t-405d44); font-weight: 700; }
+/* Úprava knihy vyzerá ako podrobnosti knihy */
+.form-hero { display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: start; gap: 18px; padding: 16px; border: 1px solid var(--l-e3dccb); border-radius: 20px; background: radial-gradient(ellipse at 100% 0, var(--b-e2ebdd) 0, transparent 50%), radial-gradient(ellipse at 0 100%, var(--b-f6e3d2) 0, transparent 46%), var(--b-fffdf8); }
+.form-hero-cover { display: grid; width: 124px; height: 182px; place-items: center; overflow: hidden; padding: 0; border: 0; border-radius: 9px; background: var(--b-ece7dc); color: var(--t-49624d); box-shadow: 0 10px 22px var(--s-2428222e); font-size: 13px; font-weight: 600; }
+.form-hero-cover img { width: 100%; height: 100%; object-fit: cover; }
+.form-hero-cover:hover { filter: brightness(.95); }
+.form-hero-fields { display: grid; min-width: 0; gap: 12px; }
+.form[data-stage="find"] .form-hero { display: block; padding: 0; border: 0; background: none; }
+.form[data-stage="find"] .form-hero-cover { display: none; }
+.form[data-stage="find"] .form-hero-fields { grid-template-columns: 1fr 1fr; }
+#book-dialog .form-section { border-top: 0; padding-top: 6px; }
+@media (max-width: 600px) {
+  .form-hero { grid-template-columns: 96px minmax(0, 1fr); gap: 14px; padding: 13px; }
+  .form-hero-cover { width: 96px; height: 142px; }
+  .form[data-stage="find"] .form-hero-fields { grid-template-columns: 1fr; }
+}
+/* Úprava knihy: obálka v úvode, poznámky na svojom mieste */
+.form-hero-media { display: grid; justify-items: center; gap: 6px; }
+#cover-preview { display: none !important; }
+.form-hero-cover { position: relative; }
+.form-hero-cover-hint { position: absolute; right: 0; bottom: 0; left: 0; padding: 7px 4px; background: var(--b-242822b3); color: var(--t-ffffff); font-size: 12px; font-weight: 600; text-align: center; }
+.form-hero-remove { min-height: 36px; padding: 0 8px; color: var(--t-a44f43); font-size: 12px; }
+.form[data-stage="find"] .form-hero-media { display: none; }
+.form[data-stage="details"] > .title-search-field { display: none; }
+.form[data-stage="details"] > [data-find="isbn"], .form[data-stage="details"] > [data-find="link"] { order: 8; }
+.form[data-stage="details"] > .form-section-ids { order: 7; }
+.form[data-stage="details"] > .form-footer { order: 9; }
+@media (max-width: 600px) {
+  .form[data-stage="details"] > [data-find="isbn"], .form[data-stage="details"] > [data-find="link"] { order: 8; }
+}
+/* ---- Požičané knihy ---- */
+.loan-fields { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--l-e7dfcf); border-radius: 16px; background: var(--b-fbf5eb); }
+.loan-fields-title { margin: 0; color: var(--t-5d6257); font-size: 13px; font-weight: 700; }
+.loan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.loan-grid .field { margin: 0; }
+.loan-fields label.loan-toggle { display: flex; min-height: 44px; align-items: center; gap: 12px; margin: 0; color: var(--t-242822); font-size: 14px; font-weight: 600; line-height: 1.3; cursor: pointer; }
+.loan-toggle input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; accent-color: var(--t-49624d); }
+.loan-toggle span { flex: 1; min-width: 0; }

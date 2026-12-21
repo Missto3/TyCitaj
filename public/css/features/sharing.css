@@ -1,0 +1,8 @@
+/* Shelf sharing dialog. See docs/ARCHITECTURE.md. */
+
+.share-state { margin: 0; color: var(--t-5d6257); font-size: 14px; line-height: 1.5; }
+.share-link-field { display: flex; gap: 8px; }
+.share-link-field .form-control { min-width: 0; flex: 1; font-size: 13px; }
+.share-name { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+.share-name input { width: 18px; height: 18px; accent-color: var(--b-49624d); }
+.share-actions { flex-wrap: wrap; }

@@ -7,14 +7,31 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.os.Build;
 import android.widget.RemoteViews;
 
 /** Home screen widget: the book being read and its progress. The page sends the data through the plugin. */
 public class ReadingWidgetProvider extends AppWidgetProvider {
     private static final String PREFERENCES = "tycitaj_widget";
 
-    static void save(Context context, String title, String line, int percent) {
+    private static final int DEFAULT_COLOR = 0xFF2F4434;
+    private static final int DEFAULT_ACCENT = 0xFFE3C27A;
+
+    // The page sends the colour of the book cover; a missing or broken value falls back to the app green.
+    private static int parse(String value, int fallback) {
+        try {
+            return value == null || value.isEmpty() ? fallback : Color.parseColor(value);
+        } catch (IllegalArgumentException error) {
+            return fallback;
+        }
+    }
+
+    static void save(Context context, String title, String line, int percent, String color, String accent) {
         context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
+            .putInt("color", parse(color, DEFAULT_COLOR))
+            .putInt("accent", parse(accent, DEFAULT_ACCENT))
             .putString("title", title)
             .putString("line", line)
             .putInt("percent", Math.max(0, Math.min(100, percent)))
@@ -35,6 +52,13 @@ public class ReadingWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_title, preferences.getString("title", "TyCitaj"));
         views.setTextViewText(R.id.widget_line, preferences.getString("line", "Otvor appku a vyber si knihu"));
         views.setProgressBar(R.id.widget_progress, 100, preferences.getInt("percent", 0), false);
+        // Background in the book colour: the rounded shape is tinted, so the corners stay round.
+        int accent = preferences.getInt("accent", DEFAULT_ACCENT);
+        views.setInt(R.id.widget_background, "setColorFilter", preferences.getInt("color", DEFAULT_COLOR));
+        views.setTextColor(R.id.widget_label, accent);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setColorStateList(R.id.widget_progress, "setProgressTintList", ColorStateList.valueOf(accent));
+        }
         Intent intent = new Intent(context, MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         views.setOnClickPendingIntent(

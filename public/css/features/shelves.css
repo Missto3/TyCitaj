@@ -1,0 +1,102 @@
+/* Shelf tab: heading, chips, search, shelf dialog and book picker. See docs/ARCHITECTURE.md. */
+
+.shelf-toolbar { display: grid; gap: 11px; margin-bottom: 17px; }
+.shelf-search-label { display: block; margin-bottom: 6px; color: var(--t-5d6158); font-size: 11px; font-weight: 600; }
+.shelf-search-row { display: flex; min-width: 0; gap: 7px; }
+.shelf-scan-button { display: grid; width: 40px; min-width: 40px; height: 38px; place-items: center; border: 1px solid var(--l-e9e6de); border-radius: 9px; background: var(--b-fffefa); color: var(--t-49624d); }
+.shelf-scan-button:hover { border-color: var(--l-b7c1b2); background: var(--b-f7f8f4); }
+.shelf-scan-button svg, .scan-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.shelf-filter-area { display: grid; min-width: 0; gap: 6px; }
+.shelf-filter-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 600px) {
+  .shelf-search-row { min-height: 38px; }
+  .shelf-filter-bar { gap: 4px; }
+}
+/* Polička: ďalšie filtre pod tromi bodkami */
+.shelf-more { padding: 0 13px; }
+.shelf-more svg { width: 20px; height: 20px; fill: currentColor; }
+.shelf-more.has-active { border-color: var(--l-49624d); color: var(--t-49624d); }
+.shelf-more-panel { display: grid; gap: 14px; margin-top: 8px; padding: 16px; border: 1px solid var(--l-e9e6de); border-radius: 16px; background: var(--b-fffefa); }
+.shelf-more-panel[hidden] { display: none; }
+.shelf-more-group small { display: block; margin-bottom: 8px; color: var(--t-81847b); font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
+.shelf-more-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.shelf-more-options button { display: inline-flex; min-height: 40px; align-items: center; gap: 7px; padding: 0 13px; border: 1px solid var(--l-e9e6de); border-radius: 999px; background: var(--b-fffefa); color: inherit; }
+.shelf-more-options button span { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--b-f0eee7); color: var(--t-6d6c60); font-size: 11px; text-align: center; }
+.shelf-more-options button[aria-pressed="true"] { border-color: var(--l-49624d); background: var(--b-49624d); color: var(--t-ffffff); }
+.shelf-more-options button[aria-pressed="true"] span { background: var(--b-ffffff2e); color: var(--t-ffffff); }
+/* Vlastné poličky a štítky */
+.shelf-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.shelf-heading-actions { display: flex; flex: 0 0 auto; gap: 8px; }
+.shelf-heading-side { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+.shelf-heading-side .shelf-add { min-height: 40px; padding: 0 14px; border-radius: 12px; font-size: 13px; }
+.shelf-heading-actions .button { min-height: 40px; padding: 0 14px; border-radius: 12px; font-size: 13px; }
+.shelf-heading-actions .button svg { width: 16px; height: 16px; flex: 0 0 16px; }
+.shelf-heading-actions .button.quiet { border-color: var(--l-e9e6de); background: var(--b-fffefa); color: var(--t-242822); }
+@media (max-width: 600px) {
+  .shelf-heading { flex-wrap: wrap; align-items: flex-start; }
+  .shelf-heading > div:first-child { flex: 1 1 100%; min-width: 0; }
+  .shelf-heading-side, .shelf-heading-actions { width: 100%; }
+  .shelf-heading-actions:empty { display: none; }
+  .shelf-heading-side .shelf-heading-actions { width: auto; flex: 1 1 0; min-width: 0; }
+  .shelf-heading-side .shelf-heading-actions:empty + .shelf-view-toggle { margin-right: auto; }
+  .shelf-heading-actions .button { flex: 1 1 0; min-width: 0; padding: 0 10px; }
+}
+.shelf-chip.is-custom { border-style: dashed; }
+.shelf-chip.is-custom[aria-pressed="true"] { border-style: solid; }
+.shelf-more-options button.shelf-new { border-style: dashed; color: var(--t-49624d); font-weight: 600; }
+.shelf-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.shelf-filter-fields[hidden] { display: none; }
+.shelf-picker-list { display: grid; max-height: min(40vh, 420px); gap: 6px; overflow-y: auto; overscroll-behavior: contain; }
+.shelf-pick { display: flex; min-height: 52px; align-items: center; gap: 12px; padding: 6px 10px; border: 1px solid var(--l-e9e6de); border-radius: 14px; background: var(--b-fffefa); cursor: pointer; }
+.shelf-pick input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; accent-color: var(--t-49624d); }
+.shelf-pick-cover { display: grid; width: 30px; height: 44px; flex: 0 0 30px; place-items: center; overflow: hidden; border-radius: 5px; background: var(--b-e8e1d5); color: var(--t-49624d); font: 600 14px "Playfair Display", serif; }
+.shelf-pick-cover img { width: 100%; height: 100%; object-fit: cover; }
+.shelf-pick-copy { display: grid; min-width: 0; gap: 2px; }
+.shelf-pick-copy strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.shelf-pick-copy small { overflow: hidden; color: var(--t-81847b); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.shelf-pick:has(input:checked) { border-color: var(--l-49624d); background: var(--b-eaf0e6); }
+.shelf-books { display: grid; gap: 10px; }
+.shelf-books[hidden] { display: none; }
+.shelf-books label.search { display: block; margin: 0; font-size: inherit; font-weight: 400; }
+.shelf-books-count { margin: 4px 0 0; color: var(--t-242822); font-size: 14px; font-weight: 600; }
+/* .field label (display: block, malé písmo) inak prebije .shelf-pick a názvy kníh nebolo vidieť. */
+.shelf-picker-list label.shelf-pick { display: flex; margin: 0; color: var(--t-242822); font-size: 14px; font-weight: 400; }
+.shelf-picker-add { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--l-c4cfbf); border-radius: 14px; background: var(--b-f5f8f2); }
+.shelf-picker-add strong { color: var(--t-242822); font-size: 14px; }
+.shelf-picker-add small { color: var(--t-81847b); font-size: 12px; line-height: 1.4; }
+.shelf-picker-add-row { display: flex; gap: 8px; }
+.shelf-picker-add-row input { min-width: 0; flex: 1 1 auto; }
+.shelf-picker-add-row .button { flex: 0 0 auto; }
+.shelf-picker-section { margin: 4px 0 0; color: var(--t-81847b); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+/* Vlastná polička: útulná hlavička ako karta a jedno tlačidlo na pridanie kníh. */
+.shelf-heading.is-custom-shelf { padding: 16px 18px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: linear-gradient(135deg, var(--b-fffefa), var(--b-eaf0e6)); }
+.shelf-heading.is-custom-shelf .shelf-add { display: none; }
+.empty.shelf-empty { display: grid; justify-items: center; gap: 10px; padding: 36px 20px; background: var(--b-fffefa); }
+.empty.shelf-empty strong { color: var(--t-242822); font: 600 19px "Playfair Display", serif; }
+.shelf-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+#shelf-more-reset { justify-self: start; }
+.shelf-follow { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--l-e7dfcf); border-radius: 12px; background: var(--b-f5f8f2); }
+.shelf-follow[hidden] { display: none; }
+.field .shelf-follow label, .shelf-follow label { display: flex; gap: 10px; margin: 0; color: var(--t-242822); font-size: 14px; font-weight: 400; }
+.shelf-follow small { display: block; margin-top: 2px; color: var(--t-81847b); font-size: 12px; line-height: 1.4; }
+.shelf-follow-lock { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--b-f5f2eb); color: var(--t-5d6158); font-size: 13px; line-height: 1.45; }
+.shelf-follow-lock[hidden] { display: none; }
+/* Okno poličky: tlačidlá Zrušiť/Uložiť sú vždy na obrazovke, zoznam kníh sa posúva pod nimi. */
+#shelf-dialog .reading-session-actions { position: sticky; bottom: -18px; z-index: 2; margin: 0 -18px -18px; padding: 12px 18px 18px; background: var(--b-fffefa); box-shadow: 0 -10px 18px -14px var(--s-24282216); }
+#shelf-dialog .shelf-picker-list { max-height: min(32vh, 340px); }
+@media (max-width: 640px) {
+  #shelf-dialog .reading-session-actions { bottom: -14px; margin: 0 -14px -14px; padding: 10px 14px 14px; }
+  #shelf-dialog .shelf-picker-list { max-height: 30vh; }
+}
+/* Polička: čipy stavu */
+.shelf-chips { display: flex; gap: 8px; padding: 2px 2px 6px; overflow-x: auto; overscroll-behavior-x: contain; }
+.shelf-chip { display: inline-flex; min-height: 44px; flex: 0 0 auto; align-items: center; gap: 8px; padding: 0 15px; border: 1px solid var(--l-e9e6de); border-radius: 999px; background: var(--b-fffefa); color: var(--t-5d6257); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.shelf-chip span { min-width: 22px; padding: 2px 6px; border-radius: 999px; background: var(--b-f0eee7); color: var(--t-6d6c60); font-size: 11px; text-align: center; }
+.shelf-chip[aria-pressed="true"] { border-color: var(--l-49624d); background: var(--b-49624d); color: var(--t-ffffff); }
+.shelf-chip[aria-pressed="true"] span { background: var(--b-ffffff2e); color: var(--t-ffffff); }
+.shelf-scan-button { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 12px; }
+.shelf-add { display: inline-flex; align-items: center; gap: 6px; }
+.shelf-add span { font: 300 20px/1 Arial, sans-serif; }
+@media (max-width: 600px) {
+  .shelf-add { display: none; }
+}

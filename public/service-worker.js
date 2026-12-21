@@ -1,21 +1,7 @@
-const CACHE_NAME = "tycitaj-shell-v68";
-const APP_SHELL = [
-  "/",
-  "/index.html",
-  "/offline-store.js?v=2",
-  "/i18n-en.js?v=43",
-  "/capacitor.js?v=9.0.0",
-  "/native-android.js?v=13",
-  "/manifest.webmanifest",
-  "/favicon.svg",
-  "/apple-touch-icon.png",
-  "/icon-192.png",
-  "/icon-512.png",
-  "/fonts/dm-sans-latin.woff2",
-  "/fonts/dm-sans-latin-ext.woff2",
-  "/fonts/playfair-display-latin.woff2",
-  "/fonts/playfair-display-latin-ext.woff2"
-];
+// The server fills in both placeholders (see "One version for every static asset" in server.js):
+// the version is a hash of public/, the shell is the list of files index.html loads.
+const CACHE_NAME = "tycitaj-shell-__ASSET_VERSION__";
+const APP_SHELL = "__APP_SHELL__";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));

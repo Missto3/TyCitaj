@@ -1,4 +1,5 @@
 const fs = require("node:fs/promises");
+const fsSync = require("node:fs");
 const path = require("node:path");
 const express = require("express");
 const { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, timingSafeEqual } = require("node:crypto");
@@ -379,7 +380,44 @@ app.get("/.well-known/assetlinks.json", (req, res) => {
   }]);
 });
 
-app.use(express.static(path.join(__dirname, "public")));
+// One version for every static asset: a hash of all files in public/. index.html and service-worker.js carry the
+// placeholder __ASSET_VERSION__ (and the service worker __APP_SHELL__), which is filled in here, so nobody bumps
+// version numbers by hand. In production the result is computed once; in development on every request.
+const publicDir = path.join(__dirname, "public");
+function publicFiles(dir = publicDir) {
+  return fsSync.readdirSync(dir, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name)).flatMap((entry) =>
+    entry.isDirectory() ? publicFiles(path.join(dir, entry.name)) : [path.join(dir, entry.name)]);
+}
+function buildAppShell() {
+  const hash = createHash("sha256");
+  for (const file of publicFiles()) {
+    hash.update(path.relative(publicDir, file).replaceAll("\\", "/"));
+    hash.update(fsSync.readFileSync(file));
+  }
+  const version = hash.digest("hex").slice(0, 12);
+  const index = fsSync.readFileSync(path.join(publicDir, "index.html"), "utf8").replaceAll("__ASSET_VERSION__", version);
+  // The offline cache holds exactly what index.html loads, plus the icons and fonts.
+  const assets = [...index.matchAll(/(?:href|src)="(\/(?:css|js)\/[^"]+|\/capacitor\.js[^"]*)"/g)].map((match) => match[1]);
+  const shell = ["/", "/index.html", ...assets, "/manifest.webmanifest", "/favicon.svg", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png",
+    ...publicFiles(path.join(publicDir, "fonts")).map((file) => `/fonts/${path.basename(file)}`)];
+  const worker = fsSync.readFileSync(path.join(publicDir, "service-worker.js"), "utf8")
+    .replaceAll("__ASSET_VERSION__", version).replace('"__APP_SHELL__"', JSON.stringify(shell));
+  return { version, index, worker };
+}
+let appShellCache = null;
+function appShell() {
+  if (process.env.NODE_ENV !== "production") return buildAppShell();
+  return appShellCache || (appShellCache = buildAppShell());
+}
+app.get(["/", "/index.html"], (req, res) => {
+  res.set("Cache-Control", "no-cache");
+  res.type("html").send(appShell().index);
+});
+app.get("/service-worker.js", (req, res) => {
+  res.set("Cache-Control", "no-cache");
+  res.type("application/javascript").send(appShell().worker);
+});
+app.use(express.static(publicDir));
 
 let writeQueue = Promise.resolve();
 const legacyMigrations = new Map();
