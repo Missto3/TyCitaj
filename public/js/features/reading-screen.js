@@ -2,7 +2,7 @@
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
 import { $ } from "../core/dom.js";
-import { readingScreen } from "../core/elements.js";
+import { confirmDialog, readingScreen, timerChangeDialog, timerEditDialog } from "../core/elements.js";
 import { books, timer } from "../core/state.js";
 import { MOON_ICON, SUN_ICON } from "../core/icons.js";
 import { hslToHex, isDarkMode } from "../core/appearance.js";
@@ -416,6 +416,22 @@ export function setAnimateReadingOpen(value) {
 
 // Runs once at start-up, called from app/main.js: listeners and first values.
 export function setupReadingScreen() {
+  // Dialogs opened over reading mode (edit time, end page, confirmations) take its look: the colour of the book
+  // and day or night. They live in the top layer, outside the reading screen, so its colours are copied onto them.
+  const themedNames = ["--rs-accent", "--rs-on-accent", "--rs-track", "--rs-card", "--rs-line", "--rs-muted", "--rs-soft", "--rs-ink", "--rs-bg"];
+  const themeDialog = (dialog) => {
+    const themed = dialog.open && !readingScreen.hidden;
+    const look = getComputedStyle(readingScreen);
+    dialog.classList.toggle("rs-themed", themed);
+    for (const name of themedNames) {
+      if (themed) dialog.style.setProperty(name, look.getPropertyValue(name));
+      else dialog.style.removeProperty(name);
+    }
+  };
+  for (const dialog of [timerEditDialog, timerChangeDialog, confirmDialog, $("#end-page-dialog")]) {
+    new MutationObserver(() => themeDialog(dialog)).observe(dialog, { attributes: true, attributeFilter: ["open"] });
+  }
+
   // Nothing is seen under the open reading screen, so nothing pulses there (see also core/rest.js).
   new MutationObserver(() => {
     $("#app-shell").classList.toggle("is-covered", !readingScreen.hidden);

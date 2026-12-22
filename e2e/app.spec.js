@@ -105,3 +105,30 @@ test("the green pill of the bottom menu flies to the opened tab", async ({ page 
     await expect.poll(async () => { const now = await pill(); return Math.abs(now.pill - now.active); }, { timeout: 3000 }).toBeLessThanOrEqual(2);
   }
 });
+
+test("the shelf search looks in the whole library, not only in the open shelf", async ({ page }) => {
+  const errors = await openDemo(page);
+  await openView(page, "shelf");
+  // The shelf that opens holds the books being read; this one waits on another shelf.
+  await expect(page.locator("#book-grid")).not.toContainText("Krstný otec");
+  await page.locator("#search").fill("krstný");
+  await expect(page.locator("#book-grid")).toContainText("Krstný otec");
+  await expect(page.locator("#search-scope")).toBeVisible();
+  await page.locator("#search").fill("");
+  await expect(page.locator("#search-scope")).toBeHidden();
+  await expect(page.locator("#book-grid")).not.toContainText("Krstný otec");
+  expect(errors).toEqual([]);
+});
+
+test("menu items show no tap highlight and take the colours of the library room", async ({ page }) => {
+  await openDemo(page);
+  const menu = page.locator("aside");
+  expect(await page.locator(".nav button").first().evaluate((button) => getComputedStyle(button).webkitTapHighlightColor)).toBe("rgba(0, 0, 0, 0)");
+  const plain = await menu.evaluate((element) => getComputedStyle(element).backgroundColor);
+  await openView(page, "shelf");
+  if (await page.locator("#shelf-style-button").isHidden()) await page.locator("#shelf-view-toggle").click();
+  await expect(page.locator("body")).toHaveClass(/shelf-room/);
+  await expect.poll(() => menu.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(plain);
+  await openView(page, "reading");
+  await expect.poll(() => menu.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(plain);
+});

@@ -36,15 +36,28 @@ function createDrive(library = null) {
   };
 }
 
-// Routes every request of the page: the server API, Google Drive and outside pictures.
-async function signIn(page, { drive = createDrive(sampleLibrary()), user = {}, server = {} } = {}) {
-  const account = { email: "citatel@example.com", name: "Skúšobný Čitateľ", picture: "", ...user };
-  const state = { timer: null, shelves: [], shares: [], calls: [], backupLists: [], ...server };
+const json = (route, data, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
+
+function watchErrors(page) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
-  const json = (route, data, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
+  return errors;
+}
 
+async function startLight(page) {
+  await page.addInitScript(() => {
+    // Downloads go the plain way: the "save as" window of the browser cannot be answered by a test.
+    delete window.showSaveFilePicker;
+    if (sessionStorage.getItem("ui-test-ready")) return;
+    sessionStorage.setItem("ui-test-ready", "1");
+    localStorage.setItem("tycitaj-mode", "light");
+    localStorage.setItem("tycitaj-lang", "sk");
+  });
+}
+
+// Plays Google Drive for the page; every other outside address gets a blank picture or nothing.
+async function playGoogle(page, drive) {
   await page.route((url) => url.hostname !== "localhost", async (route) => {
     const request = route.request(); const url = new URL(request.url()); const method = request.method();
     if (url.hostname !== "www.googleapis.com") {
@@ -84,6 +97,32 @@ async function signIn(page, { drive = createDrive(sampleLibrary()), user = {}, s
     }
     return json(route, { error: `not played by the test: ${method} ${url.pathname}` }, 500);
   });
+}
+
+// A real session: the visitor signs in through the server (Google is played), so every /api route is the real one.
+// Use it for what the server does itself: export and import of files.
+async function signInThroughServer(page, { drive = createDrive(sampleLibrary()) } = {}) {
+  const errors = watchErrors(page);
+  await playGoogle(page, drive);
+  await startLight(page);
+  // The server sends the visitor to Google; the test stops there, plays Google's answer and comes back with a code.
+  const start = await page.request.get("/auth/google", { maxRedirects: 0 });
+  const google = new URL(start.headers().location);
+  expect(google.hostname).toBe("accounts.google.com");
+  const back = new URL(google.searchParams.get("redirect_uri"));
+  back.searchParams.set("code", "test-code");
+  back.searchParams.set("state", google.searchParams.get("state"));
+  await page.goto(back.href);
+  await expect(page.locator(".nav")).toBeVisible();
+  return { errors, drive };
+}
+
+// Routes every request of the page: the server API, Google Drive and outside pictures.
+async function signIn(page, { drive = createDrive(sampleLibrary()), user = {}, server = {} } = {}) {
+  const account = { email: "citatel@example.com", name: "Skúšobný Čitateľ", picture: "", ...user };
+  const state = { timer: null, shelves: [], shares: [], calls: [], backupLists: [], ...server };
+  const errors = watchErrors(page);
+  await playGoogle(page, drive);
 
   await page.route("**/api/**", async (route) => {
     const request = route.request(); const url = new URL(request.url()); const method = request.method(); const path = url.pathname;
@@ -112,15 +151,10 @@ async function signIn(page, { drive = createDrive(sampleLibrary()), user = {}, s
     return json(route, { error: `not played by the test: ${method} ${path}` }, 501);
   });
 
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem("ui-test-ready")) return;
-    sessionStorage.setItem("ui-test-ready", "1");
-    localStorage.setItem("tycitaj-mode", "light");
-    localStorage.setItem("tycitaj-lang", "sk");
-  });
+  await startLight(page);
   await page.goto("/");
   await expect(page.locator(".nav")).toBeVisible();
   return { errors, drive, state, account };
 }
 
-module.exports = { signIn, createDrive, sampleLibrary, sampleBook };
+module.exports = { signIn, signInThroughServer, createDrive, sampleLibrary, sampleBook };

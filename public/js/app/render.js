@@ -70,11 +70,14 @@ function renderShelfView() {
     const text = foldText(`${book.title} ${book.author || ""} ${book.isbn || ""}`);
     const isbn = String(book.isbn || "").replace(/\D/g, "");
     const matchesSearch = !search || text.includes(search) || (searchIsbn.length >= 10 && isbn.includes(searchIsbn));
-    return matchesSearch && shelf.matches(book);
+    // A search looks in the whole library: the field says so, and a book on another shelf used to look missing.
+    return matchesSearch && (search ? true : shelf.matches(book));
   });
   filtered.sort((left, right) => bookActivityTime(right) - bookActivityTime(left));
   const infoCache = readMartinusInfoCache();
   $("#result-count").textContent = `${filtered.length} ${filtered.length === 1 ? "kniha" : filtered.length > 1 && filtered.length < 5 ? "knihy" : "kníh"}`;
+  $("#shelf-view").classList.toggle("is-searching", Boolean(search));
+  $("#search-scope").hidden = !search;
   $("#book-grid").innerHTML = filtered.length ? filtered.map((book) => {
     const cover = book.cover ? `<img src="${book.cover}" alt="Obálka knihy ${escapeHtml(book.title)}" loading="lazy" decoding="async">` :
       `<div class="cover-placeholder"><span>${escapeHtml(book.title)}</span><small>${escapeHtml(book.author || "TyCitaj")}</small></div>`;

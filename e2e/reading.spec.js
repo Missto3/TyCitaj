@@ -100,3 +100,28 @@ test("the end page cannot go below the page the reading started on", async ({ pa
   await expect(page.locator("#end-page-dialog")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("the book sits inside the ring and dialogs over reading mode take its look", async ({ page }) => {
+  const errors = await openDemo(page);
+  await openReadingScreen(page);
+  // Every corner of the cover is inside the circle.
+  const fits = await page.evaluate(() => {
+    const ring = document.querySelector("#reading-screen-ring").getBoundingClientRect();
+    const cover = document.querySelector("#reading-screen-cover").getBoundingClientRect();
+    const radius = ring.width * 0.45;
+    const corner = Math.hypot(cover.width / 2, cover.height / 2);
+    return { corner, radius };
+  });
+  expect(fits.corner).toBeLessThan(fits.radius);
+
+  await page.locator("#reading-screen-dim").click();
+  await page.locator("#reading-screen-edit").click();
+  const dialog = page.locator("#timer-edit-dialog");
+  await expect(dialog).toHaveClass(/rs-themed/);
+  // Night was switched on a moment ago: the dialog has the night colours, not a mix from the middle of the change.
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("#reading-screen")).color)).toBe("rgb(236, 230, 216)");
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector("#timer-edit-dialog")).color)).toBe("rgb(236, 230, 216)");
+  await page.locator("#timer-edit-cancel").click();
+  await expect(dialog).not.toHaveClass(/rs-themed/);
+  expect(errors).toEqual([]);
+});

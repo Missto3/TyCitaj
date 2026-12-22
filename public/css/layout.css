@@ -110,3 +110,32 @@ html.kb-open dialog[open] { max-height: calc(100vh - var(--kb, 0px) - 12px); tra
 /* The greeting belongs only to the Reading tab; on the Shelf only the profile and the + button stay. */
 /* The header with the greeting and the profile belongs only to the Reading tab (as with All books and Statistics). */
 .app.shelf-view-active .topbar { display: none; }
+/* No blue box on a tap or a long press: menu items and buttons are not text to select or links to preview. */
+button, [role="button"], .nav button, a { -webkit-tap-highlight-color: transparent; }
+button, [role="button"] { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+@media (max-width: 600px) {
+  /* The pill stretches while it flies and settles with a small bounce; the icon of the new tab pops and its
+     label slides in. One animation name per slot, so that it starts again on every change of tab. */
+  .nav::before { box-shadow: 0 6px 14px var(--s-24282226); transition: transform .42s cubic-bezier(.3, 1.45, .45, 1); animation: nav-fly-0 .42s ease-out; }
+  .nav:has(button:nth-child(2).active)::before { animation-name: nav-fly-1; }
+  .nav:has(button:nth-child(3).active)::before { animation-name: nav-fly-2; }
+  .nav:has(button:nth-child(4).active)::before { animation-name: nav-fly-3; }
+  .nav button.active .nav-icon { animation: nav-icon-pop .46s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .nav button.active span:last-child { animation: nav-label-in .34s ease-out .08s both; }
+  .nav button:active .nav-icon { transform: scale(.86); transition: transform .08s; }
+  /* In the library room the menu takes the colours of the room instead of the green theme. */
+  body.shelf-room aside { border-color: var(--room-line); background: color-mix(in srgb, var(--room-bg) 84%, var(--room-ink)); box-shadow: 0 12px 30px rgba(0, 0, 0, .42); }
+  body.shelf-room .nav::before { background: var(--room-ink); box-shadow: 0 6px 14px rgba(0, 0, 0, .3); }
+  body.shelf-room .nav button { color: var(--room-soft); }
+  body.shelf-room .nav button.active { color: var(--room-bg); }
+  body.shelf-room .fab-add { background: var(--room-ink); color: var(--room-bg); }
+}
+@keyframes nav-fly-0 { 0% { scale: 1 1; } 35% { scale: 1.16 .84; } 70% { scale: .97 1.04; } 100% { scale: 1 1; } }
+@keyframes nav-fly-1 { 0% { scale: 1 1; } 35% { scale: 1.16 .84; } 70% { scale: .97 1.04; } 100% { scale: 1 1; } }
+@keyframes nav-fly-2 { 0% { scale: 1 1; } 35% { scale: 1.16 .84; } 70% { scale: .97 1.04; } 100% { scale: 1 1; } }
+@keyframes nav-fly-3 { 0% { scale: 1 1; } 35% { scale: 1.16 .84; } 70% { scale: .97 1.04; } 100% { scale: 1 1; } }
+@keyframes nav-icon-pop { 0% { transform: scale(.7) rotate(-12deg); } 60% { transform: scale(1.18) rotate(4deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes nav-label-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .nav::before, .nav button.active .nav-icon, .nav button.active span:last-child { animation: none; transition: none; }
+}

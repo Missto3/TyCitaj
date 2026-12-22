@@ -123,3 +123,21 @@ test("books can be ordered by their height on the shelf", async ({ page }) => {
   expect(heights).toEqual([...heights].sort((left, right) => right - left));
   expect(errors).toEqual([]);
 });
+
+test("books at rest on the 3D shelf are flat (no graphics layer per book)", async ({ page }) => {
+  // As 3D solids 155 books made 942 layers and the shelf stuttered on every switch and scroll.
+  await openDemo(page);
+  await openView(page, "shelf");
+  if (await page.locator("#shelf-style-button").isHidden()) await page.locator("#shelf-view-toggle").click();
+  await page.locator("#search").fill("a");
+  await expect.poll(() => page.locator(".spine-shelf .spine").count()).toBeGreaterThan(5);
+  await page.mouse.move(5, 5);
+  const solid = await page.locator(".spine-shelf .spine").evaluateAll((spines) => spines.filter((spine) => {
+    const side = spine.querySelector(".sp-side");
+    return getComputedStyle(spine).transform !== "none" || getComputedStyle(spine).transformStyle !== "flat" || getComputedStyle(side).display !== "none" ||
+      getComputedStyle(spine.querySelector(".sp-top")).transform !== "none";
+  }).length);
+  expect(solid).toBe(0);
+  // The strip of page tops is still drawn above every book.
+  expect(await page.locator(".spine-shelf .spine .sp-top").first().evaluate((top) => top.getBoundingClientRect().height)).toBeGreaterThan(4);
+});

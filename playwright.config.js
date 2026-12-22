@@ -22,7 +22,8 @@ module.exports = defineConfig({
     trace: "retain-on-failure"
   },
   webServer: {
-    command: "node server.js",
+    // fake-google.js answers the server's calls to Google, so tests can sign in for real.
+    command: "node --require ./e2e/fake-google.js server.js",
     url: `http://localhost:${port}/`,
     // Own port, made-up sign-in settings and an empty data folder: the tests never touch a real library.
     env: {

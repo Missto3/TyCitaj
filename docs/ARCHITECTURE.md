@@ -111,6 +111,7 @@ Measured on 2026-12-22 with a 211-book library and a slowed-down processor; thes
 - **Once a second only the clock.** `tickTimer()` updates the time, the ring and the goal; the full `updateTimerDisplay()` (today's minutes over the whole library, Android notification) runs on a state change and once a minute.
 - **Nothing moves when the app rests.** `core/rest.js` puts `is-resting` on `<body>` after 20 seconds without a touch; every endless animation must be listed in the pause rule at the end of `css/base.css`. `e2e/battery.spec.js` fails if one keeps running. Endless motion over a large area (the shelf lights) goes in steps, not as a smooth fade.
 - **No transition restarted on a timer.** A transition restarted every second is an animation that never ends (the timer ring did that).
+- **No 3D transform on things that come in hundreds.** A transformed solid is several graphics layers; 155 books on the 3D shelf were 942 layers and every switch to the shelf and every scroll stuttered. Books at rest are drawn flat and become solids only under the mouse or keyboard focus.
 - Cards and rows in long lists have `content-visibility: auto`; cover pictures in lists are `loading="lazy"`.
 - While the app rests, the check for changes from other devices runs every 2 minutes instead of every 15 seconds.
 
@@ -169,7 +170,7 @@ A later file wins over an earlier one at equal specificity, so generic rules go 
 ## Checks before reporting a change as done
 
 - `npm test`: Bookmory, native sign-in, the structure checks (every file linked once, no inline style or script, every import matches an export, `main.js` calls every setup function in order) and lint of the modules (missing and unused imports, no code that runs at load).
-- `npm run test:ui`: Playwright clicks through the demo mode in the installed Chrome: views in light and dark, English, reading mode (goal ruler, night switch, reset, save with the end page), the shelf look sheet, dialogs, modules loaded in reverse order and the offline start. `e2e/signed-in.js` plays a signed-in session (server answers and Google Drive are played by the test), so the real sign-in, Drive sync and offline code runs: library from Drive, saved reading on a second device, first book of a new reader, edit and delete, new shelf, offline change sent after reconnecting, repair of wrong completion dates. It starts its own server on port 3100 with made-up settings and an empty data folder. The tests use only what a person sees; they never read the app's variables.
+- `npm run test:ui`: Playwright clicks through the demo mode in the installed Chrome: views in light and dark, English, reading mode (goal ruler, night switch, reset, save with the end page), the shelf look sheet, dialogs, modules loaded in reverse order and the offline start. `e2e/import-export.spec.js` signs in through the real server (`e2e/fake-google.js` is loaded into the test server and answers its calls to Google) and checks export and import of JSON, CSV and ZIP files end to end. `e2e/signed-in.js` plays a signed-in session (server answers and Google Drive are played by the test), so the real sign-in, Drive sync and offline code runs: library from Drive, saved reading on a second device, first book of a new reader, edit and delete, new shelf, offline change sent after reconnecting, repair of wrong completion dates. It starts its own server on port 3100 with made-up settings and an empty data folder. The tests use only what a person sees; they never read the app's variables.
 - Look at the change in a browser. The demo mode (button on the sign-in screen) needs no Google sign-in.
 - Java and XML in `android/` compile only in GitHub Actions.
 
@@ -184,7 +185,7 @@ What is left, each step with its own test round:
 1. Import circles: 30 files import each other in one circle (mostly through `render`, `loadBooks`, `openBookDetails`). It works, but it hides which feature depends on which; events or callbacks for "data changed, redraw" would untangle it.
 2. CSS cascade layers (`@layer tokens, base, layout, components, features`). Not a mechanical step: today a rule in an earlier file can win by specificity over a later file, and layers would reverse that (and the 12 `!important` declarations). Do it component by component when a component is restyled, with a look at hover, focus and disabled states.
 3. Large files (`stats.js`, `book-form.js`, `reading-timer.js`, about 700 lines each) split by concern when they are next reworked.
-4. Import, export and shelf sharing have no UI test: they need the real server with a session.
+4. Shelf sharing has no UI test yet (it can use the real-server sign-in of `e2e/import-export.spec.js`).
 
 Decided against for now:
 

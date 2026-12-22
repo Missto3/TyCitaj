@@ -229,3 +229,10 @@ body.shelf-room #shelf-view .spine-shelf { min-height: calc(100vh - 220px); marg
 /* Figures are drawn pictures (js/features/shelf-figures.js), not emoji. */
 .shelf-decor svg { display: block; width: 46px; height: 50px; }
 .decor-grid button svg { width: 38px; height: 41px; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .22)); }
+/* A book at rest is drawn flat: the front and a strip of the page tops above it, which is all that was seen of the
+   solid anyway. As real 3D solids 155 books made 942 graphics layers, and every switch to the shelf and every scroll
+   stuttered. The solid is built only for the book under the mouse or with keyboard focus. */
+.spine-shelf .spine:not(:hover):not(:focus-visible) { transform: none; transform-style: flat; }
+.spine-shelf .spine:not(:hover):not(:focus-visible) .sp-side, .spine-shelf .spine:not(:hover):not(:focus-visible) .sp-back { display: none; }
+.spine-shelf .spine:not(:hover):not(:focus-visible) .sp-top { height: calc(var(--bd, 76px) * .15); transform: none; background: linear-gradient(180deg, rgba(0, 0, 0, .28), transparent 70%), repeating-linear-gradient(90deg, #f1e8d6 0 1px, #d4c6ac 1px 2px); }
+.spine-shelf .spine:not(:hover):not(:focus-visible).is-reading::before { transform: none; }

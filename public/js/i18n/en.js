@@ -814,6 +814,7 @@ window.TYCITAJ_EN = {
   "Farba": "Colour",
   "Hrúbka": "Thickness",
   "Výška": "Height",
+  "Hľadá sa v celej knižnici": "Searching the whole library",
   "Štýl": "Style",
   "Klasická": "Classic",
   "Moderná": "Modern",

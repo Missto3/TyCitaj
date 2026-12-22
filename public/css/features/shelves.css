@@ -100,3 +100,7 @@
 @media (max-width: 600px) {
   .shelf-add { display: none; }
 }
+/* While a search is typed, the results come from the whole library and no shelf chip is the chosen one. */
+.search-scope { margin: 2px 0 0; color: var(--t-8a6420); font-size: 12px; font-weight: 700; }
+body.shelf-room #shelf-view .search-scope { color: var(--room-soft); }
+#shelf-view.is-searching .shelf-chip[aria-pressed="true"] { opacity: .55; }
