@@ -125,3 +125,49 @@ test("the book sits inside the ring and dialogs over reading mode take its look"
   await expect(dialog).not.toHaveClass(/rs-themed/);
   expect(errors).toEqual([]);
 });
+
+test("the goal can be a clock time: read until 40 minutes from now", async ({ page }) => {
+  const errors = await openDemo(page);
+  await openReadingScreen(page);
+  await setReadingMinutes(page, 10);
+  const until = new Date(Date.now() + 40 * 60000);
+  const clock = `${String(until.getHours()).padStart(2, "0")}:${String(until.getMinutes()).padStart(2, "0")}`;
+  // The button opens the phone's time picker; the test fills the time the picker would give.
+  await expect(page.locator("#reading-goal-until")).toHaveAttribute("aria-pressed", "false");
+  await page.locator("#reading-goal-time").evaluate((field, value) => { field.value = value; field.dispatchEvent(new Event("change", { bubbles: true })); }, clock);
+  await expect(page.locator("#reading-goal-value")).toHaveText(`Do ${clock}`);
+  await expect(page.locator("#reading-goal-until")).toHaveAttribute("aria-pressed", "true");
+  // 10 minutes are on the timer and about 40 remain: the state line counts down to the goal.
+  await expect(page.locator("#reading-screen-state")).toHaveText(/ešte (39|40) min do cieľa/);
+  // Dragging the ruler goes back to a goal in minutes.
+  await dragRuler(page, "#reading-goal-ruler", -60);
+  await expect(page.locator("#reading-goal-value")).toHaveText(/^\d+ min$|^Voľne$/);
+  await expect(page.locator("#reading-goal-until")).toHaveAttribute("aria-pressed", "false");
+  expect(errors).toEqual([]);
+});
+
+test("saving the timer always asks for the page, also after a reading written in by hand meanwhile", async ({ page }) => {
+  const errors = await openDemo(page);
+  const screen = await openReadingScreen(page);
+  const startPage = 219;
+  await page.locator("#reading-screen-close").click();
+  await expect(screen).toBeHidden();
+  // While the timer runs, a reading is written in by hand: the book moves 11 pages on.
+  await page.locator(".now-hero [data-book-details]").first().click();
+  await page.locator("#book-details-dialog [data-detail-add-session]").click();
+  await expect(page.locator("#reading-session-dialog")).toBeVisible();
+  await page.locator("#reading-session-mins").fill("15");
+  await page.locator("#reading-session-end-page").fill(String(startPage + 11));
+  await page.locator("#reading-session-form button[type=submit]").click();
+  await expect(page.locator("#reading-session-dialog")).toBeHidden();
+  if (await page.locator("#celebrate-dialog").isVisible()) await page.locator("#celebrate-close").click();
+  if (await page.locator("#book-details-dialog").isVisible()) await page.keyboard.press("Escape");
+  // Back in reading mode the save must still ask, starting from the page the book is on now.
+  await page.locator(".now-hero [data-read-now]").first().click();
+  await expect(screen).toBeVisible();
+  await setReadingMinutes(page, 20);
+  await page.locator("#reading-screen-save").click();
+  await expect(page.locator("#end-page-dialog")).toBeVisible();
+  await expect(page.locator("#end-page-input")).toHaveValue(String(startPage + 11));
+  expect(errors).toEqual([]);
+});

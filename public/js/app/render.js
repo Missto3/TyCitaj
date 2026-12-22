@@ -21,7 +21,7 @@ import { loadShelves, updateShelfFilterControls } from "../features/shelves.js";
 import { renderSpineShelf, shelfSpineView } from "../features/shelf-3d.js";
 import { filteredListBooks, listSelect, renderListFilterOptions, renderListSelectBar } from "../features/book-list.js";
 import { renderReadingStats } from "../features/stats.js";
-import { renderReaderLevel } from "../features/reader-level.js";
+import { checkRewards, renderReaderLevel } from "../features/reader-level.js";
 import { updateTimerDisplay } from "../features/reading-timer.js";
 import { renderTimerBooks } from "../features/timer-book-picker.js";
 
@@ -57,6 +57,7 @@ export function render() {
     }
   }
   syncHomeWidget();
+  checkRewards();
   renderTimerBooks();
   updateTimerDisplay();
   updateMartinusSyncIdleStatus();

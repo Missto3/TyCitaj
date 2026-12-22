@@ -5,6 +5,7 @@ import { $ } from "../core/dom.js";
 import { translateUi } from "../core/i18n.js";
 import { readingScreen } from "../core/elements.js";
 import { timer } from "../core/state.js";
+import { showToast } from "../core/toast.js";
 import { createRuler } from "../core/ruler.js";
 import { appIsNative } from "../core/android-bridge.js";
 import { saveTimer, updateTimerDisplay } from "./reading-timer.js";
@@ -18,7 +19,33 @@ export let goalState;
 let goalAudio = null;
 
 function readingGoalLabel(minutes) {
+  if (minutes && goalUntil()) return `Do ${goalUntil()}`;
   return minutes ? `${minutes} min` : "Voľne";
+}
+
+// The clock time the reader chose to read until ("13:00"), or nothing when the goal is a length of time.
+function goalUntil() {
+  return goalState && goalState.bookId === timer.bookId && goalState.until ? goalState.until : "";
+}
+
+// "Read until 13:00": nobody wants to work out that it is 40 minutes. The goal is the reading time that will be on
+// the timer at that moment, so it sounds at the chosen time while the timer keeps running.
+function setReadingGoalUntil(clock) {
+  const [hours, minutes] = String(clock).split(":").map(Number);
+  if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return;
+  const until = new Date();
+  until.setHours(hours, minutes, 0, 0);
+  // A time that has passed today means tomorrow (reading over midnight).
+  if (until.getTime() <= Date.now()) until.setDate(until.getDate() + 1);
+  const ahead = Math.round((until.getTime() - Date.now()) / 1000);
+  if (ahead > 10 * 3600) return showToast("Vyber čas najviac 10 hodín dopredu.");
+  const target = timerSeconds() + ahead;
+  readingGoalMinutes = Math.max(1, Math.ceil(target / 60));
+  localStorage.setItem("tycitaj-reading-goal", String(readingGoalMinutes));
+  setGoalState({ bookId: timer.bookId, target, alerted: false, answered: false, until: `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}` });
+  syncReadingGoalChips();
+  unlockGoalAudio();
+  updateTimerDisplay();
 }
 
 // The reading goal is set by dragging the ruler in 5-minute steps; zero means reading without a goal.
@@ -34,6 +61,7 @@ export function syncReadingGoalChips() {
   $("#reading-goal-range").value = String(readingGoalMinutes);
   if (!readingScreen.hidden) ruler.set(readingGoalMinutes, max);
   $("#reading-goal-sound").setAttribute("aria-pressed", String(goalSoundOn()));
+  $("#reading-goal-until").setAttribute("aria-pressed", String(Boolean(readingGoalMinutes && goalUntil())));
 }
 
 // ---- Reading goal: checked on every screen while the timer runs ----
@@ -215,6 +243,17 @@ export function setupReadingGoal() {
   document.documentElement.classList.toggle("is-native-app", appIsNative());
 
   $("#reading-goal-range").addEventListener("input", () => setReadingGoal(Number($("#reading-goal-range").value) || 0));
+
+  // The clock button opens the time picker of the phone, set half an hour ahead to start with.
+  $("#reading-goal-until").addEventListener("click", () => {
+    const field = $("#reading-goal-time");
+    const start = new Date(Date.now() + 30 * 60000);
+    field.value = goalUntil() || `${String(start.getHours()).padStart(2, "0")}:${String(Math.floor(start.getMinutes() / 5) * 5).padStart(2, "0")}`;
+    if (typeof field.showPicker === "function") field.showPicker();
+    else field.focus();
+  });
+
+  $("#reading-goal-time").addEventListener("change", () => setReadingGoalUntil($("#reading-goal-time").value));
 
   $("#reading-goal-sound").addEventListener("click", () => {
     localStorage.setItem("tycitaj-goal-sound", goalSoundOn() ? "0" : "1");

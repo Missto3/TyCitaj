@@ -40,6 +40,7 @@
   <link rel="stylesheet" href="/css/features/scanner.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/features/celebration.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/features/sharing.css?v=__ASSET_VERSION__">
+  <link rel="stylesheet" href="/css/shape.css?v=__ASSET_VERSION__">
   <script src="/js/boot/theme-preload.js?v=__ASSET_VERSION__"></script>
   <!-- App modules. The server turns this list into the import map, so every import gets the same version address.
        The order is the order in which app/main.js calls the setup functions (see docs/ARCHITECTURE.md). -->
@@ -189,10 +190,6 @@
       </section>
       <section class="view-panel active" id="reading-view">
         <div class="reading-today" id="reading-today" aria-label="Dnešné čítanie"></div>
-        <section class="next-reads" id="next-reads" aria-labelledby="next-reads-title" hidden>
-          <div class="now-reading-head"><h2 id="next-reads-title">Ďalej na čítanie</h2><button class="next-reads-all" id="next-reads-all" type="button">Zobraziť na poličke</button></div>
-          <div class="next-reads-row" id="next-reads-row" role="group" aria-label="Knihy, ktoré chceš čítať"></div>
-        </section>
       </section>
       <section class="view-panel" id="shelf-view">
         <div class="section-heading shelf-heading"><div><h2 id="shelf-title">Moja polička</h2><p id="result-count">Tvoje knihy, vždy poruke.</p><p class="search-scope" id="search-scope" hidden>Hľadá sa v celej knižnici</p></div><div class="shelf-heading-side"><div class="shelf-heading-actions" id="shelf-heading-actions"></div><button class="shelf-view-toggle" id="shelf-view-toggle" type="button" aria-pressed="false" title="Knižnica ako polička s chrbtami kníh" aria-label="Zobraziť knihy ako 3D poličku"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V7h3v13M10 20V5h3v15M14.5 20l-.8-12 3-.3 1.3 12.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg><span id="shelf-view-label">3D polička</span></button><button class="shelf-view-toggle" id="shelf-style-button" type="button" hidden title="Vzhľad poličky" aria-label="Vzhľad poličky"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.6 0-.9.7-1.5 1.7-1.5H16a4 4 0 0 0 4-4c0-3.4-3.6-6.2-8-6.2z" fill="none" stroke="currentColor" stroke-width="1.8"></path><circle cx="8" cy="11" r="1" fill="currentColor"></circle><circle cx="11" cy="7.8" r="1" fill="currentColor"></circle><circle cx="15" cy="8.6" r="1" fill="currentColor"></circle></svg><span>Vzhľad</span></button><button class="button primary shelf-add" id="shelf-add" type="button"><span aria-hidden="true">+</span>Pridať knihu</button></div></div>
@@ -274,6 +271,7 @@
           <div class="reader-level-copy"><small>Čitateľská úroveň</small><strong id="reader-level-name">Začínajúci čitateľ</strong></div>
           <div class="reader-level-bar"><span id="reader-level-fill" style="width: 0%"></span></div>
           <div class="reader-level-next" id="reader-level-next"></div>
+          <div class="reader-level-badges" id="reader-level-badges"></div>
           <div class="reader-level-more">Ukázať cestu čitateľa ›</div>
         </section>
         <section class="reading-challenge" aria-labelledby="reading-challenge-title">
@@ -924,6 +922,8 @@
         <div class="rs-author" id="reading-screen-author"></div>
         <div class="rs-goal" id="reading-screen-goals" role="group" aria-label="Cieľ tohto čítania">
           <div class="rs-goal-head">
+            <button class="rs-goal-until" type="button" id="reading-goal-until" aria-pressed="false" aria-label="Čítať do určitého času" title="Čítať do určitého času"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9"></circle><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+            <input class="sr-only" id="reading-goal-time" type="time" tabindex="-1" aria-label="Čítať do času">
             <span>Cieľ čítania</span>
             <strong id="reading-goal-value">Voľne</strong>
             <button class="rs-goal-sound" type="button" id="reading-goal-sound" aria-pressed="true" aria-label="Zvuk pri splnení cieľa" title="Zvuk pri splnení cieľa"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>

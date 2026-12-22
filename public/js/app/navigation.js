@@ -89,8 +89,8 @@ export function setupNavigation() {
     // Direction of the transition between tabs by their order in the menu.
     const navOrder = [...document.querySelectorAll(".nav button")];
     document.body.dataset.navDir = navOrder.indexOf(button) < navOrder.findIndex((item) => item.classList.contains("active")) ? "prev" : "next";
-    // Statistics always open on the year (calendar of the whole year); month and whole period are one tap away.
-    if (button.dataset.view === "stats" && !button.classList.contains("active") && statsPeriod !== "year") document.querySelector('[data-stats-period="year"]').click();
+    // Statistics always open on the current month; year and whole period are one tap away.
+    if (button.dataset.view === "stats" && !button.classList.contains("active") && statsPeriod !== "month") document.querySelector('[data-stats-period="month"]').click();
     document.querySelectorAll(".nav button").forEach((item) => item.classList.toggle("active", item === button));
     document.querySelectorAll(".view-panel").forEach((panel) => panel.classList.toggle("active", panel.id === `${button.dataset.view}-view`));
     // A tab that changed while it was hidden is drawn now.

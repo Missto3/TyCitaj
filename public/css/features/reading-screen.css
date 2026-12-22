@@ -183,3 +183,7 @@ dialog.rs-themed .end-page-error { color: var(--rs-accent); }
 .reading-screen.is-dim { --rs-ink: #ece6d8; --rs-bg: var(--dim-1d211c, #1d211c); }
 .reading-screen.has-book-color { --rs-ink: #242822; --rs-bg: var(--bk-bg); }
 .reading-screen.has-book-color.is-dim { --rs-ink: #f3ece0; --rs-bg: var(--bk-dim-bg); }
+/* "Read until a time": the clock button on the left of the goal, a twin of the sound button on the right. */
+.rs-goal-until { display: grid; width: 44px; height: 44px; grid-column: 1; grid-row: 1 / 3; place-items: center; padding: 0; border: 1px solid var(--rs-line); border-radius: 50%; background: transparent; color: var(--rs-muted); transition: transform .12s; }
+.rs-goal-until[aria-pressed="true"] { border-color: var(--rs-accent); background: var(--rs-accent); color: var(--rs-on-accent); }
+.rs-goal-until:active { transform: scale(.94); }

@@ -48,8 +48,15 @@ function launchConfetti() {
   }
 }
 
+// Celebrations that came while another one was on screen; they follow one after another.
+const waitingCelebrations = [];
+
 function showCelebration({ kind, eyebrow, badge, title, message }) {
   const dialog = $("#celebrate-dialog");
+  if (dialog.open) {
+    waitingCelebrations.push({ kind, eyebrow, badge, title, message });
+    return;
+  }
   dialog.dataset.kind = kind;
   $("#celebrate-eyebrow").textContent = eyebrow;
   $("#celebrate-badge").innerHTML = badge;
@@ -92,9 +99,18 @@ export function celebrateFinishedBook(book, streakDays) {
   });
 }
 
+// A new level or a new badge (features/reader-level.js).
+export function celebrateReward({ eyebrow, badge, title, message }) {
+  showCelebration({ kind: "reward", eyebrow, badge, title, message });
+}
+
 // Runs once at start-up, called from app/main.js: listeners and first values.
 export function setupCelebration() {
   $("#celebrate-close").addEventListener("click", () => $("#celebrate-dialog").close());
 
-  $("#celebrate-dialog").addEventListener("close", () => { $("#celebrate-confetti").innerHTML = ""; });
+  $("#celebrate-dialog").addEventListener("close", () => {
+    $("#celebrate-confetti").innerHTML = "";
+    const next = waitingCelebrations.shift();
+    if (next) setTimeout(() => showCelebration(next), 250);
+  });
 }

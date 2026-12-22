@@ -134,7 +134,6 @@ export function renderNowReading() {
       ).join("")}</div>` : "<div></div>";
   html += `<div class="now-side">${shelf}</div>`;
   renderReadingToday(week, weekHtml);
-  renderNextReads(coverOf);
 
   const row = $("#now-reading-row");
   if (row.renderedHtml !== html) {
@@ -143,7 +142,7 @@ export function renderNowReading() {
   }
 }
 
-// Reading tab: streak, today's time and the books the reader wants to read.
+// Reading tab: streak and today's time.
 function renderReadingToday(week, weekHtml = "") {
   const streaks = getReadingStreaks();
   const today = week.days[week.todayIndex] || 0;
@@ -154,20 +153,6 @@ function renderReadingToday(week, weekHtml = "") {
   if (box.renderedHtml !== html) {
     box.renderedHtml = html;
     box.innerHTML = html;
-  }
-}
-
-function renderNextReads(coverOf) {
-  const next = books.filter((book) => book.status === "Chcem čítať")
-    .sort((left, right) => bookActivityTime(right) - bookActivityTime(left)).slice(0, 12);
-  $("#next-reads").hidden = !next.length;
-  const html = next.map((book) =>
-    `<button class="next-read" type="button" data-feature-book="${escapeHtml(book.id)}" aria-pressed="${book.id === featuredBookId}" title="${escapeHtml(book.title)}"><span class="next-read-cover">${coverOf(book)}</span><strong>${escapeHtml(book.title)}</strong><small>${escapeHtml(book.author || "Neznámy autor")}</small></button>`
-  ).join("");
-  const row = $("#next-reads-row");
-  if (row.renderedHtml !== html) {
-    row.renderedHtml = html;
-    row.innerHTML = html;
   }
 }
 

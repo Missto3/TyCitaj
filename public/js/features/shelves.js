@@ -24,7 +24,6 @@ import { openBook3d } from "./book-3d.js";
 import {
   openShareDialog, ownSharesCache, scheduleShareRefresh, setFollowSyncAt, setOwnSharesCache, syncFollowedShelves
 } from "./shelf-sharing.js";
-import { renderNowReading, setFeaturedBookId } from "./now-reading.js";
 import { openBookDetails } from "./book-details.js";
 import {
   importFromMartinus, lookupBooks, openAddBookWithIsbn, openBook, searchTitleOnMartinus, setAddMethod, setChoiceValue,
@@ -621,18 +620,5 @@ export function setupShelves() {
     }
     const option = event.target.closest("[data-shelf-key]");
     if (option) selectShelf(option.dataset.shelfKey);
-  });
-
-  $("#next-reads-all").addEventListener("click", () => {
-    selectShelf("status:Chcem čítať");
-    showView("shelf");
-  });
-
-  $("#next-reads-row").addEventListener("click", (event) => {
-    const pick = event.target.closest("[data-feature-book]");
-    if (!pick) return;
-    setFeaturedBookId(pick.dataset.featureBook);
-    renderNowReading();
-    window.scrollTo({ top: 0, behavior: "smooth" });
   });
 }

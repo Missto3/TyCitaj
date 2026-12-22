@@ -76,11 +76,11 @@
 .spine-shelf .spine-author { color: var(--spine-accent, rgba(255, 250, 242, .8)); text-shadow: none; }
 .spine-shelf { align-content: flex-start; }
 .spine-shelf[data-lights]::before { --l1: #ffc86e; --l2: #ffc86e; --l3: #ffc86e; --l4: #ffc86e; --row: calc(var(--zone) + var(--plank)); content: ""; position: absolute; z-index: 3; inset: 0; pointer-events: none; background:
-  radial-gradient(circle at 19px 8px, #fff 0 1.4px, var(--l1) 2.6px, color-mix(in srgb, var(--l1) 28%, transparent) 6px, transparent 11px) 0 0 / 152px var(--row) repeat,
-  radial-gradient(circle at 57px 8px, #fff 0 1.4px, var(--l2) 2.6px, color-mix(in srgb, var(--l2) 28%, transparent) 6px, transparent 11px) 0 0 / 152px var(--row) repeat,
-  radial-gradient(circle at 95px 8px, #fff 0 1.4px, var(--l3) 2.6px, color-mix(in srgb, var(--l3) 28%, transparent) 6px, transparent 11px) 0 0 / 152px var(--row) repeat,
-  radial-gradient(circle at 133px 8px, #fff 0 1.4px, var(--l4) 2.6px, color-mix(in srgb, var(--l4) 28%, transparent) 6px, transparent 11px) 0 0 / 152px var(--row) repeat,
-  linear-gradient(180deg, transparent 4px, rgba(30, 22, 14, .6) 4px, rgba(30, 22, 14, .6) 5px, transparent 5px) 0 0 / 100% var(--row) repeat-y;
+  radial-gradient(circle at 19px 10px, #fff 0 1.7px, var(--l1) 3.4px, color-mix(in srgb, var(--l1) 46%, transparent) 6.5px, color-mix(in srgb, var(--l1) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 57px 10px, #fff 0 1.7px, var(--l2) 3.4px, color-mix(in srgb, var(--l2) 46%, transparent) 6.5px, color-mix(in srgb, var(--l2) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 95px 10px, #fff 0 1.7px, var(--l3) 3.4px, color-mix(in srgb, var(--l3) 46%, transparent) 6.5px, color-mix(in srgb, var(--l3) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 133px 10px, #fff 0 1.7px, var(--l4) 3.4px, color-mix(in srgb, var(--l4) 46%, transparent) 6.5px, color-mix(in srgb, var(--l4) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(ellipse 38px 11px at 38px 0, transparent calc(100% - 1.6px), rgba(255, 232, 196, .3) calc(100% - 1px), rgba(255, 232, 196, .3) 100%, transparent calc(100% + .6px)) 0 0 / 76px var(--row) repeat;
   animation: shelf-lights 3.2s steps(4, jump-none) infinite alternate; }
 .spine-shelf[data-lights="xmas"]::before { --l1: #ff5a4f; --l2: #4fd46b; --l3: #ffd24a; --l4: #58a6ff; }
 .spine-shelf[data-lights="ice"]::before { --l1: #cfe9ff; --l2: #9fd0ff; --l3: #e8f4ff; --l4: #9fd0ff; }
@@ -236,3 +236,21 @@ body.shelf-room #shelf-view .spine-shelf { min-height: calc(100vh - 220px); marg
 .spine-shelf .spine:not(:hover):not(:focus-visible) .sp-side, .spine-shelf .spine:not(:hover):not(:focus-visible) .sp-back { display: none; }
 .spine-shelf .spine:not(:hover):not(:focus-visible) .sp-top { height: calc(var(--bd, 76px) * .15); transform: none; background: linear-gradient(180deg, rgba(0, 0, 0, .28), transparent 70%), repeating-linear-gradient(90deg, #f1e8d6 0 1px, #d4c6ac 1px 2px); }
 .spine-shelf .spine:not(:hover):not(:focus-visible).is-reading::before { transform: none; }
+/* A custom shelf in the library room: its header card is glass in the colours of the room (it was a light card with
+   light text on it), and so are its buttons. */
+body.shelf-room #shelf-view .shelf-heading.is-custom-shelf { border-color: var(--room-line); background: var(--room-glass); }
+body.shelf-room #shelf-view .shelf-heading.is-custom-shelf .button { border-color: var(--room-line); background: var(--room-glass); color: var(--room-ink); box-shadow: none; }
+body.shelf-room #shelf-view .shelf-heading.is-custom-shelf .button.primary { border-color: transparent; background: var(--room-ink); color: var(--room-bg); }
+body.shelf-room #shelf-view .empty { border-color: var(--room-line); background: var(--room-glass); color: var(--room-ink); }
+body.shelf-room #shelf-view .empty strong { color: var(--room-ink); }
+body.shelf-room #shelf-view .empty span { color: var(--room-soft); }
+body.shelf-room #shelf-view .empty .button { border-color: var(--room-line); background: var(--room-glass); color: var(--room-ink); box-shadow: none; }
+body.shelf-room #shelf-view .empty .button.primary { border-color: transparent; background: var(--room-ink); color: var(--room-bg); }
+/* The lights are a garland: the cable hangs in arcs between the hooks and every bulb has a wide soft glow that
+   falls on the books under it. */
+.spine-shelf[data-lights] { --lamp: rgba(255, 205, 140, .1); }
+.spine-shelf[data-lights] .sp-front { box-shadow: 0 3px 5px rgba(0, 0, 0, .45), inset 0 26px 22px -18px var(--lamp); }
+/* On a wide screen the shelf stands in the content column like a bookcase, with its side boards. */
+@media (min-width: 1100px) {
+  body.shelf-room #shelf-view .spine-shelf { margin-right: 0; margin-left: 0; border-right: 12px solid var(--wood-frame); border-left: 12px solid var(--wood-frame); border-radius: 14px 14px 0 0; }
+}

@@ -110,9 +110,14 @@ final class ReadingTimerNotification {
         if (!hasPermission(context)) return;
         createChannel(context);
         String time = formatElapsed(elapsedMs);
+        String text = "Pozastavené · " + time + " · " + content;
+        // Promoted like the running timer, so both look the same and their actions are buttons in both.
+        // A promoted notification needs a standard style; a custom view would disqualify it.
         NotificationCompat.Builder builder = baseBuilder(context, title)
             .setOngoing(true)
-            .setContentText("Pozastavené · " + time + " · " + content)
+            .setRequestPromotedOngoing(true)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setContentText(text)
             .setShowWhen(false)
             .setUsesChronometer(false)
             .addAction(0, "Pokračovať", actionIntent(context, ReadingTimerActionReceiver.ACTION_RESUME, NOTIFICATION_ID + 1))

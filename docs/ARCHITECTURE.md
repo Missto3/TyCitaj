@@ -79,7 +79,7 @@ they run first and publish what they offer on `window`.
 | `js/features/shelf-sharing.js` | Sharing a shelf by link, followed shelves, import of a shared list. |
 | `js/features/book-list.js` | All books list: filters, selection and bulk edit. |
 | `js/features/stats.js` | Statistics: period, calendar, charts, records, detail dialogs. |
-| `js/features/reader-level.js` | Reader level and the reader's path dialog. |
+| `js/features/reader-level.js` | Rewards: reader level (every level its own name), badges, the reader's path dialog, celebration of a new level or badge. |
 | `js/features/reading-goal.js` | Reading goal for one session: ruler, alert, sound. |
 | `js/features/reading-screen.js` | Full-screen reading mode and its opening, closing and shelving animations. |
 | `js/features/reading-timer.js` | Reading timer: start, save with the end page, sync across devices, notification. |
@@ -158,8 +158,11 @@ A later file wins over an earlier one at equal specificity, so generic rules go 
 | `css/features/scanner.css` | ISBN scanner and passage photo. |
 | `css/features/celebration.css` | Full-screen celebration. |
 | `css/features/sharing.css` | Shelf sharing dialog. |
+| `css/shape.css` | Shape of controls for the whole app, linked last: one radius and shadow for pills, fields, tiles, cards and dialogs; the flying pill of switches. |
 
 ### Rules for styles
+
+0. **One look, taken from the bottom menu** (2026-12-22): buttons are pills, a chosen option is filled green, a switch between a few choices has one pill that flies to the chosen one, cards and dialogs are soft and round. The shape of a control is decided in `css/shape.css`: a new button, field, tile or card is added to the right list there and gets no `border-radius` of its own. The static pages (`legal/*.html`, `public/android.html`) carry the same radii in their own styles.
 
 1. **Colours are tokens.** Use an existing variable from `tokens.css` (`--b-` background, `--t-` text, `--l-` line, `--s-` shadow, `--g-` gradient, followed by the light-theme hex). Dark mode and the colour themes are computed from the tokens in `js/core/appearance.js`; a raw hex value does not change in dark mode. Raw colours are allowed only for pictures of objects (wood, book spines, lights) and are marked by a comment.
 2. **One component, one file.** A class is styled in the file of its prefix (`.shelf-sheet-*` in `features/shelf-3d.css`). Shared pieces (`.button`, `.field`, `.form-control`, dialogs, toast) are in `base.css` and `components/`; reuse them instead of styling a new button.

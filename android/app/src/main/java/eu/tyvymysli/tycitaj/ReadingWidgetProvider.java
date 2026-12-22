@@ -51,11 +51,14 @@ public class ReadingWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_reading);
         views.setTextViewText(R.id.widget_title, preferences.getString("title", "TyCitaj"));
         views.setTextViewText(R.id.widget_line, preferences.getString("line", "Otvor appku a vyber si knihu"));
-        views.setProgressBar(R.id.widget_progress, 100, preferences.getInt("percent", 0), false);
+        int percent = preferences.getInt("percent", 0);
+        views.setProgressBar(R.id.widget_progress, 100, percent, false);
+        views.setTextViewText(R.id.widget_percent, percent > 0 ? percent + " %" : "");
         // Background in the book colour: the rounded shape is tinted, so the corners stay round.
         int accent = preferences.getInt("accent", DEFAULT_ACCENT);
         views.setInt(R.id.widget_background, "setColorFilter", preferences.getInt("color", DEFAULT_COLOR));
         views.setTextColor(R.id.widget_label, accent);
+        views.setTextColor(R.id.widget_percent, accent);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             views.setColorStateList(R.id.widget_progress, "setProgressTintList", ColorStateList.valueOf(accent));
         }

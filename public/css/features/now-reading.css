@@ -165,3 +165,31 @@
   .now-live-buttons { flex: 1 1 100%; }
   .now-live-buttons .button.primary { flex: 1 1 0; }
 }
+/* Reading tab on a phone (2026-12-22): the book is the screen. A big cover that grows with the phone, the title,
+   one line of progress and one button. Facts about pages left and time to the end are in the book detail. */
+@media (max-width: 860px) {
+  .now-reading-head { display: none; }
+  .now-reading-row .now-hero { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 26px 18px 18px; border-radius: 34px; text-align: center; }
+  .now-reading-row .now-hero .now-hero-copy { display: flex; width: 100%; flex-direction: column; align-items: center; }
+  .now-reading-row .now-hero .now-hero-cover { width: auto; height: clamp(200px, calc(100dvh - 560px), 480px); align-self: center; aspect-ratio: 2 / 3; border-radius: 14px; transform: none;
+    box-shadow: 0 26px 44px rgba(0, 0, 0, .5), 0 4px 10px rgba(0, 0, 0, .3); animation: now-cover-in .5s cubic-bezier(.2, .9, .3, 1.15) both; }
+  .now-reading-row .now-hero .now-hero-cover span { font-size: 84px; }
+  .now-reading-row .now-hero .now-hero-eyebrow, .now-reading-row .now-hero .now-hero-facts { display: none; }
+  .now-reading-row .now-hero .now-hero-copy h3 { margin-top: 20px; font-size: 25px; }
+  .now-reading-row .now-hero .now-hero-copy > p { max-width: 100%; margin-top: 4px; font-size: 14px; }
+  .now-reading-row .now-hero .now-hero-meter { width: 100%; margin-top: 16px; }
+  .now-reading-row .now-hero .now-hero-bar { height: 8px; }
+  .now-reading-row .now-hero .now-hero-bar i { width: 16px; height: 16px; }
+  .now-reading-row .now-hero .now-hero-meter-copy { justify-content: center; gap: 4px 10px; font-size: 13px; }
+  .now-reading-row .now-hero .now-hero-meter-copy strong { font-size: 13px; font-weight: 600; }
+  .now-reading-row .now-hero .now-hero-meter-copy span::before { content: "· "; }
+  .now-reading-row .now-hero .now-hero-actions { width: 100%; flex-direction: column; gap: 4px; padding-top: 16px; }
+  .now-reading-row .now-hero .now-hero-actions .button { width: 100%; flex: 0 0 auto; }
+  .now-reading-row .now-hero .now-hero-actions .button.primary { min-height: 58px; font-size: 16px; }
+  .now-reading-row .now-hero .now-hero-actions .button:not(.primary) { min-height: 40px; border-color: transparent; background: transparent; box-shadow: none; font-size: 13px; opacity: .85; }
+  .now-reading-row .now-hero .now-live { width: 100%; margin-top: 16px; border-radius: 30px; }
+}
+@keyframes now-cover-in { from { opacity: 0; transform: translateY(18px) scale(.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .now-reading-row .now-hero .now-hero-cover { animation: none; } }
+/* On the Reading tab the book has its own big button; the floating + would sit on top of it. */
+body:has(#app-shell.reading-view-active) .fab-add { display: none; }

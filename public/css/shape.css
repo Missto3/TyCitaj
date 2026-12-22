@@ -1,0 +1,58 @@
+/* Shape of controls: one look for the whole app, taken from the floating bottom menu. See docs/ARCHITECTURE.md. */
+/* This file is linked last on purpose. Buttons, fields, tiles, cards and dialogs got their corners in many feature
+   files over time and looked different on every screen; here every kind has one radius and one shadow. A new
+   control takes its shape by being added to the right list below, not by a border-radius of its own. */
+:root { --r-pill: 999px; --r-field: 18px; --r-tile: 20px; --r-card: 26px; --r-dialog: 30px;
+  --float: 0 12px 30px var(--s-24282226), 0 2px 6px var(--s-25291d0c); --lift: 0 6px 14px var(--s-24282226); }
+
+/* Pills: everything that is pressed. */
+:root:root :is(.button, .add-book-button, .inline-search button, .shelf-view-toggle, .shelf-scan-button, .shelf-add, .list-filter-toggle, .filter-trigger,
+  .loan-banner button, .rs-steps button, .reading-screen-tools button, .timer-trigger-action, .b3-actions button, .sync-missing-list button,
+  .shelf-picker-add, .period-grid button, .book-list-edit, .shelf-follow, .timer-controls button) { border-radius: var(--r-pill); }
+:root:root .button { min-height: 48px; padding-inline: 20px; font-weight: 700; transition: transform .1s, background .2s, color .2s, box-shadow .2s; }
+:root:root .button:active, :root:root .add-book-button:active { transform: scale(.97); }
+:root:root :is(.button.primary, .button.danger-fill, .add-book-button) { box-shadow: var(--lift); }
+:root:root .button.quiet { box-shadow: none; }
+:root:root .modal-close { border-radius: 50%; }
+/* Search fields are pills too; fields for typing are softer boxes. */
+:root:root :is(.search input, .timer-book-search input, .dd-search) { border-radius: var(--r-pill); }
+:root:root :is(.form-control, .dd-trigger, .duration-part, #timer-page, .rs-page-head input, .list-filter select, .profile-row-actions select,
+  .library-backup-actions select) { border-radius: var(--r-field); }
+/* Tiles: choices shown as small cards. */
+:root:root :is(.choice-button, .add-method, .look-tile, .decor-grid button, .filter-option, .confirm-choice, .title-result, .timer-book-option, .shelf-pick,
+  .timer-book-trigger, .auth-app-offer, .book-details-metric, .reading-history-item, .book-details-session, .look-switch, .cal-year button, .cal-year i) { border-radius: var(--r-tile); }
+/* Cards: blocks of content. */
+:root:root :is(.now-hero, .timer, .reader-level, .reading-challenge, .stats-block, .reading-streaks, .profile-card, .profile-panel, .library-backup, .form-hero,
+  .book-details-intro, .bd-notes, .bd-loan, .bd-dnf, .bd-more-info, .bd-my-rating, .bd-rating, .loan-banner, .loan-fields, .shelf-heading.is-custom-shelf,
+  .shelf-more-panel, .filter-panel, .list-select-bar, .empty, .book-list-empty, .now-empty, .now-week, .now-live, .auth-card, .demo-bar, .sync-banner,
+  .faq-list details, .reading-session-form, .reading-stats-actions, .stats-feature, .level-now) { border-radius: var(--r-card); }
+:root:root :is(.book-card, .book-list-card) { border-radius: var(--r-tile); }
+:root:root dialog { border-radius: var(--r-dialog); }
+:root:root .toast { border-radius: var(--r-tile); }
+
+/* A switch between a few choices is a small copy of the bottom menu: a track with a pill for the chosen one. */
+:root:root .segmented { gap: 4px; padding: 5px; border-radius: var(--r-pill); }
+:root:root .segmented button { min-height: 40px; border-radius: var(--r-pill); font-weight: 700; }
+
+/* The period switch of the statistics works like the bottom menu: one green pill flies to the chosen period. */
+:root:root .stats-period-selector { position: relative; gap: 4px; padding: 5px; border-radius: var(--r-pill); --slot: 0; }
+.stats-period-selector:has(button:nth-child(2)[aria-pressed="true"]) { --slot: 1; }
+.stats-period-selector:has(button:nth-child(3)[aria-pressed="true"]) { --slot: 2; }
+.stats-period-selector::before { content: ""; position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 18px) / 3); border-radius: var(--r-pill); background: var(--b-49624d); box-shadow: var(--lift);
+  transform: translateX(calc(var(--slot) * (100% + 4px))); transition: transform .42s cubic-bezier(.3, 1.45, .45, 1); animation: nav-fly-0 .42s ease-out; }
+.stats-period-selector:has(button:nth-child(2)[aria-pressed="true"])::before { animation-name: nav-fly-1; }
+.stats-period-selector:has(button:nth-child(3)[aria-pressed="true"])::before { animation-name: nav-fly-2; }
+:root:root .stats-period-button { position: relative; min-height: 44px; flex-direction: row; gap: 7px; border-radius: var(--r-pill); background: transparent; box-shadow: none; font-size: 13px; font-weight: 700; transition: color .2s; }
+:root:root .stats-period-button[aria-pressed="true"] { background: transparent; color: var(--t-ffffff); box-shadow: none; }
+:root:root .stats-period-button[aria-pressed="true"] .stats-period-icon { color: inherit; animation: nav-icon-pop .46s cubic-bezier(.3, 1.6, .5, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .stats-period-selector::before, .stats-period-button .stats-period-icon { animation: none; transition: none; }
+}
+
+/* A chosen tile is filled like the pill of the menu, so the choice is seen at a glance. */
+:root:root .choice-button[aria-checked="true"] { border-color: transparent; background: var(--b-49624d); color: var(--t-ffffff); box-shadow: var(--lift); }
+:root:root .choice-button[aria-checked="true"] :is(svg, .ui-icon, small, span) { color: inherit; }
+:root:root .segmented button[aria-checked="true"] { background: var(--b-49624d); color: var(--t-ffffff); box-shadow: var(--lift); }
+/* Buttons in a row keep their words on one line. */
+:root:root .shelf-heading.is-custom-shelf .shelf-heading-actions { flex-wrap: wrap; }
+:root:root .shelf-heading-actions .button { padding-inline: 16px; white-space: nowrap; }

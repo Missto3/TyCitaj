@@ -81,8 +81,14 @@ test("the reader's path scrolls inside its dialog, not the page under it", async
   await page.locator("#reader-level").click();
   const body = page.locator("#level-body");
   await expect(body).toBeVisible();
-  await expect(body.locator(".level-chip.is-now")).toHaveCount(1);
-  expect(await body.locator(".level-chip.is-done").count()).toBeGreaterThan(0);
+  // Every level has its own name, the reached ones are ticked, and badges show what is earned and what is near.
+  await expect(body.locator(".level-step.is-now")).toHaveCount(1);
+  expect(await body.locator(".level-step.is-done").count()).toBeGreaterThan(0);
+  const names = await body.locator(".level-step strong").allTextContents();
+  expect(new Set(names).size).toBe(names.length);
+  expect(names.length).toBeGreaterThanOrEqual(20);
+  expect(await body.locator(".reward-card.is-earned").count()).toBeGreaterThan(0);
+  expect(await body.locator(".reward-card:not(.is-earned) .reward-progress").count()).toBeGreaterThan(0);
   expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   const pageScroll = await page.evaluate(() => window.scrollY);
   await body.hover();
@@ -131,4 +137,23 @@ test("menu items show no tap highlight and take the colours of the library room"
   await expect.poll(() => menu.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(plain);
   await openView(page, "reading");
   await expect.poll(() => menu.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(plain);
+});
+
+test("on a computer the menu is the same floating pill and the content is a centred column", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const errors = await openDemo(page);
+  const menu = await page.locator("aside").boundingBox();
+  // Floating at the bottom, in the middle, no wider than on a phone; not a sidebar.
+  expect(menu.width).toBeLessThanOrEqual(480);
+  expect(menu.y).toBeGreaterThan(600);
+  expect(Math.abs(menu.x + menu.width / 2 - 640)).toBeLessThan(3);
+  const column = await page.locator(".now-hero").boundingBox();
+  expect(column.width).toBeLessThanOrEqual(1000);
+  expect(Math.abs(column.x + column.width / 2 - 640)).toBeLessThan(3);
+  // It takes the colours of the library room like on a phone.
+  const plain = await page.locator("aside").evaluate((element) => getComputedStyle(element).backgroundColor);
+  await openView(page, "shelf");
+  if (await page.locator("#shelf-style-button").isHidden()) await page.locator("#shelf-view-toggle").click();
+  await expect.poll(() => page.locator("aside").evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(plain);
+  expect(errors).toEqual([]);
 });

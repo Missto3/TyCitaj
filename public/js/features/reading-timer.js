@@ -342,12 +342,14 @@ export async function saveTimer() {
   const book = books.find((item) => item.id === timer.bookId);
   if (!book) return showToast("Najprv vyber knihu v stave „Čítam“.");
   const minutes = Math.floor(seconds / 60);
-  const pageText = $("#timer-page").value.trim();
-  let page = Math.max(0, Number.parseInt(pageText, 10) || Number(book.currentPage) || 0);
+  let page = Number(book.currentPage) || 0;
   let wholeBook = false;
-  const startedOn = Number.isInteger(timer.startPage) ? timer.startPage : Number(book.currentPage) || 0;
-  // Without a new page progress does not move: the reading is saved only with a page or as a finished book.
-  if (minutes > 0 && (!pageText || page === startedOn)) {
+  // The reader is where the book says, or where the timer started if that is further (the two can differ, for
+  // example after a reading written in by hand while the timer ran).
+  const startedOn = Math.max(page, Number.isInteger(timer.startPage) ? timer.startPage : 0);
+  // A reading is never saved without asking for the page: it used to be skipped when the two pages above differed,
+  // and the reading was saved on the old page.
+  if (minutes > 0) {
     const stamp = timer.updatedAt;
     const answer = await askEndPage({ book, start: startedOn });
     if (!answer) return;

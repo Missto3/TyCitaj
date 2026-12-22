@@ -66,8 +66,9 @@ main { flex: 1; min-width: 0; padding: 31px clamp(20px, 4vw, 58px) 55px; }
 .app.shelf-view-active .timer { display: none; }
 /* A more modern look: a rounded spine with light, the left side (back board), a spotlight above the shelf, a shadow at the foot of the books, a highlight of the chosen book. */
 .brand[role=button] { cursor: pointer; }
-/* Bottom menu on a phone as a floating bubble: above the bottom edge, the active item is a pill with text. */
-@media (max-width: 600px) {
+/* The menu is a floating bubble above the bottom edge on every screen: the active item is a pill with text.
+   (A computer used to have a sidebar instead; it did not follow the look of the phone or the colours of the shelf.) */
+@media all {
   aside { right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); left: 12px; height: 64px; padding: 7px 8px; border: 1px solid var(--l-e9e6de); border-radius: 32px; box-shadow: 0 12px 30px var(--s-24282226), 0 2px 6px var(--s-25291d0c); }
   /* The green pill is one element that flies to the active item; the items themselves only grow and shrink.
      Four items with 8px side padding and three 4px gaps share the width; the active one gets 2.3 shares of what is left.
@@ -113,7 +114,7 @@ html.kb-open dialog[open] { max-height: calc(100vh - var(--kb, 0px) - 12px); tra
 /* No blue box on a tap or a long press: menu items and buttons are not text to select or links to preview. */
 button, [role="button"], .nav button, a { -webkit-tap-highlight-color: transparent; }
 button, [role="button"] { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-@media (max-width: 600px) {
+@media all {
   /* The pill stretches while it flies and settles with a small bounce; the icon of the new tab pops and its
      label slides in. One animation name per slot, so that it starts again on every change of tab. */
   .nav::before { box-shadow: 0 6px 14px var(--s-24282226); transition: transform .42s cubic-bezier(.3, 1.45, .45, 1); animation: nav-fly-0 .42s ease-out; }
@@ -138,4 +139,24 @@ button, [role="button"] { -webkit-touch-callout: none; user-select: none; -webki
 @keyframes nav-label-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .nav::before, .nav button.active .nav-icon, .nav button.active span:last-child { animation: none; transition: none; }
+}
+/* A wider screen has the same floating menu, centred and no wider than on a phone. What the phone rules set only
+   for narrow screens is repeated here: the menu is fixed, lies in a row and the sidebar extras are gone. */
+@media (min-width: 601px) {
+  aside { position: fixed; z-index: 4; right: auto; bottom: 18px; left: 50%; width: min(480px, calc(100% - 40px)); height: 64px; flex-direction: row; align-items: stretch;
+    justify-content: center; padding: 7px 8px; transform: translateX(-50%); }
+  .brand, .nav-label, .side-bottom { display: none; }
+  .nav { display: flex; margin: 0; }
+  .nav button { width: auto; height: auto; justify-content: center; }
+  .nav button:hover { background: transparent; }
+  .nav button:not(.active):hover { color: var(--t-49624d); }
+  .nav button.active:hover { color: var(--t-ffffff); }
+  body.shelf-room .nav button:not(.active):hover { color: var(--room-ink); }
+  body.shelf-room .nav button.active:hover { color: var(--room-bg); }
+  main { padding-bottom: 116px; }
+}
+/* On a wide screen the content is a centred column, not a strip from edge to edge. The library room keeps its
+   colour across the whole window and the shelf stands in the column like a piece of furniture. */
+@media (min-width: 1100px) {
+  main { padding-inline: calc((100% - 1000px) / 2); }
 }

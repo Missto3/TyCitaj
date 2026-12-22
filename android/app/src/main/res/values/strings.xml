@@ -7,4 +7,5 @@
     <string name="widget_name">TyCitaj – práve čítam</string>
     <string name="widget_description">Kniha, ktorú práve čítaš, a tvoj pokrok.</string>
     <string name="widget_label">PRÁVE ČÍTAM</string>
+    <string name="widget_action">▶  Čítať</string>
 </resources>
