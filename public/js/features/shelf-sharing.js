@@ -1,5 +1,22 @@
 // Sharing a shelf by link, followed shelves, import of a shared list.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./book-3d.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "../core/dom.js";
+import { translateUi, uiLocale } from "../core/i18n.js";
+import { books, currentAccount, customShelves, demoMode, setShelfKey, shelfKey, shelvesLoaded } from "../core/state.js";
+import { formatBookCount } from "../core/format.js";
+import { showToast } from "../core/toast.js";
+import { askConfirm, confirmChoice } from "../core/dialogs.js";
+import { bookGenres, bookTags, foldText, sameName } from "../core/book-model.js";
+import { createLocalId, findLocalDuplicate } from "../core/offline-queue.js";
+import { driveMode, withLibraryBatch } from "../core/drive-sync.js";
+import { api } from "../core/api.js";
+import { shareOwnerName } from "./account.js";
+import { allCustomShelves, currentShelf, saveShelves, shelfMatcher, uniqueShelfName, updateBookTags } from "./shelves.js";
+import { openLibraryCoverByIsbn } from "./book-form.js";
+import { loadBooks, render } from "../app/render.js";
+import { showView } from "../app/navigation.js";
 
 // ---- Zdieľanie poličky odkazom a pridanie kníh zo zdieľaného zoznamu ----
 let ownShares = null;
@@ -37,7 +54,7 @@ function renderShareDialog() {
   }
 }
 
-async function openShareDialog() {
+export async function openShareDialog() {
   shareDialogShelf = currentShelf();
   ownShares = null;
   $("#share-state").textContent = "Načítavam…";
@@ -126,9 +143,9 @@ function shareBookKey(book) {
 // aby ho príjemcovia, ktorí odoberajú zmeny, dostali. Posiela sa len pri skutočnej zmene.
 let shareRefreshTimer = 0;
 
-let ownSharesCache = null;
+export let ownSharesCache = null;
 
-function scheduleShareRefresh() {
+export function scheduleShareRefresh() {
   if (demoMode || !currentAccount) return;
   clearTimeout(shareRefreshTimer);
   shareRefreshTimer = setTimeout(() => { shareRefreshTimer = 0; void refreshOwnShares(); }, 3000);
@@ -182,7 +199,7 @@ let followSyncAt = 0;
 
 let followSyncRunning = false;
 
-async function syncFollowedShelves() {
+export async function syncFollowedShelves() {
   if (demoMode || !currentAccount || !navigator.onLine || followSyncRunning) return;
   if (Date.now() - followSyncAt < 60 * 1000) return;
   followSyncRunning = true;
@@ -349,7 +366,7 @@ async function applySharedBooksNow(shelfName, sharedBooks, previousKeys) {
   return { added, removed, keys, created };
 }
 
-async function openPendingSharedList() {
+export async function openPendingSharedList() {
   const id = localStorage.getItem("tycitaj-pending-share");
   if (!id || demoMode || !currentAccount || !navigator.onLine) return;
   await waitForShelves();
@@ -371,7 +388,7 @@ async function openPendingSharedList() {
   if (followedShelf) {
     followSyncAt = 0;
     await syncFollowedShelves();
-    shelfKey = `shelf:${followedShelf.id}`;
+    setShelfKey(`shelf:${followedShelf.id}`);
     localStorage.setItem("tycitaj-shelf", shelfKey);
     showView("shelf");
     render();
@@ -413,7 +430,7 @@ async function openPendingSharedList() {
     await saveShelves(customShelves.map((item) => item.id === shelf.id ? updatedShelf : item));
     await loadBooks();
     const added = Math.max(0, books.filter((book) => bookTags(book).some((tag) => sameName(tag, shelfName))).length - before);
-    shelfKey = `shelf:${shelf.id}`;
+    setShelfKey(`shelf:${shelf.id}`);
     localStorage.setItem("tycitaj-shelf", shelfKey);
     showView("shelf");
     render();
@@ -428,7 +445,7 @@ async function openPendingSharedList() {
 async function openOwnSharedList(share) {
   const existing = allCustomShelves().find((shelf) => shelf.key === share.shelfKey);
   if (existing) {
-    shelfKey = existing.key;
+    setShelfKey(existing.key);
     localStorage.setItem("tycitaj-shelf", shelfKey);
     showView("shelf");
     render();
@@ -474,7 +491,7 @@ async function openOwnSharedList(share) {
       });
     }
     ownSharesCache = null;
-    shelfKey = `shelf:${shelf.id}`;
+    setShelfKey(`shelf:${shelf.id}`);
     localStorage.setItem("tycitaj-shelf", shelfKey);
     showView("shelf");
     render();
@@ -503,3 +520,12 @@ $("#share-copy").addEventListener("click", async () => {
 $("#share-send").addEventListener("click", () => {
   navigator.share({ title: $("#share-dialog-title").textContent, url: $("#share-link").value }).catch(() => {});
 });
+
+// An imported variable is read-only: other files change these through the functions below.
+export function setFollowSyncAt(value) {
+  followSyncAt = value;
+}
+
+export function setOwnSharesCache(value) {
+  ownSharesCache = value;
+}

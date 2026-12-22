@@ -1,5 +1,14 @@
 // 3D book dialog.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./shelf-3d.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { books } from "../core/state.js";
+import { isDarkMode } from "../core/appearance.js";
+import { progress } from "../core/book-model.js";
+import { starRow } from "./ratings.js";
+import { spineCoverStyle, spineLabel } from "./shelf-3d.js";
+import { openBookDetails } from "./book-details.js";
 
 // Čiarový kód EAN-13 z ISBN (ISBN-10 sa prevedie na 978…); bez platného ISBN sa nekreslí.
 function isbnBarcodeSvg(isbn) {
@@ -32,7 +41,7 @@ function applyBook3dTransform() {
 }
 
 // Naplní prvok .b3-book stranami knihy (obálka, chrbát, zadná strana, listy, prvá strana).
-function fillBook3d(node, book) {
+export function fillBook3d(node, book) {
   const look = spineCoverStyle(book);
   const pages = Number(book.totalPages) || 0;
   const depth = Math.round(Math.min(64, Math.max(16, (pages || 280) / 11)));
@@ -58,7 +67,7 @@ function fillBook3d(node, book) {
   return look;
 }
 
-function openBook3d(book) {
+export function openBook3d(book) {
   if (!book) return;
   book3d.id = book.id;
   book3d.open = false;

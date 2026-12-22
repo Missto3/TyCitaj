@@ -1,7 +1,18 @@
 // ISBN scanner: camera, barcode and OCR.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-function setLookupStatus(id, message, state = "") {
+import "./book-form.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "../core/dom.js";
+import { barcodeDialog, form } from "../core/elements.js";
+import {
+  barcodePurpose, scannerActive, scannerFrame, scannerOcrBusy, scannerOcrTimer, scannerStream, setBarcodePurpose,
+  setScannerActive, setScannerFrame, setScannerOcrBusy, setScannerOcrTimer, setScannerStream
+} from "../core/state.js";
+import { addNewBookToShelf, searchShelfByIsbn } from "./shelves.js";
+import { chooseTimerBookByIsbn } from "./reading-timer.js";
+import { lookupBooks } from "./book-form.js";
+
+export function setLookupStatus(id, message, state = "") {
   if (state === "is-success") form.dataset.stage = "details";
   const status = $(`#${id}`);
   status.textContent = message;
@@ -23,14 +34,14 @@ function setBarcodeStatus(message, state = "") {
 }
 
 function stopBarcodeScanner() {
-  scannerActive = false;
+  setScannerActive(false);
   if (scannerFrame) cancelAnimationFrame(scannerFrame);
-  scannerFrame = 0;
+  setScannerFrame(0);
   if (scannerOcrTimer) clearInterval(scannerOcrTimer);
-  scannerOcrTimer = 0;
-  scannerOcrBusy = false;
+  setScannerOcrTimer(0);
+  setScannerOcrBusy(false);
   if (scannerStream) scannerStream.getTracks().forEach((track) => track.stop());
-  scannerStream = null;
+  setScannerStream(null);
   $("#barcode-video").srcObject = null;
   setScannerView("off");
 }
@@ -86,7 +97,7 @@ function isbnFromText(text) {
   return "";
 }
 
-const nativeOcrAvailable = () => Boolean(window.TycitajAndroid && typeof window.TycitajAndroid.recognizeText === "function");
+export const nativeOcrAvailable = () => Boolean(window.TycitajAndroid && typeof window.TycitajAndroid.recognizeText === "function");
 
 async function handleScannedIsbn(isbn) {
   const purpose = barcodePurpose;
@@ -115,7 +126,7 @@ async function scanTextFrame() {
   if (!scannerActive || scannerOcrBusy) return;
   const video = $("#barcode-video");
   if (!video.videoWidth || !video.videoHeight) return;
-  scannerOcrBusy = true;
+  setScannerOcrBusy(true);
   try {
     const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
     const canvas = document.createElement("canvas");
@@ -131,7 +142,7 @@ async function scanTextFrame() {
     // Jeden nepodarený záber nevadí, skúsi sa ďalší; čiarový kód sa číta ďalej.
     console.warn("OCR záberu zlyhalo.", error);
   } finally {
-    scannerOcrBusy = false;
+    setScannerOcrBusy(false);
   }
 }
 
@@ -151,7 +162,7 @@ async function scanBarcodeFrame(detector) {
     setBarcodeStatus(`Skenovanie sa zastavilo: ${error.message}`, "is-error");
     return;
   }
-  if (scannerActive) scannerFrame = requestAnimationFrame(() => { void scanBarcodeFrame(detector); });
+  if (scannerActive) setScannerFrame(requestAnimationFrame(() => { void scanBarcodeFrame(detector); }));
 }
 
 async function startBarcodeScanner() {
@@ -191,7 +202,7 @@ async function startBarcodeScanner() {
   let detector = null;
   try {
     if (Detector) detector = new Detector({ formats: ["ean_13"] });
-    scannerStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" } } });
+    setScannerStream(await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" } } }));
   } catch (error) {
     stopBarcodeScanner();
     if (error && (error.name === "NotAllowedError" || error.name === "SecurityError")) {
@@ -220,27 +231,27 @@ async function startBarcodeScanner() {
     setBarcodeStatus(`Náhľad kamery sa nepodarilo spustiť: ${error.message}`, "is-error");
     return;
   }
-  scannerActive = true;
+  setScannerActive(true);
   setScannerView("live");
   setBarcodeStatus(ocr ? (detector ? "Namier čiarový kód alebo vytlačené ISBN knihy do rámčeka." : "Namier vytlačené ISBN knihy do rámčeka.") :
     "Namier zadný čiarový kód knihy do rámčeka.");
-  if (detector) scannerFrame = requestAnimationFrame(() => { void scanBarcodeFrame(detector); });
-  if (ocr) scannerOcrTimer = setInterval(() => { void scanTextFrame(); }, 900);
+  if (detector) setScannerFrame(requestAnimationFrame(() => { void scanBarcodeFrame(detector); }));
+  if (ocr) setScannerOcrTimer(setInterval(() => { void scanTextFrame(); }, 900));
 }
 
 // Skenovanie kníh do poličky (aj viac kníh po sebe, napr. v kníhkupectve): po uložení knihy
 // sa ponúkne naskenovať ďalšiu. name = vlastná polička (štítok), prázdne = len Chcem čítať.
 let shelfScanTarget = null;
 
-let scanSeries = null;
+export let scanSeries = null;
 
-function startShelfScan(name) {
+export function startShelfScan(name) {
   shelfScanTarget = { name: name || "" };
   openBarcodeScanner("shelf-add");
 }
 
-function openBarcodeScanner(purpose = "add") {
-  barcodePurpose = purpose;
+export function openBarcodeScanner(purpose = "add") {
+  setBarcodePurpose(purpose);
   barcodeDialog.showModal();
   void startBarcodeScanner();
 }
@@ -268,7 +279,7 @@ document.addEventListener("visibilitychange", () => {
 
 barcodeDialog.addEventListener("close", () => {
   stopBarcodeScanner();
-  barcodePurpose = "add";
+  setBarcodePurpose("add");
 });
 
 barcodeDialog.addEventListener("click", (event) => {
@@ -278,3 +289,8 @@ barcodeDialog.addEventListener("click", (event) => {
 $("#scan-timer-book").addEventListener("click", () => openBarcodeScanner("timer"));
 
 $("#scan-list").addEventListener("click", () => openBarcodeScanner("shelf"));
+
+// An imported variable is read-only: other files change these through the functions below.
+export function setScanSeries(value) {
+  scanSeries = value;
+}

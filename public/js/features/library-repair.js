@@ -1,9 +1,22 @@
 // Recovery of lost books and merging of duplicate books.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./account.js"; // load order, see docs/ARCHITECTURE.md
+import {
+  currentAccount, demoMode, recoveringBooks, selectedBookId, setRecoveringBooks, setSelectedBookId, timer
+} from "../core/state.js";
+import { showToast } from "../core/toast.js";
+import { askConfirm } from "../core/dialogs.js";
+import { bookTime } from "../core/book-model.js";
+import { createLocalId, normalizeLocalDuplicateText, renderDriveSyncRow } from "../core/offline-queue.js";
+import { commitLocalLibrary, DRIVE_FILES, driveFetch, driveMode, localLibrary, saveLocalLibrary } from "../core/drive-sync.js";
+import { api } from "../core/api.js";
+import { persistTimer } from "./reading-timer.js";
+import { featuredBookId, setFeaturedBookId } from "./now-reading.js";
 
 // ---- Obnova kníh, ktoré zmizli pri zlúčení kníh s rovnakým ID (presun na Drive, december 2026) ----
 
-function sameBookIdentity(left, right) {
+export function sameBookIdentity(left, right) {
   const leftIsbn = String(left.isbn || "").toUpperCase().replace(/[^0-9X]/g, "");
   const rightIsbn = String(right.isbn || "").toUpperCase().replace(/[^0-9X]/g, "");
   if (leftIsbn && rightIsbn && leftIsbn === rightIsbn) return true;
@@ -55,7 +68,7 @@ function findLostBooks(sources) {
   return found;
 }
 
-async function recoverLostBooks(manual = false) {
+export async function recoverLostBooks(manual = false) {
   if (!driveMode || !localLibrary || demoMode || !currentAccount || recoveringBooks) return;
   if (!manual && localLibrary.lostBooksChecked) return;
   if (!navigator.onLine) {
@@ -63,7 +76,7 @@ async function recoverLostBooks(manual = false) {
     return;
   }
   const email = currentAccount.email;
-  recoveringBooks = true;
+  setRecoveringBooks(true);
   renderDriveSyncRow();
   try {
     const sources = [];
@@ -111,7 +124,7 @@ async function recoverLostBooks(manual = false) {
     console.warn("Obnova kníh zlyhala.", error);
     if (manual) showToast(`Obnova kníh zlyhala: ${error.message}`);
   } finally {
-    recoveringBooks = false;
+    setRecoveringBooks(false);
     renderDriveSyncRow();
   }
 }
@@ -135,7 +148,7 @@ function wronglyDatedBooks(sources) {
   });
 }
 
-async function repairCompletionDates(manual = false) {
+export async function repairCompletionDates(manual = false) {
   if (!driveMode || !localLibrary || demoMode || !currentAccount || repairingDates) return;
   if (!manual && localLibrary.completionDatesChecked) return;
   if (!navigator.onLine) return;
@@ -237,7 +250,7 @@ function mergeBookCopies(group) {
   return { merged, removed: ranked.slice(1) };
 }
 
-async function mergeDuplicateBooks(manual = false) {
+export async function mergeDuplicateBooks(manual = false) {
   if (!driveMode || !localLibrary || demoMode || !currentAccount) return;
   if (duplicateCheckDone && !manual) return;
   duplicateCheckDone = true;
@@ -272,8 +285,8 @@ async function mergeDuplicateBooks(manual = false) {
     timer.bookId = movedTo.get(timer.bookId);
     persistTimer();
   }
-  if (movedTo.has(selectedBookId)) selectedBookId = movedTo.get(selectedBookId);
-  if (movedTo.has(featuredBookId)) featuredBookId = movedTo.get(featuredBookId);
+  if (movedTo.has(selectedBookId)) setSelectedBookId(movedTo.get(selectedBookId));
+  if (movedTo.has(featuredBookId)) setFeaturedBookId(movedTo.get(featuredBookId));
   await commitLocalLibrary();
   showToast(`Zlúčené knihy: ${replacement.size}.`, "ok");
 }

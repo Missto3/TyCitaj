@@ -1,5 +1,14 @@
 // Reading goal for one session: ruler, alert, sound.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./reader-level.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "../core/dom.js";
+import { translateUi } from "../core/i18n.js";
+import { readingScreen } from "../core/elements.js";
+import { timer } from "../core/state.js";
+import { createRuler } from "../core/ruler.js";
+import { appIsNative } from "../core/android-bridge.js";
+import { saveTimer, updateTimerDisplay } from "./reading-timer.js";
 
 // Cieľ platí len pre rozbehnuté čítanie; nové čítanie (napr. na druhý deň) začína vždy bez cieľa („Voľne“).
 let readingGoalMinutes = (() => {
@@ -11,7 +20,7 @@ let readingGoalMinutes = (() => {
 })();
 
 // Stav cieľa pre rozbehnuté čítanie: posunutý cieľ („Ešte 10 minút“), či už zaznel a či naň prišla odpoveď.
-let goalState = emptyGoalState();
+export let goalState = emptyGoalState();
 
 try {
   const savedGoal = JSON.parse(localStorage.getItem("tycitaj-goal-state") || "null");
@@ -25,7 +34,7 @@ function readingGoalLabel(minutes) {
 }
 
 // Cieľ čítania sa nastavuje potiahnutím pravítka po 5 minútach; nula znamená čítanie bez cieľa.
-function syncReadingGoalChips() {
+export function syncReadingGoalChips() {
   const ruler = syncReadingGoalChips.ruler || (syncReadingGoalChips.ruler = createRuler($("#reading-goal-ruler"), $("#reading-goal-ticks"), {
     unit: 4, snap: 5, labelEvery: 15, label: (minutes) => minutes ? String(minutes) : "Voľne",
     onInput: (minutes) => { $("#reading-goal-value").textContent = readingGoalLabel(minutes); },
@@ -48,7 +57,7 @@ function timerSeconds() {
   return timer.elapsed + (timer.startedAt ? Math.floor((Date.now() - timer.startedAt) / 1000) : 0);
 }
 
-function goalSoundOn() {
+export function goalSoundOn() {
   return localStorage.getItem("tycitaj-goal-sound") !== "0";
 }
 
@@ -57,7 +66,7 @@ function setGoalState(next) {
   localStorage.setItem("tycitaj-goal-state", JSON.stringify(goalState));
 }
 
-function readingGoalSeconds() {
+export function readingGoalSeconds() {
   if (!readingGoalMinutes) return 0;
   return goalState.bookId === timer.bookId && goalState.target > 0 ? goalState.target : readingGoalMinutes * 60;
 }
@@ -74,7 +83,7 @@ function setReadingGoal(minutes) {
 }
 
 // Po uložení alebo vynulovaní stopiek začína ďalšie čítanie s čistým cieľom.
-function clearGoalWithoutTime() {
+export function clearGoalWithoutTime() {
   if (timer.startedAt || timer.elapsed) return;
   setGoalState(emptyGoalState());
   if (readingGoalMinutes) {
@@ -139,7 +148,7 @@ async function showGoalNotification(minutes, book) {
   }
 }
 
-async function closeGoalNotification() {
+export async function closeGoalNotification() {
   if (!("serviceWorker" in navigator)) return;
   try {
     const registration = await navigator.serviceWorker.getRegistration();
@@ -151,13 +160,13 @@ async function closeGoalNotification() {
 document.documentElement.classList.toggle("is-native-app", appIsNative());
 
 // Okamih splnenia cieľa pre natívny budík; nezávisí od alerted, aby ho stránka na pozadí nezrušila.
-function readingGoalAt() {
+export function readingGoalAt() {
   const goal = readingGoalSeconds();
   if (!goal || !timer.startedAt || (goalState.bookId === timer.bookId && goalState.answered)) return 0;
   return Math.round(timer.startedAt + (goal - (Number(timer.elapsed) || 0)) * 1000);
 }
 
-function checkReadingGoal(total, book) {
+export function checkReadingGoal(total, book) {
   const goal = readingGoalSeconds();
   if (!goal || !book || !timer.startedAt) return;
   if (total < goal) {

@@ -1,7 +1,23 @@
 // All books list: filters, selection and bulk edit.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-let listFilters = { search: "", status: "", genre: "", ownership: "", format: "", sort: "activity" };
+import "./shelf-sharing.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { books, customShelves } from "../core/state.js";
+import { showToast } from "../core/toast.js";
+import { syncDropdown } from "../core/dropdown.js";
+import {
+  bookActivityTime, bookCompletedTime, bookGenres, bookNotes, bookTags, foldText, matchesOwnership, sameName
+} from "../core/book-model.js";
+import { createLocalId } from "../core/offline-queue.js";
+import { withLibraryBatch } from "../core/drive-sync.js";
+import { loanInfo } from "./loans.js";
+import { saveShelves, updateBookTags } from "./shelves.js";
+import { openBookDetails } from "./book-details.js";
+import { openBook } from "./book-form.js";
+import { loadBooks, render } from "../app/render.js";
+
+export let listFilters = { search: "", status: "", genre: "", ownership: "", format: "", sort: "activity" };
 
 // Ďalšie filtre podľa detailov knihy (výpožičky, hodnotenie, rok dočítania, poznámky); v paneli sú zbalené.
 const LIST_EXTRA_FILTERS = [["list-filter-person", "person"], ["list-filter-due", "due"], ["list-filter-rating", "rating"], ["list-filter-year", "year"], ["list-filter-notes", "notes"]];
@@ -41,7 +57,7 @@ function listBookMatcher(skip = "") {
   };
 }
 
-function filteredListBooks() {
+export function filteredListBooks() {
   const filtered = books.filter(listBookMatcher());
   const byText = (key) => (left, right) => String(left[key] || "").localeCompare(String(right[key] || ""), "sk");
   // Knihy bez termínu vrátenia idú na koniec.
@@ -61,7 +77,7 @@ function filteredListBooks() {
   return filtered.sort(sorters[listFilters.sort] || sorters.activity);
 }
 
-function renderListFilterOptions() {
+export function renderListFilterOptions() {
   // Počty rešpektujú ostatné aktívne filtre: číslo v zátvorke = koľko kníh sa po výbere ukáže.
   const counts = new Map();
   let withoutGenre = 0;
@@ -155,7 +171,7 @@ function renderListFilterOptions() {
 }
 
 // ---- Hromadná úprava vo Všetkých knihách: výber kníh a pridanie alebo odobratie štítka či poličky ----
-let listSelect = null;
+export let listSelect = null;
 
 let bulkMode = "add";
 
@@ -164,7 +180,7 @@ function setListSelect(on) {
   render();
 }
 
-function renderListSelectBar(visible = filteredListBooks()) {
+export function renderListSelectBar(visible = filteredListBooks()) {
   const on = Boolean(listSelect);
   $("#list-select-bar").hidden = !on;
   $("#list-select-toggle").setAttribute("aria-pressed", String(on));
@@ -312,3 +328,8 @@ $("#list-filter-reset").addEventListener("click", () => {
   $("#list-search").value = "";
   render();
 });
+
+// An imported variable is read-only: other files change these through the functions below.
+export function setListFilters(value) {
+  listFilters = value;
+}

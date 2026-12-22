@@ -1,20 +1,30 @@
 // Choosing the book for the timer.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-function timerBooksForSelection() {
+import "./reading-timer.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { timerBookDialog, timerChangeDialog } from "../core/elements.js";
+import {
+  books, pendingTimerBookId, selectedBookId, setPendingTimerBookId, setSelectedBookId, setTimer, timer
+} from "../core/state.js";
+import { showToast } from "../core/toast.js";
+import { bookActivityTime, foldText, statusBadge } from "../core/book-model.js";
+import { chooseTimerBook, closeTimerChangeDialog, persistTimer, updateTimerDisplay } from "./reading-timer.js";
+
+export function timerBooksForSelection() {
   const activeTimerBookId = timer.startedAt || timer.elapsed ? timer.bookId : "";
   return books.filter((book) =>
     book.status === "Čítam" || book.status === "Chcem čítať" || book.status === "Pozastavené" || book.id === activeTimerBookId
   ).sort((left, right) => bookActivityTime(right) - bookActivityTime(left));
 }
 
-function timerBookCover(book) {
+export function timerBookCover(book) {
   if (book && book.cover) return `<img src="${escapeHtml(book.cover)}" alt="">`;
   const initial = book && book.title ? book.title.trim().slice(0, 1).toLocaleUpperCase("sk") : "✦";
   return `<span class="timer-cover-placeholder${book ? "" : " timer-cover-empty"}">${escapeHtml(initial || "✦")}</span>`;
 }
 
-function updateTimerBookTrigger(book) {
+export function updateTimerBookTrigger(book) {
   const trigger = $("#timer-book-trigger");
   const options = timerBooksForSelection();
   trigger.disabled = !options.length || Boolean(timer.startedAt);
@@ -53,7 +63,7 @@ function renderTimerBookOptions() {
         "Najprv pridaj knihu do knižnice.";
 }
 
-function renderTimerBooks() {
+export function renderTimerBooks() {
   const availableBooks = timerBooksForSelection();
   const activeTimerBookId = timer.startedAt || timer.elapsed ? timer.bookId : "";
   let nextSelectedId = availableBooks.some((book) => book.id === activeTimerBookId) ? activeTimerBookId : selectedBookId;
@@ -61,7 +71,7 @@ function renderTimerBooks() {
     const currentlyReading = availableBooks.find((book) => book.status === "Čítam");
     nextSelectedId = currentlyReading ? currentlyReading.id : availableBooks.length === 1 ? availableBooks[0].id : "";
   }
-  selectedBookId = nextSelectedId;
+  setSelectedBookId(nextSelectedId);
   updateTimerBookTrigger(availableBooks.find((book) => book.id === selectedBookId));
   renderTimerBookOptions();
 }
@@ -94,7 +104,7 @@ $("#timer-change-close").addEventListener("click", closeTimerChangeDialog);
 
 $("#timer-change-cancel").addEventListener("click", closeTimerChangeDialog);
 
-timerChangeDialog.addEventListener("close", () => { pendingTimerBookId = ""; });
+timerChangeDialog.addEventListener("close", () => { setPendingTimerBookId(""); });
 
 timerChangeDialog.addEventListener("click", (event) => {
   if (event.target === timerChangeDialog) closeTimerChangeDialog();
@@ -107,8 +117,8 @@ $("#timer-change-confirm").addEventListener("click", () => {
     closeTimerChangeDialog();
     return showToast("Vybraná kniha už nie je v knižnici.");
   }
-  timer = { bookId: selectedId, elapsed: 0, startedAt: null };
-  selectedBookId = selectedId;
+  setTimer({ bookId: selectedId, elapsed: 0, startedAt: null });
+  setSelectedBookId(selectedId);
   persistTimer();
   $("#timer-page").value = book.currentPage || "";
   timerChangeDialog.close();

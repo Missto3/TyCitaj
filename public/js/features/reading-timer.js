@@ -1,5 +1,31 @@
 // Reading timer: start, save with the end page, sync across devices, notification.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./reading-screen.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "../core/dom.js";
+import { translateUi, uiLocale } from "../core/i18n.js";
+import { baseDocumentTitle, readingScreen, timerBookDialog, timerChangeDialog, timerEditDialog } from "../core/elements.js";
+import {
+  books, currentAccount, demoMode, selectedBookId, setPendingTimerBookId, setSelectedBookId, setTimer, timer
+} from "../core/state.js";
+import { PAUSE_ICON, PLAY_ICON } from "../core/icons.js";
+import { formatClock, formatReadingDuration } from "../core/format.js";
+import { showToast } from "../core/toast.js";
+import { askConfirm } from "../core/dialogs.js";
+import { readDuration, setDuration } from "../core/dropdown.js";
+import { createRuler } from "../core/ruler.js";
+import { driveLastSyncAt, driveMode, driveSync, localLibrary, saveLocalLibrary, scheduleDriveSync } from "../core/drive-sync.js";
+import { api } from "../core/api.js";
+import { appIsNative, syncSystemBars } from "../core/android-bridge.js";
+import {
+  checkReadingGoal, clearGoalWithoutTime, closeGoalNotification, goalSoundOn, goalState, readingGoalAt, readingGoalSeconds
+} from "./reading-goal.js";
+import {
+  applyReadingScreenColor, captureReadingOpenSource, closeReadingScreen, openReadingScreen, setAnimateReadingOpen
+} from "./reading-screen.js";
+import { renderTimerBooks, timerBookCover, timerBooksForSelection, updateTimerBookTrigger } from "./timer-book-picker.js";
+import { renderNowReading, setFeaturedBookId } from "./now-reading.js";
+import { loadBooks } from "../app/render.js";
 
 let timerNotificationState = "";
 
@@ -19,7 +45,7 @@ function closeEndPageDialog(result) {
 }
 
 // Vráti { page, finished }, alebo null, keď sa dialóg zavrel bez voľby.
-function askEndPage({ book, start, allowLower = false }) {
+export function askEndPage({ book, start, allowLower = false }) {
   const total = Number(book.totalPages) > 0 ? Number(book.totalPages) : 0;
   endPageContext = { start, total, allowLower };
   $("#end-page-message").textContent = `Čítanie sa začalo na strane ${start}.`;
@@ -67,29 +93,29 @@ function finishWholeBook() {
   closeEndPageDialog({ page: endPageContext.total || endPageContext.start, finished: true });
 }
 
-function chooseTimerBook(selectedId) {
+export function chooseTimerBook(selectedId) {
   if (timer.startedAt) return showToast("Najprv pozastav stopky, až potom zmeň knihu.");
   if (timer.elapsed && selectedId === timer.bookId) {
     timerBookDialog.close();
     return;
   }
   if (timer.elapsed) {
-    pendingTimerBookId = selectedId;
+    setPendingTimerBookId(selectedId);
     timerChangeDialog.showModal();
     return;
   }
-  timer = { bookId: selectedId, elapsed: 0, startedAt: null };
-  selectedBookId = selectedId;
+  setTimer({ bookId: selectedId, elapsed: 0, startedAt: null });
+  setSelectedBookId(selectedId);
   persistTimer();
   const book = books.find((item) => item.id === selectedId);
   $("#timer-page").value = book ? book.currentPage || "" : "";
-  featuredBookId = selectedId;
+  setFeaturedBookId(selectedId);
   timerBookDialog.close();
   renderTimerBooks();
   updateTimerDisplay();
 }
 
-function chooseTimerBookByIsbn(isbn) {
+export function chooseTimerBookByIsbn(isbn) {
   const book = books.find((item) => String(item.isbn || "").replace(/\D/g, "") === isbn);
   if (!book) return showToast(`ISBN ${isbn} sa v tvojej knižnici nenašlo. Najprv knihu pridaj.`);
   if (!timerBooksForSelection().some((item) => item.id === book.id)) {
@@ -99,7 +125,7 @@ function chooseTimerBookByIsbn(isbn) {
   chooseTimerBook(book.id);
 }
 
-function startReadingBook(bookId) {
+export function startReadingBook(bookId) {
   const active = Boolean(timer.startedAt || timer.elapsed);
   if (active && timer.bookId !== bookId) {
     const current = books.find((item) => item.id === timer.bookId);
@@ -107,14 +133,14 @@ function startReadingBook(bookId) {
   }
   // Prvé otvorenie: celá animácia otvárania knihy. Rozčítaná kniha (bežia stopky): len otvorená kniha a priblíženie.
   // Stopky bežia = kniha je už otvorená, režim sa len roztiahne z tlačidla. Inak sa kniha vezme z obálky a otvorí.
-  animateReadingOpen = timer.startedAt ? "quick" : "full";
+  setAnimateReadingOpen(timer.startedAt ? "quick" : "full");
   captureReadingOpenSource();
   if (active) return openReadingScreen();
   {
     const book = books.find((item) => item.id === bookId);
     if (!book) return;
-    timer = { bookId, elapsed: 0, startedAt: null };
-    selectedBookId = bookId;
+    setTimer({ bookId, elapsed: 0, startedAt: null });
+    setSelectedBookId(bookId);
     persistTimer();
     $("#timer-page").value = book.currentPage || "";
     renderTimerBooks();
@@ -125,7 +151,7 @@ function startReadingBook(bookId) {
 
 let screenWakeLock = null;
 
-async function requestScreenWakeLock() {
+export async function requestScreenWakeLock() {
   try {
     if (!("wakeLock" in navigator) || screenWakeLock || readingScreen.hidden) return;
     screenWakeLock = await navigator.wakeLock.request("screen");
@@ -135,14 +161,9 @@ async function requestScreenWakeLock() {
   }
 }
 
-function releaseScreenWakeLock() {
+export function releaseScreenWakeLock() {
   if (screenWakeLock) screenWakeLock.release().catch(() => {});
   screenWakeLock = null;
-}
-
-function currentTimerPage(book) {
-  const page = Number.parseInt($("#timer-page").value, 10);
-  return Number.isInteger(page) && page >= 0 ? page : Math.max(0, Number(book && book.currentPage) || 0);
 }
 
 async function syncTimerNotification() {
@@ -205,7 +226,7 @@ async function syncTimerNotification() {
   }
 }
 
-function updateTimerDisplay() {
+export function updateTimerDisplay() {
   const total = timer.elapsed + (timer.startedAt ? Math.floor((Date.now() - timer.startedAt) / 1000) : 0);
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
@@ -273,7 +294,7 @@ function updateTimerDisplay() {
   void syncTimerNotification();
 }
 
-async function saveTimer() {
+export async function saveTimer() {
   // Najprv zistiť, či čítanie medzitým neuložilo iné zariadenie, aby záznam nevznikol dvakrát.
   if (navigator.onLine) {
     const stamp = timer.updatedAt;
@@ -306,7 +327,7 @@ async function saveTimer() {
     const finished = (wholeBook || Number(book.totalPages) > 0 && page >= Number(book.totalPages)) && book.status !== "Prečítané";
     const finishedFields = finished ? { status: "Prečítané", completedAt: session.date } : {};
     api(`/api/books/${encodeURIComponent(book.id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...book, sessions, currentPage: page, ...finishedFields }) })
-      .then(() => { timer = { bookId: book.id, elapsed: 0, startedAt: null }; persistTimer(); return loadBooks(); })
+      .then(() => { setTimer({ bookId: book.id, elapsed: 0, startedAt: null }); persistTimer(); return loadBooks(); })
       .then(() => showToast(finished ? `Dočítané! „${book.title}“ je medzi prečítanými.` : `Uložené: ${formatReadingDuration(minutes)} · strana ${page}.`, "ok"))
       .catch((error) => showToast(error.message));
   } else {
@@ -321,13 +342,13 @@ let timerClockOffset = 0;
 
 let timerPushing = null;
 
-function noteServerTime(serverTime) {
+export function noteServerTime(serverTime) {
   const offset = Number(serverTime) - Date.now();
   // Malý rozdiel je len oneskorenie siete; opravujú sa iba zle nastavené hodiny zariadenia.
   if (Number.isFinite(offset)) timerClockOffset = Math.abs(offset) < 2000 ? 0 : Math.round(offset);
 }
 
-function persistTimer() {
+export function persistTimer() {
   timer.updatedAt = Math.max(Date.now() + timerClockOffset, (Number(timer.updatedAt) || 0) + 1);
   localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
   localStorage.setItem("tycitaj-timer-dirty", "1");
@@ -385,22 +406,22 @@ async function pushTimer() {
   }
 }
 
-function adoptRemoteTimer(remote) {
+export function adoptRemoteTimer(remote) {
   if (!remote || typeof remote !== "object") return;
   const before = timer;
   const hadTime = Boolean(before.startedAt || before.elapsed);
-  timer = {
+  setTimer({
     bookId: String(remote.bookId || ""),
     elapsed: Number(remote.elapsed) || 0,
     startedAt: remote.startedAt ? Number(remote.startedAt) - timerClockOffset : null,
     updatedAt: Number(remote.updatedAt) || 0
-  };
+  });
   if (Number.isInteger(remote.startPage)) timer.startPage = remote.startPage;
   localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
   localStorage.removeItem("tycitaj-timer-dirty");
   const hasTime = Boolean(timer.startedAt || timer.elapsed);
   const book = books.find((item) => item.id === timer.bookId);
-  if (book) selectedBookId = book.id;
+  if (book) setSelectedBookId(book.id);
   if (!hasTime || before.bookId !== timer.bookId) $("#timer-page").value = book && hasTime ? book.currentPage || "" : "";
   clearGoalWithoutTime();
   if (!hasTime && !readingScreen.hidden) closeReadingScreen();
@@ -414,7 +435,7 @@ function adoptRemoteTimer(remote) {
   }
 }
 
-async function pullTimer() {
+export async function pullTimer() {
   if (driveMode) {
     // Stav z iných zariadení prináša synchronizácia s Drive; nie častejšie než raz za 15 sekúnd.
     if (currentAccount && navigator.onLine && Date.now() - driveLastSyncAt > 15000) await driveSync();
@@ -444,7 +465,7 @@ async function pullTimer() {
 // Pri studenom štarte sa akcia vykoná až po prihlásení a načítaní kníh.
 let timerActionsReady = false;
 
-function runPendingTimerAction() {
+export function runPendingTimerAction() {
   const action = sessionStorage.getItem("tycitaj-timer-action");
   if (!action || !timerActionsReady || demoMode) return;
   sessionStorage.removeItem("tycitaj-timer-action");
@@ -466,7 +487,7 @@ window.addEventListener("tycitaj-timer-action", runPendingTimerAction);
 // Stránka si udalosti potom vyzdvihne a premietne ich do stopiek s presným časom ťuknutia.
 let nativeTimerApplying = false;
 
-async function applyNativeTimerEvents() {
+export async function applyNativeTimerEvents() {
   const android = window.TycitajAndroid;
   if (!android || !android.isNative || typeof android.takeTimerEvents !== "function") return;
   if (!timerActionsReady || demoMode || nativeTimerApplying) return;
@@ -508,7 +529,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") void applyNativeTimerEvents();
 });
 
-function restoreTimer() {
+export function restoreTimer() {
   try {
     const saved = JSON.parse(localStorage.getItem("tycitaj-timer") || "null");
     // Stopky z ukážky nepatria ozajstnému účtu.
@@ -518,7 +539,7 @@ function restoreTimer() {
       return;
     }
     if (saved && typeof saved.bookId === "string") {
-      timer = { bookId: saved.bookId, elapsed: Number(saved.elapsed) || 0, startedAt: saved.startedAt || null };
+      setTimer({ bookId: saved.bookId, elapsed: Number(saved.elapsed) || 0, startedAt: saved.startedAt || null });
       if (Number(saved.updatedAt) > 0) timer.updatedAt = Number(saved.updatedAt);
       if (Number.isInteger(saved.startPage)) timer.startPage = saved.startPage;
     }
@@ -527,8 +548,8 @@ function restoreTimer() {
   }
 }
 
-const closeTimerChangeDialog = () => {
-  pendingTimerBookId = "";
+export const closeTimerChangeDialog = () => {
+  setPendingTimerBookId("");
   timerChangeDialog.close();
 };
 
@@ -545,7 +566,7 @@ $("#timer-start").addEventListener("click", async () => {
   if (!book) return showToast(books.length ?
     "Vyber knihu v stave „Chcem čítať“ alebo „Čítam“." : "Najprv pridaj knihu.");
   const currentPage = Math.max(0, Number.parseInt($("#timer-page").value, 10) || Number(book.currentPage) || 0);
-  if (timer.bookId !== book.id) timer = { bookId: book.id, elapsed: 0, startedAt: null, startPage: currentPage };
+  if (timer.bookId !== book.id) setTimer({ bookId: book.id, elapsed: 0, startedAt: null, startPage: currentPage });
   else if (!Number.isInteger(timer.startPage)) timer.startPage = currentPage;
 
   if (window.TycitajAndroid && window.TycitajAndroid.isNative) {
@@ -636,7 +657,7 @@ $("#timer-reset").addEventListener("click", async () => {
     cancelLabel: "Ponechať čas"
   });
   if (!confirmed) return;
-  timer = { bookId: timer.bookId, elapsed: 0, startedAt: null };
+  setTimer({ bookId: timer.bookId, elapsed: 0, startedAt: null });
   persistTimer();
   const book = books.find((item) => item.id === timer.bookId);
   $("#timer-page").value = book ? book.currentPage || "" : "";
@@ -674,3 +695,12 @@ $("#timer-edit-form").addEventListener("submit", (event) => {
   updateTimerDisplay();
   showToast(`Čas čítania nastavený na ${formatReadingDuration(minutes)}.`, "ok");
 });
+
+// An imported variable is read-only: other files change these through the functions below.
+export function setTimerActionsReady(value) {
+  timerActionsReady = value;
+}
+
+export function setSkipReadingScreenOnStart(value) {
+  skipReadingScreenOnStart = value;
+}

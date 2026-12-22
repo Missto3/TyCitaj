@@ -1,10 +1,26 @@
 // Reading tab: current book hero, today, next reads.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-let featuredBookId = "";
+import "./timer-book-picker.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { uiLanguage } from "../core/i18n.js";
+import { books, timer } from "../core/state.js";
+import { ARROW_ICON, PAUSE_ICON, PLAY_ICON, PLUS_ICON } from "../core/icons.js";
+import { formatBookCount, formatDayCount, formatReadingDuration, relativeDayLabel } from "../core/format.js";
+import { showToast } from "../core/toast.js";
+import { bookActivityTime, bookLastSessionTime, progress } from "../core/book-model.js";
+import { coverHeroStyle } from "./cover-color.js";
+import { getReadingStreaks } from "./stats.js";
+import { setSkipReadingScreenOnStart, startReadingBook } from "./reading-timer.js";
+import { timerBooksForSelection } from "./timer-book-picker.js";
+import { openReadingSession } from "./reading-sessions.js";
+import { openBookDetails } from "./book-details.js";
+import { openBook } from "./book-form.js";
+
+export let featuredBookId = "";
 
 // Tempo v stranách za hodinu: najprv z tejto knihy, inak z celej knižnice.
-function readingPace(book) {
+export function readingPace(book) {
   const collect = (list) => {
     let pages = 0;
     let minutes = 0;
@@ -25,7 +41,7 @@ function readingPace(book) {
   return (book && collect([book])) || collect(books);
 }
 
-function timeLeftLabel(book, page, pace) {
+export function timeLeftLabel(book, page, pace) {
   const total = book && Number(book.totalPages) > 0 ? Number(book.totalPages) : 0;
   if (!total || !pace) return "";
   const left = Math.max(0, total - page);
@@ -49,7 +65,7 @@ function weekReadingMinutes() {
   return { days, todayIndex: (now.getDay() + 6) % 7 };
 }
 
-function renderNowReading() {
+export function renderNowReading() {
   const reading = books.filter((book) => book.status === "Čítam")
     .sort((left, right) => bookActivityTime(right) - bookActivityTime(left));
   const activeId = timer.startedAt || timer.elapsed ? timer.bookId : "";
@@ -181,7 +197,12 @@ $("#now-reading-row").addEventListener("click", (event) => {
 
 $("#now-reading-row").addEventListener("click", (event) => {
   if (!event.target.closest("[data-live-toggle]")) return;
-  skipReadingScreenOnStart = true;
+  setSkipReadingScreenOnStart(true);
   $("#timer-start").click();
-  skipReadingScreenOnStart = false;
+  setSkipReadingScreenOnStart(false);
 });
+
+// An imported variable is read-only: other files change these through the functions below.
+export function setFeaturedBookId(value) {
+  featuredBookId = value;
+}

@@ -1,40 +1,49 @@
 // References to the dialogs and forms that several features share.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-const dialog = $("#book-dialog");
+import "./i18n.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "./dom.js";
+import { translateUi } from "./i18n.js";
 
-const timerBookDialog = $("#timer-book-dialog");
+export const dialog = $("#book-dialog");
 
-const timerChangeDialog = $("#timer-change-dialog");
+export const timerBookDialog = $("#timer-book-dialog");
 
-const timerEditDialog = $("#timer-edit-dialog");
+export const timerChangeDialog = $("#timer-change-dialog");
 
-const statsDetailDialog = $("#stats-detail-dialog");
+export const timerEditDialog = $("#timer-edit-dialog");
 
-const baseDocumentTitle = translateUi(document.title);
+export const statsDetailDialog = $("#stats-detail-dialog");
+
+export const baseDocumentTitle = translateUi(document.title);
 
 document.title = baseDocumentTitle;
 
-let statsDetailData = null;
+export let statsDetailData = null;
 
-const confirmDialog = $("#confirm-dialog");
+export const confirmDialog = $("#confirm-dialog");
 
-const readingScreen = $("#reading-screen");
+export const readingScreen = $("#reading-screen");
 
-const profileDialog = $("#profile-dialog");
+export const profileDialog = $("#profile-dialog");
 
-const bookDetailsDialog = $("#book-details-dialog");
+export const bookDetailsDialog = $("#book-details-dialog");
 
-const readingSessionDialog = $("#reading-session-dialog");
+export const readingSessionDialog = $("#reading-session-dialog");
 
-const dnfDialog = $("#dnf-dialog");
+export const dnfDialog = $("#dnf-dialog");
 
-const importConfirmDialog = $("#import-confirm-dialog");
+export const importConfirmDialog = $("#import-confirm-dialog");
 
-const syncConflictDialog = $("#sync-conflict-dialog");
+export const syncConflictDialog = $("#sync-conflict-dialog");
 
-const readingSessionForm = $("#reading-session-form");
+export const readingSessionForm = $("#reading-session-form");
 
-const barcodeDialog = $("#barcode-dialog");
+export const barcodeDialog = $("#barcode-dialog");
 
-const form = $("#book-form");
+export const form = $("#book-form");
+
+// An imported variable is read-only: other files change these through the functions below.
+export function setStatsDetailData(value) {
+  statsDetailData = value;
+}

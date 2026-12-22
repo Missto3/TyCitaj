@@ -1,5 +1,16 @@
 // Background refresh of book data and ratings from shop catalogues.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./sync-conflicts.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { books } from "../core/state.js";
+import { showToast } from "../core/toast.js";
+import { bookDescription, bookGenres } from "../core/book-model.js";
+import { commitLocalLibrary, driveMode, localLibrary } from "../core/drive-sync.js";
+import { brandSources, RATING_SOURCES, ratingSource } from "./ratings.js";
+import { openBookDetails } from "./book-details.js";
+import { isMartinusUrl } from "./book-form.js";
+import { loadBooks } from "../app/render.js";
 
 let martinusSync = { running: false, stopRequested: false };
 
@@ -24,7 +35,7 @@ async function applyMartinusUpdates(updates) {
   if (changed) await commitLocalLibrary();
 }
 
-function martinusIsbn(book) {
+export function martinusIsbn(book) {
   const digits = String(book.isbn || "").toUpperCase().replace(/[^0-9X]/g, "");
   return /^(97[89]\d{10}|\d{9}[\dX])$/.test(digits) ? digits : "";
 }
@@ -44,7 +55,7 @@ function martinusSyncCandidates() {
     (book.ratings === undefined || !book.cover || !bookGenres(book).length || !book.description || !(Number(book.totalPages) > 0) || !book.martinusUrl || book.martinusRating === undefined)));
 }
 
-function updateMartinusSyncIdleStatus() {
+export function updateMartinusSyncIdleStatus() {
   if (martinusSync.running) return;
   const withoutCover = books.filter((book) => !book.cover).length;
   const withoutGenres = books.filter((book) => !bookGenres(book).length).length;
@@ -115,7 +126,7 @@ function renderMartinusJob(job) {
     `Načítavam ${job.done} / ${job.total}${job.current ? ` · ${job.current}` : ""} · doplnené ${job.matched} · nenájdené ${job.missing}. Beží na serveri, telefón môžeš pokojne zamknúť.`;
 }
 
-async function pollMartinusJob() {
+export async function pollMartinusJob() {
   clearTimeout(martinusPollTimer);
   if (!navigator.onLine) return;
   try {
@@ -188,7 +199,7 @@ async function runMartinusSync() {
 
 const MARTINUS_INFO_TTL = 7 * 24 * 60 * 60 * 1000;
 
-function readMartinusInfoCache() {
+export function readMartinusInfoCache() {
   try {
     const cache = JSON.parse(localStorage.getItem("tycitaj-martinus-info") || "{}");
     return cache && typeof cache === "object" && !Array.isArray(cache) ? cache : {};
@@ -198,7 +209,7 @@ function readMartinusInfoCache() {
 }
 
 // Hodnotenie, anotácia a vydavateľ z Martinusu; výsledok sa na týždeň uloží v prehliadači.
-async function loadMartinusInfo(book) {
+export async function loadMartinusInfo(book) {
   const url = isMartinusUrl(book.martinusUrl) ? book.martinusUrl : "";
   const isbn = martinusIsbn(book);
   const key = url || (isbn ? `isbn:${isbn}` : "");

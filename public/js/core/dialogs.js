@@ -1,8 +1,13 @@
 // Confirmation dialog (askConfirm).
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./toast.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "./dom.js";
+import { translateUi } from "./i18n.js";
+import { confirmDialog } from "./elements.js";
 
 // choices: voliteľné možnosti [{ value, label, hint }], prvá je predvolená; zvolenú vráti confirmChoice().
-function askConfirm({ title, message, confirmLabel = "Potvrdiť", cancelLabel = "Zrušiť", tone = "danger", choices = null }) {
+export function askConfirm({ title, message, confirmLabel = "Potvrdiť", cancelLabel = "Zrušiť", tone = "danger", choices = null }) {
   const choiceBox = $("#confirm-choices");
   choiceBox.hidden = !choices;
   choiceBox.innerHTML = choices ? choices.map((choice, index) => `<label class="confirm-choice"><input type="radio" name="confirm-choice" value="${escapeHtml(choice.value)}"${index === 0 ? " checked" : ""}><span><strong>${escapeHtml(translateUi(choice.label))}</strong><small>${escapeHtml(translateUi(choice.hint || ""))}</small></span></label>`).join("") : "";
@@ -19,7 +24,7 @@ function askConfirm({ title, message, confirmLabel = "Potvrdiť", cancelLabel = 
   });
 }
 
-function confirmChoice() {
+export function confirmChoice() {
   const picked = document.querySelector('#confirm-choices input[name="confirm-choice"]:checked');
   return picked ? picked.value : "";
 }

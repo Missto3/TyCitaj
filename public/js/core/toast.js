@@ -1,5 +1,9 @@
 // Toast messages.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./format.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "./dom.js";
+import { setToastTimeout, toastTimeout } from "./state.js";
 
 const TOAST_ICONS = {
   ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>',
@@ -7,7 +11,7 @@ const TOAST_ICONS = {
 };
 
 // Tón oznámenia: "ok" potvrdenie, "warn" niečo treba opraviť. Bez tónu sa odhadne z textu.
-function showToast(message, tone = "") {
+export function showToast(message, tone = "") {
   const toast = $("#toast");
   const kind = tone || (/nepodaril|zlyhal|neplatn|nenašl|najprv|zadaj|vyber |musí|iba |príliš|vyžaduje|neodpoved|nepodporuje|failed|could not|first |enter |choose /i.test(String(message)) ? "warn" : "ok");
   toast.dataset.tone = kind;
@@ -21,10 +25,10 @@ function showToast(message, tone = "") {
     (activeDialog || document.body).appendChild(toast);
   }
   clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => {
+  setToastTimeout(setTimeout(() => {
     toast.classList.remove("show");
     if (typeof toast.hidePopover === "function" && toast.matches(":popover-open")) toast.hidePopover();
-  }, 4500);
+  }, 4500));
 }
 
 if (typeof $("#toast").showPopover !== "function") {

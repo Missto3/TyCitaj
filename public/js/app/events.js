@@ -1,5 +1,10 @@
 // Event listeners that do not belong to one feature.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./navigation.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "../core/dom.js";
+import { closeShelfFilterPanels } from "../features/shelves.js";
+import { render } from "./render.js";
 
 $("#search").addEventListener("input", render);
 

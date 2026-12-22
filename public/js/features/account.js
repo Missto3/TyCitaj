@@ -1,5 +1,28 @@
 // Sign-in, account profile and nickname.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "../core/android-bridge.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "../core/dom.js";
+import { profileDialog } from "../core/elements.js";
+import {
+  currentAccount, demoMode, offlineStorageAvailable, offlineStore, setBooks, setCurrentAccount, setCustomShelves,
+  setShelvesLoaded
+} from "../core/state.js";
+import { showToast } from "../core/toast.js";
+import {
+  cacheOfflineValue, getPendingChanges, offlineCacheKey, readOfflineBooks, readOfflineCache, renderSyncBanner,
+  syncPendingChanges, updateSyncStatus
+} from "../core/offline-queue.js";
+import {
+  commitLocalLibrary, driveMode, driveSync, localLibrary, openDriveLibrary, readLocalLibrary, setDriveMode, setDriveToken,
+  setLocalLibrary
+} from "../core/drive-sync.js";
+import { api } from "../core/api.js";
+import { pollMartinusJob } from "./catalog-sync.js";
+import { setBrandSources, setShopLookup } from "./ratings.js";
+import { openPendingSharedList, scheduleShareRefresh, syncFollowedShelves } from "./shelf-sharing.js";
+import { applyNativeTimerEvents, pullTimer, restoreTimer, runPendingTimerAction, setTimerActionsReady } from "./reading-timer.js";
+import { loadBooks, render } from "../app/render.js";
 
 function showAuthScreen(message, detail, configured, canRetry = false, landing = false) {
   $("#app-shell").hidden = true;
@@ -14,11 +37,11 @@ function showAuthScreen(message, detail, configured, canRetry = false, landing =
 }
 
 function applyAccountProfile(user) {
-  currentAccount = {
+  setCurrentAccount({
     email: String(user.email || "").trim().toLowerCase(),
     name: user.name || "Čitateľ",
     picture: user.picture || ""
-  };
+  });
   $("#profile-email").textContent = currentAccount.email;
   renderAccountName();
   [["#account-avatar", "#account-avatar-placeholder"], ["#profile-avatar", "#profile-avatar-placeholder"]]
@@ -62,11 +85,11 @@ function googleFirstName() {
 }
 
 // Meno pri zdieľanej poličke: celá prezývka, inak krstné meno z Google účtu.
-function shareOwnerName() {
+export function shareOwnerName() {
   return accountNickname() || googleFirstName();
 }
 
-function renderAccountName() {
+export function renderAccountName() {
   if (!currentAccount) return;
   const nickname = accountNickname();
   if (nickname) localStorage.setItem(nicknameKey(), nickname);
@@ -101,13 +124,13 @@ async function showOfflineAccount(cause) {
     if (!cachedBooks) return false;
     applyAccountProfile(savedAccount);
     if (savedLibrary) {
-      driveMode = true;
-      localLibrary = savedLibrary;
-      customShelves = savedLibrary.shelves;
-      shelvesLoaded = true;
+      setDriveMode(true);
+      setLocalLibrary(savedLibrary);
+      setCustomShelves(savedLibrary.shelves);
+      setShelvesLoaded(true);
       renderAccountName();
     }
-    books = cachedBooks;
+    setBooks(cachedBooks);
     render();
     restoreTimer();
     $("#app-shell").hidden = false;
@@ -121,7 +144,7 @@ async function showOfflineAccount(cause) {
   }
 }
 
-async function initializeAuth() {
+export async function initializeAuth() {
   const params = new URLSearchParams(window.location.search);
   const authError = params.get("auth");
   const nativeAuthError = sessionStorage.getItem("tycitaj-native-login-error");
@@ -149,7 +172,7 @@ async function initializeAuth() {
     }
     if (status.authenticated) sessionStorage.removeItem("tycitaj-native-login-error");
     if (!status.authenticated) {
-      currentAccount = null;
+      setCurrentAccount(null);
       showAuthScreen(
         messages[authError] || "Prihlás sa Google účtom, ktorý má prístup do tejto knižnice.",
         nativeAuthError || "Prístup je obmedzený na Gmail nastavený v konfigurácii aplikácie.",
@@ -163,8 +186,8 @@ async function initializeAuth() {
 
     applyAccountProfile(status.user);
     setBrandSources(status.features && status.features.brandSources);
-    shopLookup = Boolean(status.features && status.features.lookup);
-    driveMode = Boolean(status.features && status.features.drive);
+    setShopLookup(Boolean(status.features && status.features.lookup));
+    setDriveMode(Boolean(status.features && status.features.drive));
     if (driveMode) currentAccount.drive = true;
     try {
       await cacheOfflineValue("lastAccount", currentAccount);
@@ -184,7 +207,7 @@ async function initializeAuth() {
     $("#app-shell").hidden = false;
     void openPendingSharedList().finally(() => syncFollowedShelves());
     $("#auth-screen").hidden = true;
-    timerActionsReady = true;
+    setTimerActionsReady(true);
     void applyNativeTimerEvents().finally(runPendingTimerAction);
   } catch (error) {
     if (await showOfflineAccount(error)) return;
@@ -264,9 +287,9 @@ $("#logout-button").addEventListener("click", async () => {
     }
     await api("/api/auth/logout", { method: "POST" });
     if (offlineStorageAvailable && currentAccount) await offlineStore.deleteCache(offlineCacheKey("library", currentAccount.email)).catch(() => {});
-    localLibrary = null;
-    driveMode = false;
-    driveToken = null;
+    setLocalLibrary(null);
+    setDriveMode(false);
+    setDriveToken(null);
     if (offlineStorageAvailable && currentAccount) {
       await offlineStore.clearAccount(currentAccount.email);
       await offlineStore.deleteCache("lastAccount");

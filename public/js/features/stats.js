@@ -1,5 +1,21 @@
 // Statistics: period, calendar, charts, records, detail dialogs.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./book-list.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { translateUi, uiLocale } from "../core/i18n.js";
+import { setStatsDetailData, statsDetailData, statsDetailDialog } from "../core/elements.js";
+import {
+  books, calendarMonth, readingHistoryVisible, setCalendarMonth, setStatsAnchor, setStatsPeriod,
+  statsAnchor, statsPeriod
+} from "../core/state.js";
+import { CHEVRON_LEFT, CHEVRON_RIGHT } from "../core/icons.js";
+import { dayKey, formatBookCount, formatDayCount, formatReadingDuration, localDayNumber, shortDate } from "../core/format.js";
+import { showToast } from "../core/toast.js";
+import { bookActivityTime, bookCompletedTime, bookGenres } from "../core/book-model.js";
+import { listFilters, setListFilters } from "./book-list.js";
+import { openBookDetails } from "./book-details.js";
+import { render } from "../app/render.js";
 
 function isInStatsPeriod(date, period) {
   if (period === "all") return true;
@@ -17,7 +33,7 @@ function getAnnualGoal() {
   return Number.isInteger(saved) && saved >= 1 && saved <= 500 ? saved : 24;
 }
 
-function scrollHeatmapToNow() {
+export function scrollHeatmapToNow() {
   const scroller = $("#stats-heatmap").parentElement;
   scroller.scrollLeft = scroller.scrollWidth;
 }
@@ -219,7 +235,7 @@ function renderStatsInsights(period, sessions, completedList, allSessions) {
 }
 
 // Dni (lokálny kalendár), v ktoré je zapísané čítanie.
-function readingDayNumbers() {
+export function readingDayNumbers() {
   const dayNumbers = new Set();
   for (const book of books) {
     for (const session of Array.isArray(book.sessions) ? book.sessions : []) {
@@ -232,7 +248,7 @@ function readingDayNumbers() {
   return dayNumbers;
 }
 
-function getReadingStreaks() {
+export function getReadingStreaks() {
   const dayNumbers = readingDayNumbers();
 
   const sortedDays = [...dayNumbers].sort((left, right) => left - right);
@@ -256,7 +272,7 @@ function getReadingStreaks() {
   return { current, longest };
 }
 
-function renderReadingStats() {
+export function renderReadingStats() {
   const period = statsPeriod;
   const allSessions = books.flatMap((book) =>
     (Array.isArray(book.sessions) ? book.sessions : []).map((session, index) => {
@@ -291,9 +307,9 @@ function renderReadingStats() {
     return completedTime > 0 && isInStatsPeriod(new Date(completedTime), period);
   }).sort((left, right) => bookCompletedTime(right) - bookCompletedTime(left));
   const completedBooks = completedList.length;
-  statsDetailData = { period, sessions, completedList };
+  setStatsDetailData({ period, sessions, completedList });
   // Pri mesačnom období kalendár ukazuje ten istý mesiac ako štatistiky.
-  if (period === "month") calendarMonth = { ...statsAnchor };
+  if (period === "month") setCalendarMonth({ ...statsAnchor });
   $("#calendar-block").dataset.period = period;
   // Celé obdobie kalendár nemá: nie je tam mesiac ani rok, ktorý by ukazoval.
   $("#calendar-toggle").hidden = period === "all";
@@ -563,8 +579,7 @@ function animateStats() {
 }
 
 document.querySelectorAll("[data-stats-period]").forEach((button) => button.addEventListener("click", () => {
-  statsPeriod = button.dataset.statsPeriod;
-  showAllReadingHistory = false;
+  setStatsPeriod(button.dataset.statsPeriod);
   document.querySelectorAll("[data-stats-period]").forEach((option) => {
     option.setAttribute("aria-pressed", String(option === button));
   });
@@ -583,11 +598,11 @@ document.querySelectorAll("[data-stats-period]").forEach((button) => button.addE
 
 const shiftStatsPeriod = (step) => {
   if (statsPeriod === "year") {
-    statsAnchor = { year: statsAnchor.year + step, month: statsAnchor.month };
+    setStatsAnchor({ year: statsAnchor.year + step, month: statsAnchor.month });
   } else {
     const moved = new Date(statsAnchor.year, statsAnchor.month + step, 1);
-    statsAnchor = { year: moved.getFullYear(), month: moved.getMonth() };
-    calendarMonth = { ...statsAnchor };
+    setStatsAnchor({ year: moved.getFullYear(), month: moved.getMonth() });
+    setCalendarMonth({ ...statsAnchor });
   }
   renderReadingStats();
 };
@@ -621,10 +636,10 @@ $("#period-dialog").addEventListener("click", (event) => {
   const month = event.target.closest("[data-pick-month]");
   if (!year && !month) return;
   if (year) {
-    statsAnchor = { year: Number(year.dataset.pickYear), month: statsAnchor.month };
+    setStatsAnchor({ year: Number(year.dataset.pickYear), month: statsAnchor.month });
   } else {
-    calendarMonth = { year: periodPick.year, month: Number(month.dataset.pickMonth) };
-    if (periodPick.target === "stats") statsAnchor = { ...calendarMonth };
+    setCalendarMonth({ year: periodPick.year, month: Number(month.dataset.pickMonth) });
+    if (periodPick.target === "stats") setStatsAnchor({ ...calendarMonth });
   }
   $("#period-dialog").close();
   renderReadingStats();
@@ -639,7 +654,7 @@ $("#stats-heatmap").addEventListener("click", (event) => {
   const step = event.target.closest("[data-cal-step]");
   if (!step) return;
   const moved = new Date(calendarMonth.year, calendarMonth.month + Number(step.dataset.calStep), 1);
-  calendarMonth = { year: moved.getFullYear(), month: moved.getMonth() };
+  setCalendarMonth({ year: moved.getFullYear(), month: moved.getMonth() });
   renderReadingStats();
 });
 
@@ -652,8 +667,8 @@ $("#stats-genres").addEventListener("click", openRankFromClick);
 
 $("#stats-authors").addEventListener("click", openRankFromClick);
 
-const showLibraryFiltered = (kind, key) => {
-  listFilters = { search: kind === "author" ? key : "", status: "", genre: kind === "genre" ? key : "", ownership: "", format: "", sort: listFilters.sort };
+export const showLibraryFiltered = (kind, key) => {
+  setListFilters({ search: kind === "author" ? key : "", status: "", genre: kind === "genre" ? key : "", ownership: "", format: "", sort: listFilters.sort });
   $("#list-search").value = listFilters.search;
   document.querySelector('.nav button[data-view="list"]').click();
   render();

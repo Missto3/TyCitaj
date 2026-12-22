@@ -1,7 +1,12 @@
 // api(): one entry point for server and local library requests.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-async function api(url, options = {}) {
+import "./drive-sync.js"; // load order, see docs/ARCHITECTURE.md
+import { currentAccount, offlineStorageAvailable } from "./state.js";
+import { queueBookMutation, readOfflineBooks } from "./offline-queue.js";
+import { driveMode, isLocalLibraryRequest, localLibrary, localLibraryApi } from "./drive-sync.js";
+
+export async function api(url, options = {}) {
   const method = (options.method || "GET").toUpperCase();
   if (driveMode && localLibrary && isLocalLibraryRequest(url, method)) return localLibraryApi(url, method, options);
   if (url.startsWith("/api/import") && method !== "GET" && !navigator.onLine) {

@@ -1,12 +1,35 @@
 // render() and loadBooks(): redraw of the whole app after a data change.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-function render() {
+import "../features/demo.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { books, currentAccount, offlineStorageAvailable, shelvesLoaded } from "../core/state.js";
+import {
+  bookActivityTime, bookCompletedTime, bookStatusClass, daysUntil, foldText, formatCompletedDate, ownershipText, progress,
+  statusBadge
+} from "../core/book-model.js";
+import {
+  cacheOfflineValue, getPendingChanges, offlineCacheKey, readOfflineBooks, renderSyncBanner, setLocalBooks, updateSyncStatus
+} from "../core/offline-queue.js";
+import { driveMode, localLibrary } from "../core/drive-sync.js";
+import { api } from "../core/api.js";
+import { syncHomeWidget } from "../core/android-bridge.js";
+import { readMartinusInfoCache, updateMartinusSyncIdleStatus } from "../features/catalog-sync.js";
+import { loanShortLabel, loanTag, renderLoanBanner, syncLoanReminders } from "../features/loans.js";
+import { cardRatingMarkup, ratingSourceButton } from "../features/ratings.js";
+import { loadShelves, updateShelfFilterControls } from "../features/shelves.js";
+import { renderSpineShelf, shelfSpineView } from "../features/shelf-3d.js";
+import { filteredListBooks, listSelect, renderListFilterOptions, renderListSelectBar } from "../features/book-list.js";
+import { renderReadingStats } from "../features/stats.js";
+import { renderReaderLevel } from "../features/reader-level.js";
+import { updateTimerDisplay } from "../features/reading-timer.js";
+import { renderTimerBooks } from "../features/timer-book-picker.js";
+
+export function render() {
   renderLoanBanner();
   void syncLoanReminders();
   const read = books.filter((book) => book.status === "Prečítané").length;
   const owned = books.filter((book) => book.ownership === "Vlastním").length;
-  const reading = books.filter((book) => book.status === "Čítam").length;
   const minutes = books.reduce((total, book) => total + (book.sessions || []).reduce((sum, session) => sum + (Number(session.minutes) || 0), 0), 0);
   $("#stats").innerHTML = [
     ["V knižnici", books.length, "kníh"],
@@ -96,7 +119,7 @@ function render() {
   updateMartinusSyncIdleStatus();
 }
 
-async function loadBooks() {
+export async function loadBooks() {
   if (driveMode && localLibrary) {
     setLocalBooks(localLibrary.books);
     return;

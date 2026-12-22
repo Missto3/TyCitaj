@@ -1,5 +1,18 @@
 // Star rating: display, drag input, external rating sources.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./loans.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { uiLocale } from "../core/i18n.js";
+import { bookDetailsDialog } from "../core/elements.js";
+import { books } from "../core/state.js";
+import { showToast } from "../core/toast.js";
+import { syncDropdown } from "../core/dropdown.js";
+import { api } from "../core/api.js";
+import { martinusIsbn } from "./catalog-sync.js";
+import { openBookDetails } from "./book-details.js";
+import { isMartinusUrl } from "./book-form.js";
+import { loadBooks, render } from "../app/render.js";
 
 function bookRatingInfo(book, cache) {
   if (Number(book.rating) > 0) return { value: Number(book.rating), own: true };
@@ -11,7 +24,7 @@ function bookRatingInfo(book, cache) {
 }
 
 // Na kartičke sú hviezdičky vždy hodnotením čitateľa; hodnotenie z Martinusu je pri tlačidle M.
-function cardRatingMarkup(book) {
+export function cardRatingMarkup(book) {
   const value = Math.max(0, Math.min(5, Number(book.rating) || 0));
   const label = value ? value.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : "";
   return `<div class="card-rating is-own${value ? "" : " is-empty"}" title="${value ? "Moje hodnotenie" : "Zatiaľ bez môjho hodnotenia"}"><span class="rating-stars" aria-hidden="true">${starRow(value)}</span>${label ? `<strong>${escapeHtml(label)}</strong>` : ""}</div>`;
@@ -36,7 +49,7 @@ function starIcon(fraction) {
   return `<span class="star">${starSvg("empty")}<span class="star-fill" style="width:${starFillWidth(fraction)}">${starSvg("full")}</span></span>`;
 }
 
-function starRow(value) {
+export function starRow(value) {
   return [1, 2, 3, 4, 5].map((star) => starIcon(value - star + 1)).join("");
 }
 
@@ -46,14 +59,14 @@ function starRow(value) {
 const textMark = (text) => `<span class="source-mark" aria-hidden="true">${text}</span>`;
 
 // Martinus, Goodreads, Databáze knih a načítanie z odkazu len pre účty povolené na serveri (BRAND_SOURCES_EMAIL).
-let brandSources = localStorage.getItem("tycitaj-brand-sources") === "1";
+export let brandSources = localStorage.getItem("tycitaj-brand-sources") === "1";
 
 // Vyhľadávanie v kníhkupectve majú všetky účty; názov zdroja a odkaz naň vidia len účty so značkovými zdrojmi.
-let shopLookup = false;
+export let shopLookup = false;
 
 const BRAND_RATING_SOURCES = ["martinus", "databazeknih", "goodreads"];
 
-function setBrandSources(enabled) {
+export function setBrandSources(enabled) {
   brandSources = Boolean(enabled);
   localStorage.setItem("tycitaj-brand-sources", brandSources ? "1" : "0");
   // Bez značkových zdrojov sa dá načítať len odkaz z Google Books.
@@ -67,7 +80,7 @@ function availableRatingSources() {
   return Object.keys(RATING_SOURCES).filter((id) => brandSources || !BRAND_RATING_SOURCES.includes(id));
 }
 
-const RATING_SOURCES = {
+export const RATING_SOURCES = {
   martinus: { name: "Martinus (SK)", mark: '<img src="/images/martinus-mark.png" alt="" aria-hidden="true">', search: "https://www.martinus.sk/search?q=", isbn: true },
   databazeknih: { name: "Databáze knih (CZ/SK)", mark: textMark("DK"), search: "https://www.databazeknih.cz/search?q=" },
   goodreads: { name: "Goodreads", mark: textMark("GR"), search: "https://www.goodreads.com/search?q=", isbn: true },
@@ -77,7 +90,7 @@ const RATING_SOURCES = {
 };
 
 // Predvolený zdroj podľa jazyka zariadenia; používateľ si ho môže zmeniť v profile.
-function ratingSource() {
+export function ratingSource() {
   const saved = localStorage.getItem("tycitaj-rating-source");
   if (availableRatingSources().includes(saved)) return saved;
   if (!brandSources) return "google";
@@ -85,7 +98,7 @@ function ratingSource() {
   return { sk: "martinus", cs: "databazeknih" }[language] || "goodreads";
 }
 
-function externalRating(book, cache) {
+export function externalRating(book, cache) {
   const id = ratingSource();
   const source = RATING_SOURCES[id];
   const isbn = source.isbn ? martinusIsbn(book) : "";
@@ -102,7 +115,7 @@ function externalRating(book, cache) {
   return { source, value: Number(entry.value) > 0 ? Number(entry.value) : 0, url: entry.url || `${source.search}${query}` };
 }
 
-function ratingSourceButton(book, cache) {
+export function ratingSourceButton(book, cache) {
   const { source, value } = externalRating(book, cache);
   const score = value ? `<span class="martinus-score">${escapeHtml(value.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }))}<i aria-hidden="true">${starSvg("full")}</i></span>` : "";
   const label = value ? `Hodnotenie ${value.toLocaleString(uiLocale())} z 5` : "Otvoriť knihu";
@@ -127,7 +140,7 @@ function ratingFillWidths(value) {
   return [1, 2, 3, 4, 5].map((star) => starFillWidth(value - star + 1));
 }
 
-function myRatingMarkup(book) {
+export function myRatingMarkup(book) {
   const rating = Number(book.rating) || 0;
   const stars = [1, 2, 3, 4, 5].map((star) => `<span class="rs-star" aria-hidden="true">${starIcon(rating - star + 1)}</span>`).join("");
   return `<div class="bd-my-rating"><span class="bd-my-rating-title">Moje hodnotenie</span><div class="bd-rating-row"><div class="rating-slider" id="my-rating" role="slider" tabindex="0" aria-label="Moje hodnotenie knihy" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${rating}" aria-valuetext="${escapeHtml(ratingText(rating))}" data-rating="${rating}">${stars}</div><button class="bd-rating-clear" type="button" data-rating-clear${rating ? "" : " hidden"}>Zrušiť hodnotenie</button></div><span class="bd-rating-note" id="book-details-my-rating-label">${escapeHtml(ratingText(rating))}</span></div>`;
@@ -151,7 +164,7 @@ function ratingFromPointer(slider, clientX) {
   return Math.max(0.25, Math.min(5, Math.round(ratio * 5 * 4) / 4));
 }
 
-async function saveMyRating(bookId, rating) {
+export async function saveMyRating(bookId, rating) {
   const book = books.find((item) => item.id === bookId);
   if (!book || rating === (Number(book.rating) || 0)) return;
   try {
@@ -173,7 +186,7 @@ async function saveMyRating(bookId, rating) {
   }
 }
 
-function ratingMarkup(rating) {
+export function ratingMarkup(rating) {
   const value = Math.max(0, Math.min(5, rating.value));
   const label = value.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const count = rating.count ? ` · ${rating.count} hodnotení` : "";
@@ -239,3 +252,8 @@ $("#rating-source").addEventListener("change", () => {
   syncRatingSource();
   render();
 });
+
+// An imported variable is read-only: other files change these through the functions below.
+export function setShopLookup(value) {
+  shopLookup = value;
+}

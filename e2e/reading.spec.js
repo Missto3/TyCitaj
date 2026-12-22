@@ -1,0 +1,81 @@
+const { test, expect } = require("@playwright/test");
+const { openDemo, openReadingScreen, dragRuler, setReadingMinutes, themeColor } = require("./helpers");
+
+test("reading mode: goal ruler, night switch and close", async ({ page }) => {
+  const errors = await openDemo(page);
+  const appColor = await themeColor(page);
+  const screen = await openReadingScreen(page);
+
+  // Goal: 5-minute steps under the finger.
+  await expect(page.locator("#reading-goal-value")).toHaveText("Voľne");
+  await dragRuler(page, "#reading-goal-ruler", 120);
+  await expect(page.locator("#reading-goal-value")).toHaveText(/^\d+ min$/);
+  const minutes = Number((await page.locator("#reading-goal-value").textContent()).replace(/\D/g, ""));
+  expect(minutes % 5).toBe(0);
+  expect(minutes).toBeGreaterThan(0);
+
+  // Night switch recolours the system bar together with the screen.
+  const dayColor = await themeColor(page);
+  await page.locator("#reading-screen-dim").click();
+  await expect(page.locator("#reading-screen-dim")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => themeColor(page)).not.toBe(dayColor);
+  await page.locator("#reading-screen-dim").click();
+  await expect.poll(() => themeColor(page)).toBe(dayColor);
+
+  // Back to the library: screen goes away, the bar gets the app colour back.
+  await page.locator("#reading-screen-close").click();
+  await expect(screen).toBeHidden();
+  await expect.poll(() => themeColor(page)).toBe(appColor);
+  expect(errors).toEqual([]);
+});
+
+test("reading mode: the content cannot be dragged sideways", async ({ page }) => {
+  await openDemo(page);
+  const screen = await openReadingScreen(page);
+  const width = await screen.evaluate((element) => [element.scrollWidth, element.clientWidth, document.documentElement.scrollWidth, window.innerWidth]);
+  expect(width[0]).toBeLessThanOrEqual(width[1]);
+  expect(width[2]).toBeLessThanOrEqual(width[3]);
+});
+
+test("reset closes reading mode and clears the stopwatch", async ({ page }) => {
+  const errors = await openDemo(page);
+  const screen = await openReadingScreen(page);
+  await setReadingMinutes(page, 12);
+  await expect(page.locator("#reading-screen-time")).toHaveText(/^00:12:/);
+  await page.locator("#reading-screen-reset").click();
+  await page.locator("#confirm-accept").click();
+  await expect(screen).toBeHidden();
+  await expect(page.locator("#timer-display")).toHaveText(/^(00:)?00:00$/);
+  expect(errors).toEqual([]);
+});
+
+for (const mode of ["light", "dark"]) {
+  test(`saving asks for the end page and stores it (${mode})`, async ({ page }) => {
+    const errors = await openDemo(page, { mode });
+    const screen = await openReadingScreen(page);
+    await setReadingMinutes(page, 20);
+    await page.locator("#reading-screen-save").click();
+
+    // A reading is never saved without a page: the dialog comes first, prefilled with the start page.
+    const dialog = page.locator("#end-page-dialog");
+    await expect(dialog).toBeVisible();
+    const start = Number(await page.locator("#end-page-input").inputValue());
+    expect(start).toBeGreaterThan(0);
+
+    // Same page is refused.
+    await page.locator("#end-page-form button[type=submit]").click();
+    await expect(page.locator("#end-page-error")).toBeVisible();
+    await expect(dialog).toBeVisible();
+
+    // The ruler moves the page: 10 px per page.
+    await dragRuler(page, "#end-page-ruler", 250);
+    await expect(page.locator("#end-page-input")).toHaveValue(String(start + 25));
+    await page.locator("#end-page-form button[type=submit]").click();
+
+    await expect(dialog).toBeHidden();
+    await expect(screen).toBeHidden();
+    await expect(page.locator("#timer-display")).toHaveText(/^(00:)?00:00$/);
+    await expect(page.locator(".now-hero")).toContainText(String(start + 25));
+    expect(errors).toEqual([]);
+  });
+}

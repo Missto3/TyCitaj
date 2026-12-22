@@ -1,5 +1,22 @@
 // Manual reading entries: add, edit, delete.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./now-reading.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { readingSessionDialog, readingSessionForm } from "../core/elements.js";
+import {
+  books, editingSession, readingHistoryVisible, selectedBookId, setEditingSession, setReadingHistoryVisible, timer
+} from "../core/state.js";
+import { dateFieldValue, todayKey } from "../core/format.js";
+import { showToast } from "../core/toast.js";
+import { askConfirm } from "../core/dialogs.js";
+import { closeDropdowns, readDuration, setDuration, syncDropdown } from "../core/dropdown.js";
+import { api } from "../core/api.js";
+import { getReadingStreaks, renderReadingStats } from "./stats.js";
+import { askEndPage } from "./reading-timer.js";
+import { timerBookCover } from "./timer-book-picker.js";
+import { celebrateFinishedBook, celebrateStreak } from "./celebration.js";
+import { loadBooks } from "../app/render.js";
 
 function getRecordedReadingPage(book) {
   return (book && book.sessions || []).reduce((highest, session) => {
@@ -38,12 +55,12 @@ function updateReadingSessionPageLimit() {
   }
 }
 
-function openReadingSession(bookId = "", sessionIndex = null) {
-  editingSession = Number.isInteger(sessionIndex) ? { bookId, index: sessionIndex } : null;
+export function openReadingSession(bookId = "", sessionIndex = null) {
+  setEditingSession(Number.isInteger(sessionIndex) ? { bookId, index: sessionIndex } : null);
   const book = books.find((item) => item.id === (editingSession ? editingSession.bookId : bookId));
   const session = book && editingSession ? (book.sessions || [])[editingSession.index] : null;
   if (editingSession && !session) {
-    editingSession = null;
+    setEditingSession(null);
     return showToast("Tento záznam sa už nenašiel.");
   }
 
@@ -232,7 +249,7 @@ $("#reading-session-delete").addEventListener("click", deleteReadingSession);
 
 readingSessionDialog.addEventListener("close", () => {
   closeDropdowns();
-  editingSession = null;
+  setEditingSession(null);
   $("#reading-session-book").disabled = false;
 });
 
@@ -242,7 +259,7 @@ readingSessionForm.addEventListener("submit", saveReadingSession);
 
 $("#reading-history").addEventListener("click", (event) => {
   if (event.target.closest("#toggle-reading-history")) {
-    readingHistoryVisible += 10;
+    setReadingHistoryVisible(readingHistoryVisible + (10));
     renderReadingStats();
     return;
   }
@@ -268,7 +285,7 @@ $("#reading-history-toggle").addEventListener("click", () => {
   list.hidden = !list.hidden;
   $("#reading-history-toggle").setAttribute("aria-expanded", String(!list.hidden));
   if (list.hidden && readingHistoryVisible !== 5) {
-    readingHistoryVisible = 5;
+    setReadingHistoryVisible(5);
     renderReadingStats();
   }
 });

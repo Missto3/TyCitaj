@@ -1,39 +1,52 @@
 // Offline cache, queued changes, sync status and service worker registration.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-function offlineCacheKey(kind, email) {
+import "./book-model.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "./dom.js";
+import { uiLocale } from "./i18n.js";
+import {
+  books, currentAccount, demoMode, offlineStorageAvailable, offlineStorageError, offlineStore, recoveringBooks, selectedBookId,
+  serviceWorkerReady, setBooks, setOfflineStorageError, setServiceWorkerReady, setSyncCompletion, setSyncConnectionError,
+  setSyncLastError, setSyncRunning, syncCompletion, syncConnectionError, syncLastError, syncRunning
+} from "./state.js";
+import { showToast } from "./toast.js";
+import { driveError, driveMode, driveStatus, driveSync, driveSyncRunning, localLibrary, setDriveStatus } from "./drive-sync.js";
+import { scheduleShareRefresh } from "../features/shelf-sharing.js";
+import { loadBooks, render } from "../app/render.js";
+
+export function offlineCacheKey(kind, email) {
   return `${kind}:${email}`;
 }
 
-async function readOfflineCache(key) {
+export async function readOfflineCache(key) {
   if (!offlineStorageAvailable) return null;
   const record = await offlineStore.getCache(key);
   return record ? record.value : null;
 }
 
-async function cacheOfflineValue(key, value) {
+export async function cacheOfflineValue(key, value) {
   if (!offlineStorageAvailable) return;
   try {
     await offlineStore.putCache(key, value);
-    offlineStorageError = "";
+    setOfflineStorageError("");
   } catch (error) {
-    offlineStorageError = error.message;
+    setOfflineStorageError(error.message);
     console.error("Offline data could not be cached:", error);
     throw error;
   }
 }
 
-async function readOfflineBooks(email) {
+export async function readOfflineBooks(email) {
   const value = await readOfflineCache(offlineCacheKey("books", email));
   return Array.isArray(value) ? value : null;
 }
 
-async function getPendingChanges(email = currentAccount && currentAccount.email) {
+export async function getPendingChanges(email = currentAccount && currentAccount.email) {
   if (!offlineStorageAvailable || !email) return [];
   return offlineStore.getOutbox(email);
 }
 
-function renderSyncBanner(message, state, showRetry, showConflicts, showDriveAuth = false) {
+export function renderSyncBanner(message, state, showRetry, showConflicts, showDriveAuth = false) {
   const banner = $("#sync-banner");
   banner.dataset.state = state || "";
   $("#sync-message").textContent = message;
@@ -44,7 +57,7 @@ function renderSyncBanner(message, state, showRetry, showConflicts, showDriveAut
 }
 
 // Stav Google Drive v Nastaveniach: kedy sa naposledy synchronizovalo a odkaz na priečinok.
-function renderDriveSyncRow() {
+export function renderDriveSyncRow() {
   // Tlačidlo na hľadanie stratených kníh je v častých otázkach, nie v riadku Google Drive.
   const recover = $("#drive-recover");
   if (recover) {
@@ -73,7 +86,7 @@ function renderDriveSyncRow() {
   $("#drive-sync-now").disabled = Boolean(driveSyncRunning) || !navigator.onLine;
 }
 
-async function updateSyncStatus() {
+export async function updateSyncStatus() {
   renderDriveSyncRow();
   if (!currentAccount || demoMode) {
     renderSyncBanner("", "", false, false);
@@ -111,7 +124,7 @@ async function updateSyncStatus() {
   try {
     pending = await getPendingChanges();
   } catch (error) {
-    offlineStorageError = error.message;
+    setOfflineStorageError(error.message);
     console.error("Offline change queue could not be read:", error);
     renderSyncBanner("Lokálne úložisko sa nepodarilo načítať; offline zmeny nie sú dostupné.", "error", false, false);
     return;
@@ -153,7 +166,7 @@ async function updateSyncStatus() {
   }
 }
 
-function makeLocalBook(input, existing = null) {
+export function makeLocalBook(input, existing = null) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("Kniha musí byť objekt.");
   }
@@ -182,12 +195,12 @@ function makeLocalBook(input, existing = null) {
   };
 }
 
-function normalizeLocalDuplicateText(value) {
+export function normalizeLocalDuplicateText(value) {
   return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
-function isbnAs13(value) {
+export function isbnAs13(value) {
   const isbn = String(value || "").toUpperCase().replace(/[^0-9X]/g, "");
   if (/^97[89]\d{10}$/.test(isbn)) return isbn;
   if (!/^\d{9}[\dX]$/.test(isbn)) return "";
@@ -196,7 +209,7 @@ function isbnAs13(value) {
   return `${body}${(10 - (sum % 10)) % 10}`;
 }
 
-function findLocalDuplicate(candidate, excludedId = "") {
+export function findLocalDuplicate(candidate, excludedId = "") {
   const isbn = String(candidate.isbn || "").toUpperCase().replace(/[^0-9X]/g, "");
   return books.find((book) => {
     if (excludedId && book.id === excludedId) return false;
@@ -207,15 +220,15 @@ function findLocalDuplicate(candidate, excludedId = "") {
   }) || null;
 }
 
-function setLocalBooks(nextBooks) {
-  books = nextBooks.map((book) => book.format === "Papierová" ? { ...book, format: "Mäkká väzba" } : book);
+export function setLocalBooks(nextBooks) {
+  setBooks(nextBooks.map((book) => book.format === "Papierová" ? { ...book, format: "Mäkká väzba" } : book));
   render();
   scheduleShareRefresh();
   const selectedBook = books.find((book) => book.id === selectedBookId);
   if (!$("#timer-page").value && selectedBook) $("#timer-page").value = selectedBook.currentPage || "";
 }
 
-function parseBookPayload(options) {
+export function parseBookPayload(options) {
   try {
     return JSON.parse(options.body || "{}");
   } catch {
@@ -223,7 +236,7 @@ function parseBookPayload(options) {
   }
 }
 
-function createLocalId() {
+export function createLocalId() {
   if (crypto.randomUUID) return crypto.randomUUID();
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
@@ -232,14 +245,14 @@ function createLocalId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-function clearOperationConflict(operation) {
+export function clearOperationConflict(operation) {
   delete operation.conflictBook;
   delete operation.conflictReason;
   delete operation.serverBook;
   delete operation.error;
 }
 
-async function queueBookMutation(url, options) {
+export async function queueBookMutation(url, options) {
   if (!offlineStorageAvailable) {
     if (!navigator.onLine) throw new Error("Offline úložisko nie je dostupné. Zmenu sa nepodarilo uložiť.");
     const response = await fetch(url, options);
@@ -344,7 +357,7 @@ async function queueBookMutation(url, options) {
   return responseBook;
 }
 
-function replaceBookInList(list, book) {
+export function replaceBookInList(list, book) {
   const index = list.findIndex((item) => item.id === book.id);
   if (index < 0) return [book, ...list];
   const next = [...list];
@@ -352,17 +365,17 @@ function replaceBookInList(list, book) {
   return next;
 }
 
-async function syncPendingChanges(email = currentAccount && currentAccount.email) {
+export async function syncPendingChanges(email = currentAccount && currentAccount.email) {
   if (!offlineStorageAvailable || !email || !navigator.onLine) return;
   if (syncRunning) {
     await syncCompletion;
     return syncPendingChanges(email);
   }
-  syncRunning = true;
+  setSyncRunning(true);
   let completeSync;
-  syncCompletion = new Promise((resolve) => { completeSync = resolve; });
-  syncConnectionError = false;
-  syncLastError = "";
+  setSyncCompletion(new Promise((resolve) => { completeSync = resolve; }));
+  setSyncConnectionError(false);
+  setSyncLastError("");
   try {
     const pending = (await getPendingChanges(email)).sort((left, right) => left.queuedAt - right.queuedAt);
     for (const original of pending) {
@@ -386,7 +399,7 @@ async function syncPendingChanges(email = currentAccount && currentAccount.email
       try {
         response = await fetch(url, request);
       } catch {
-        syncConnectionError = true;
+        setSyncConnectionError(true);
         break;
       }
 
@@ -410,7 +423,7 @@ async function syncPendingChanges(email = currentAccount && currentAccount.email
       if (!response.ok) {
         operation.error = result.error || `Synchronizácia zlyhala (${response.status}).`;
         await offlineStore.putOutbox(operation);
-        syncLastError = operation.error;
+        setSyncLastError(operation.error);
         break;
       }
 
@@ -424,7 +437,7 @@ async function syncPendingChanges(email = currentAccount && currentAccount.email
       if (currentAccount && currentAccount.email === email) setLocalBooks(nextBooks);
     }
   } finally {
-    syncRunning = false;
+    setSyncRunning(false);
     try {
       await updateSyncStatus();
     } finally {
@@ -433,25 +446,25 @@ async function syncPendingChanges(email = currentAccount && currentAccount.email
   }
 }
 
-async function registerServiceWorker() {
+export async function registerServiceWorker() {
   if (!window.isSecureContext || !("serviceWorker" in navigator)) {
-    serviceWorkerReady = false;
+    setServiceWorkerReady(false);
     await updateSyncStatus();
     return;
   }
   try {
     await navigator.serviceWorker.register("/service-worker.js");
-    serviceWorkerReady = true;
+    setServiceWorkerReady(true);
   } catch (error) {
     console.error("Offline app cache could not be registered:", error);
-    serviceWorkerReady = false;
+    setServiceWorkerReady(false);
   }
   await updateSyncStatus();
 }
 
 $("#sync-retry").addEventListener("click", async () => {
   if (driveMode) {
-    driveStatus = "";
+    setDriveStatus("");
     await driveSync();
     return;
   }
@@ -467,7 +480,7 @@ $("#sync-retry").addEventListener("click", async () => {
         await offlineStore.putOutbox(item);
       }
     }
-    syncLastError = "";
+    setSyncLastError("");
     await syncPendingChanges();
     await loadBooks();
   } catch (error) {

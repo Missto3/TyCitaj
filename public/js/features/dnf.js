@@ -1,12 +1,21 @@
 // Did-not-finish dialog.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./reading-sessions.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { bookDetailsDialog, dnfDialog } from "../core/elements.js";
+import { books } from "../core/state.js";
+import { showToast } from "../core/toast.js";
+import { api } from "../core/api.js";
+import { openBookDetails } from "./book-details.js";
+import { loadBooks } from "../app/render.js";
 
 // ---- Nedočítaná kniha: dôvody, strana a poznámka ----
 const DNF_REASONS = ["Nezaujala ma", "Pomalé tempo", "Štýl písania", "Postavy", "Príliš náročná", "Ťažká téma", "Nie je na ňu nálada", "Iný formát by sadol viac", "Iné"];
 
 let dnfBookId = "";
 
-function openDnfDialog(book) {
+export function openDnfDialog(book) {
   dnfBookId = book.id;
   const already = book.status === "Nedočítané";
   const picked = new Set(Array.isArray(book.dnfReasons) ? book.dnfReasons : []);

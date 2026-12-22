@@ -1,5 +1,13 @@
 // Full-screen celebration of a streak or a finished book.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./dnf.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { uiLocale } from "../core/i18n.js";
+import { books } from "../core/state.js";
+import { formatBookCount, formatDayCount, localDayNumber } from "../core/format.js";
+import { readingDayNumbers } from "./stats.js";
+import { timerBookCover } from "./timer-book-picker.js";
 
 const STREAK_MILESTONES = {
   3: ["Tri dni v rade!", "Z troch dní sa rodí zvyk. Drž sa ho."],
@@ -55,7 +63,7 @@ function showCelebration({ kind, eyebrow, badge, title, message }) {
   $("#celebrate-close").focus();
 }
 
-function celebrateStreak(days, newRecord) {
+export function celebrateStreak(days, newRecord) {
   const milestone = STREAK_MILESTONES[days];
   const [title, message] = milestone || (days === 2 ?
     ["Druhý deň v rade!", "Séria sa začala. Zajtra pokračuj a nechaj ju rásť."] :
@@ -70,7 +78,7 @@ function celebrateStreak(days, newRecord) {
   });
 }
 
-function celebrateFinishedBook(book, streakDays) {
+export function celebrateFinishedBook(book, streakDays) {
   const year = new Date().getFullYear();
   const readThisYear = books.filter((item) => item.status === "Prečítané" && item.completedAt && new Date(item.completedAt).getFullYear() === year).length;
   const parts = [`„${book.title}“ pribudla medzi prečítané.`];

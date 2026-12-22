@@ -1,14 +1,16 @@
 // Interface language and the render-time Slovak to English translation.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-const uiLanguage = localStorage.getItem("tycitaj-lang") === "en" ? "en" : "sk";
+import "./dom.js"; // load order, see docs/ARCHITECTURE.md
 
-const uiLocale = () => uiLanguage === "en" ? "en-GB" : "sk-SK";
+export const uiLanguage = localStorage.getItem("tycitaj-lang") === "en" ? "en" : "sk";
+
+export const uiLocale = () => uiLanguage === "en" ? "en-GB" : "sk-SK";
 
 // ---- Angličtina ----
 // Aplikácia je písaná po slovensky; pri angličtine sa vykreslený text prekladá podľa slovníka
 // v /i18n-en.js. Kľúče so zástupkou {} alebo {n} pokrývajú vety s vloženou hodnotou.
-const translateUi = (() => {
+export const translateUi = (() => {
   const dictionary = uiLanguage === "en" && window.TYCITAJ_EN;
   if (!dictionary) return (text) => text;
   const exact = new Map();

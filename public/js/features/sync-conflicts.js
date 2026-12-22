@@ -1,5 +1,16 @@
 // Dialog for conflicts between the device and the server.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./library-repair.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { syncConflictDialog } from "../core/elements.js";
+import { books, currentAccount, offlineStorageAvailable, offlineStore } from "../core/state.js";
+import { showToast } from "../core/toast.js";
+import {
+  clearOperationConflict, getPendingChanges, readOfflineBooks, replaceBookInList, setLocalBooks, syncPendingChanges,
+  updateSyncStatus
+} from "../core/offline-queue.js";
+import { loadBooks } from "../app/render.js";
 
 function syncConflictSummary(book) {
   if (!book) return "Táto kniha už na serveri neexistuje.";

@@ -1,8 +1,22 @@
 // Borrowed and lent books: labels, due banner, reminders, return.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./cover-color.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { translateUi } from "../core/i18n.js";
+import { bookDetailsDialog } from "../core/elements.js";
+import { books } from "../core/state.js";
+import { dateFieldValue, formatDayCount, shortDate } from "../core/format.js";
+import { showToast } from "../core/toast.js";
+import { askConfirm, confirmChoice } from "../core/dialogs.js";
+import { api } from "../core/api.js";
+import { selectShelf } from "./shelves.js";
+import { openBookDetails } from "./book-details.js";
+import { updateLoanFields } from "./book-form.js";
+import { loadBooks } from "../app/render.js";
 
 // ---- Požičané knihy: od niekoho (vlastníctvo "Požičané") alebo niekomu (lentOut) ----
-function loanInfo(book) {
+export function loanInfo(book) {
   const borrowed = book.ownership === "Požičané";
   const lent = book.ownership === "Vlastním" && book.lentOut === true;
   if (!borrowed && !lent) return null;
@@ -29,29 +43,29 @@ function loanInfo(book) {
 }
 
 // Polička požičaných je rozdelená podľa smeru: "borrowed" mám ja od niekoho, "lent" má niekto odo mňa.
-function isLoanKind(book, kind) {
+export function isLoanKind(book, kind) {
   const loan = loanInfo(book);
   return Boolean(loan && loan.kind === kind);
 }
 
-function loanShortLabel(book) {
+export function loanShortLabel(book) {
   const loan = loanInfo(book);
   if (!loan) return "";
   return loan.dueText || (loan.kind === "lent" ? (loan.who ? `Požičaná: ${loan.who}` : "Požičaná niekomu") : "");
 }
 
-function loanTag(book, className = "book-list-tag") {
+export function loanTag(book, className = "book-list-tag") {
   const label = loanShortLabel(book);
   return label ? `<span class="${className} is-loan${loanInfo(book).late ? " is-late" : ""}">${escapeHtml(label)}</span>` : "";
 }
 
-function loanDay(value) {
+export function loanDay(value) {
   return value ? shortDate(new Date(`${value}T12:00:00`).getTime()) : "";
 }
 
 // Pripomienka: knihy s termínom vrátenia do troch dní alebo po termíne.
 // Je na Čítaní (úvodná obrazovka) aj na poličke, aby sa na ňu nezabudlo.
-function renderLoanBanner() {
+export function renderLoanBanner() {
   const banners = document.querySelectorAll("[data-loan-banner]");
   const due = books.map((book) => ({ book, loan: loanInfo(book) })).filter((entry) => entry.loan && entry.loan.soon)
     .sort((left, right) => left.loan.days - right.loan.days);
@@ -87,7 +101,7 @@ function renderLoanBanner() {
 // Android: notifikácia deň pred termínom vrátenia o 9:00, aj keď je aplikácia zatvorená.
 let loanRemindersState = "";
 
-async function syncLoanReminders() {
+export async function syncLoanReminders() {
   const bridge = window.TycitajAndroid;
   if (!bridge || !bridge.isNative || typeof bridge.syncLoanReminders !== "function") return;
   const reminders = books.map((book) => ({ book, loan: loanInfo(book) }))
@@ -116,7 +130,7 @@ async function syncLoanReminders() {
 
 // Vrátenie knihy. Pri požičanej knihe (napr. z knižnice) sa podľa prečítaných strán zmení aj stav:
 // dočítaná kniha je Prečítané, rozčítaná Nedočítané (so stranou pre štatistiky), nikdy neostane v stave Čítam.
-async function markLoanReturned(book) {
+export async function markLoanReturned(book) {
   const loan = book && loanInfo(book);
   if (!loan) return;
   const borrowed = loan.kind === "borrowed";

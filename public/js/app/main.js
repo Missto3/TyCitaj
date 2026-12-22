@@ -1,5 +1,15 @@
 // Start-up: first calls and intervals.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./events.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "../core/dom.js";
+import { timer } from "../core/state.js";
+import { applyAppearance } from "../core/appearance.js";
+import { registerServiceWorker } from "../core/offline-queue.js";
+import { initializeAuth } from "../features/account.js";
+import { updateTimerDisplay } from "../features/reading-timer.js";
+import { checkAppUpdate } from "../features/app-update.js";
+import { startDemo } from "../features/demo.js";
 
 applyAppearance();
 

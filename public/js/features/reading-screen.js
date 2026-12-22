@@ -1,5 +1,18 @@
 // Full-screen reading mode and its opening, closing and shelving animations.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./reading-goal.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "../core/dom.js";
+import { readingScreen } from "../core/elements.js";
+import { books, timer } from "../core/state.js";
+import { MOON_ICON, SUN_ICON } from "../core/icons.js";
+import { hslToHex, isDarkMode } from "../core/appearance.js";
+import { syncSystemBars } from "../core/android-bridge.js";
+import { coverColorKey, coverColors, loadCoverColor } from "./cover-color.js";
+import { spineCoverStyle, spineLabel } from "./shelf-3d.js";
+import { fillBook3d } from "./book-3d.js";
+import { syncReadingGoalChips } from "./reading-goal.js";
+import { releaseScreenWakeLock, requestScreenWakeLock, updateTimerDisplay } from "./reading-timer.js";
 
 // „Čítať teraz“: obálka z obrázka sa presunie do stredu, kniha sa otvorí a z jej stredu sa roztiahne režim čítania.
 // „Otvoriť čítanie“ (stopky už bežia): režim čítania sa roztiahne priamo z tlačidla, bez knihy.
@@ -14,7 +27,7 @@ document.addEventListener("click", (event) => {
 }, true);
 
 // Zapamätá si, odkiaľ sa čítanie otvára (tlačidlo a obálka knihy pri ňom), kým sú ešte na obrazovke.
-function captureReadingOpenSource() {
+export function captureReadingOpenSource() {
   const button = Date.now() - lastPressed.time < 800 ? lastPressed.element : null;
   if (!button || !button.isConnected) return (readingOpenSource = null);
   const scope = button.closest(".now-hero, .now-shelf-item, article, dialog, li");
@@ -238,7 +251,7 @@ function playBookClosing(book, finish, shelve = false) {
   };
 }
 
-function openReadingScreen() {
+export function openReadingScreen() {
   if (!timer.startedAt && !timer.elapsed) return;
   if (animateReadingOpen) {
     const quick = animateReadingOpen === "quick";
@@ -342,7 +355,7 @@ function shelveBook(layer, node, book, done) {
   setTimeout(done, 3000);
 }
 
-function closeReadingScreen() {
+export function closeReadingScreen() {
   if (readingClosing) return;
   const finish = () => {
     readingScreen.hidden = true;
@@ -361,7 +374,7 @@ function closeReadingScreen() {
 
 // Pevná paleta tónov pre farbu z obálky. Obálka sa priradí k najbližšiemu tónu, takže karta aj režim čítania
 // majú vždy vyladenú, tlmenú farbu (žiadna kričiaca ani olivová) a ladia so svetlými aj tmavými prvkami.
-const COVER_PALETTE = [
+export const COVER_PALETTE = [
   { id: "ink", hue: 214, saturation: 0.42 },
   { id: "teal", hue: 184, saturation: 0.36 },
   { id: "forest", hue: 140, saturation: 0.3 },
@@ -372,7 +385,7 @@ const COVER_PALETTE = [
   { id: "graphite", hue: 220, saturation: 0.06 }
 ];
 
-function coverTone(color) {
+export function coverTone(color) {
   if (color.s < 0.12) return COVER_PALETTE[COVER_PALETTE.length - 1];
   // Žltá a olivová (45 až 100°) patria k jantárovej; inak rozhoduje najbližší odtieň na kruhu.
   const hue = color.h >= 45 && color.h <= 100 ? 32 : color.h;
@@ -381,7 +394,7 @@ function coverTone(color) {
 }
 
 // Režim čítania vo farbe knihy: cez deň jemne tónované pozadie a akcent, v noci tmavé pozadie v odtieni obálky.
-function applyReadingScreenColor(book) {
+export function applyReadingScreenColor(book) {
   const cover = book && book.cover ? String(book.cover) : "";
   const color = cover ? coverColors[coverColorKey(cover)] : null;
   if (cover && !color) loadCoverColor(cover);
@@ -435,3 +448,8 @@ document.addEventListener("click", (event) => {
   const open = hero.querySelector("[data-read-now]");
   if (open) open.click();
 });
+
+// An imported variable is read-only: other files change these through the functions below.
+export function setAnimateReadingOpen(value) {
+  animateReadingOpen = value;
+}

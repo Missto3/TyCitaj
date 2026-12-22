@@ -203,6 +203,7 @@ Návrhy z tretieho kola: body „Pridanie knihy“ a filtre sú týmto vyriešen
 
 - **Stránka s hodnoteniami podľa krajiny**: výber v profile obsahuje Martinus, Databáze knih, Goodreads, The StoryGraph, Amazon, Lubimyczytać, LovelyBooks, Babelio, Google Books a Open Library. Predvolená sa určí z jazyka zariadenia. Číslo hodnotenia sa dá ukázať len pri Martinuse, Google Books a Open Library; ostatné stránky nemajú verejné API, tlačidlo na nich knihu vyhľadá.
 - **Slovník angličtiny** je v `public/js/i18n/en.js`. Verzie súborov dopĺňa server sám (pozri `docs/ARCHITECTURE.md`), ručne sa už nič nezvyšuje.
+- **Skripty sú ES moduly** (2026-12-22): každý súbor v `public/js/core`, `features` a `app` importuje, čo používa, a exportuje, čo používajú iné. Premenné menené z iných súborov majú setter. Poradie načítania ostalo rovnaké. Pribudli klikacie testy (`npm run test:ui`) a lint v `npm test`. Pravidlá sú v `docs/ARCHITECTURE.md`.
 
 - **Hodnotenie zo zvolenej stránky**: „Načítať údaje“ dotiahne hodnotenie a odkaz aj zo stránky zvolenej v profile, ak ju vieme čítať: Goodreads (len knihy s ISBN) a Databáze knih (ISBN alebo názov s kontrolou autora). Babelio, LovelyBooks, The StoryGraph a Amazon automatické čítanie blokujú, Lubimyczytać nevracia výsledky hľadania v stránke; pri nich tlačidlo knihu len vyhľadá.
 - **Poradie hľadania údajov** nezávisí od jazyka knihy: vždy najprv Martinus (uložený odkaz, ISBN, potom názov s kontrolou autora), chýbajúce údaje z Google Books a Open Library.

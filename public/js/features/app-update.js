@@ -1,5 +1,9 @@
 // Android app update check.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./import-export.js"; // load order, see docs/ARCHITECTURE.md
+import { confirmDialog } from "../core/elements.js";
+import { askConfirm } from "../core/dialogs.js";
 
 // Android appka: verzia na prihlasovacej stránke a v profile, upozornenie na novšie APK z GitHub Releases.
 const appUpdateLaterKey = "tycitaj-app-update-later";
@@ -38,7 +42,7 @@ function downloadAppUpdate() {
     .catch(() => { window.location.href = url; });
 }
 
-async function checkAppUpdate() {
+export async function checkAppUpdate() {
   const bridge = window.TycitajAndroid;
   if (!bridge || !bridge.isNative || typeof bridge.getAppInfo !== "function") return;
   let current = "";

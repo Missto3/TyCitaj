@@ -1,9 +1,13 @@
 // Finger-dragged ruler input (reading goal, end page).
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./dropdown.js"; // load order, see docs/ARCHITECTURE.md
+import { escapeHtml } from "./dom.js";
+import { translateUi } from "./i18n.js";
 
 // Pravítko ťahané prstom (na PC kolieskom alebo myšou): hodnota je pod značkou v strede.
 // unit = počet px na jednotku, snap = krok hodnoty. onInput beží počas ťahania, onCommit po zastavení.
-function createRuler(scroll, ticks, { unit, snap = 1, labelEvery = 10, label = String, onInput = null, onCommit = null }) {
+export function createRuler(scroll, ticks, { unit, snap = 1, labelEvery = 10, label = String, onInput = null, onCommit = null }) {
   const state = { max: -1, value: 0, user: 0, silent: 0, timer: 0 };
   const place = (value) => {
     const target = value * unit;

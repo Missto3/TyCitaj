@@ -1,5 +1,12 @@
 // Demo mode without sign-in.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./app-update.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "../core/dom.js";
+import { translateUi } from "../core/i18n.js";
+import { setDemoMode, setOfflineStorageAvailable } from "../core/state.js";
+import { createLocalId } from "../core/offline-queue.js";
+import { initializeAuth } from "./account.js";
 
 // ---- Ukážka bez prihlásenia: vymyslená knižnica a server simulovaný v prehliadači ----
 function demoLibrary() {
@@ -48,9 +55,9 @@ function demoLibrary() {
   ];
 }
 
-function startDemo() {
-  demoMode = true;
-  offlineStorageAvailable = false;
+export function startDemo() {
+  setDemoMode(true);
+  setOfflineStorageAvailable(false);
   let library = demoLibrary();
   let demoTimer = null;
   let demoShelves = [];

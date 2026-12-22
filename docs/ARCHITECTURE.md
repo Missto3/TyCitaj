@@ -1,20 +1,20 @@
 # TyCitaj architecture
 
 This is the map of the app: what lives where, and the rules for changing it. Read it before adding code, so that
-nothing is built twice. It was written on 2026-12-22, when the single 12 900-line `public/index.html` was split into files.
+nothing is built twice. It was written on 2026-12-22, when the single 12 900-line `public/index.html` was split into files; the scripts became ES modules the same day.
 
 ## How the app is built and served
 
 - `server.js` (Express) serves `public/` and the `/api` routes. There is no build step: the browser loads the files in `public/` as they are.
 - The Android app (Capacitor, `android/`) is a shell that loads the same web app from the server (`server.url` in `capacitor.config.json`).
 - `public/index.html` is markup only. Styles are in `public/css/`, scripts in `public/js/`.
-- **Asset versions are automatic.** `server.js` hashes all files in `public/` and puts the hash in place of `__ASSET_VERSION__` in `index.html` and `service-worker.js`; it also fills the offline file list (`__APP_SHELL__`) from what `index.html` loads. Never write a version number by hand. In production the hash is computed at start, so a deploy needs a server restart (the Docker rebuild does that).
+- **Asset versions are automatic.** `server.js` hashes all files in `public/` and puts the hash in place of `__ASSET_VERSION__` in `index.html` and `service-worker.js`; it also fills the offline file list (`__APP_SHELL__`) and the import map (`__IMPORT_MAP__`) from what `index.html` loads. Never write a version number by hand. In production the hash is computed at start, so a deploy needs a server restart (the Docker rebuild does that).
 
 ## Folder map
 
 ```
 public/
-  index.html            markup only: screens, dialogs, <link> and <script> tags
+  index.html            markup only: screens, dialogs, <link> and <script> tags, the list of app modules
   service-worker.js     offline cache (template, filled in by server.js)
   css/                  styles, see below
   js/
@@ -27,18 +27,23 @@ public/
 server.js               API, sign-in, book lookup, static files
 bookmory.js             Bookmory import and export
 android/                Capacitor Android project (Java plugin, widget, notifications)
-test/                   node --test: Bookmory, native sign-in, file structure
+test/                   node --test: Bookmory, native sign-in, file structure, lint
+e2e/                    Playwright: real clicks in Chrome against the demo mode
 docs/                   this file, upravy.md (change log in Slovak)
 ```
 
 ## Scripts
 
-All files in `js/core`, `js/features` and `js/app` are **classic scripts that share one global scope**, loaded by
-`index.html` in this order: platform and i18n, then `core/`, then `features/`, then `app/`. Consequences:
+All files in `js/core`, `js/features` and `js/app` are **ES modules**. Nothing is global: a file uses a name from
+another file only after importing it, and others can use only what it exports. `index.html` loads one script,
+`js/app/main.js`, which pulls in the rest. The four files in `boot/`, `platform/` and `i18n/` stay classic scripts;
+they run first and publish what they offer on `window`.
 
-- A top-level `function`, `const` or `let` is visible in every file. A name must be unique across all files (`npm test` checks it; a duplicate function once silently replaced another and broke closing of the reading screen).
-- Code that runs while a file loads (a listener registration, a start-up call) can use only what earlier files defined. Code inside functions and listeners can use anything.
-- Start-up calls belong in `app/main.js`, which loads last.
+- **Imports are plain relative paths** (`import { $ } from "../core/dom.js";`), with no version. `index.html` lists every module in a `<link rel="modulepreload">`; from that list `server.js` builds the import map that sends each import to the versioned address. So every module is fetched once, in parallel, and the offline cache holds the same addresses.
+- **Load order.** The files still run code while they load (listener registration, start-up work), and that code was written for the order of the list in `index.html`. A browser runs a module only after the modules it imports, so a file that imports a later file would otherwise run after it. To keep the order, the first import of every file is the file before it in the list: `import "./dom.js"; // load order`. `npm test` checks these lines against the list and a UI test checks the real order in the browser. The line can go once a file does nothing at load time except declare things.
+- **An imported variable is read-only.** A `let` that other files change has a setter next to it (`setBooks(value)` in `core/state.js`); inside its own file it is assigned directly. Changing the contents of an object or array (`books.push`, `timer.elapsed = 0`) needs no setter.
+- A name that is used but not imported fails only when that line runs. `npm test` runs ESLint (`no-undef`, unused imports) to catch it before that.
+- Start-up calls belong in `app/main.js`, which runs last.
 
 | File | What lives there |
 | --- | --- |
@@ -93,12 +98,12 @@ All files in `js/core`, `js/features` and `js/app` are **classic scripts that sh
 | `js/app/main.js` | Start-up: first calls and intervals. |
 
 Also: `js/boot/theme-preload.js` (mode and cached theme before the first paint), `js/platform/offline-store.js`,
-`js/platform/native-android.js` (defines `window.TycitajAndroid`), `js/i18n/en.js` (dictionary `window.TYCITAJ_EN`).
+`js/platform/native-android.js`, `js/i18n/en.js`: classic scripts, loaded by their own `<script>` tags before the app module.
 
 ### Rules for scripts
 
-1. **A feature owns its file.** Functions, feature state and the feature's `addEventListener` calls go into `js/features/<feature>.js`. Look in the table first; add a new file only for a new feature, and add its `<script>` tag to `index.html` in the right group.
-2. **Shared state** (books, account, timer, filters) is declared in `core/state.js`. State used by one feature stays in that feature's file.
+1. **A feature owns its file.** Functions, feature state and the feature's `addEventListener` calls go into `js/features/<feature>.js`. Look in the table first; add a new file only for a new feature: add its `<link rel="modulepreload">` line to `index.html` in the right group, start the file with the load order import of the file above it, and point the load order import of the file below it to the new file.
+2. **Shared state** (books, account, timer, filters) is declared in `core/state.js`. State used by one feature stays in that feature's file. Other files change a variable through its setter.
 3. **Reuse before writing.** Dialog confirmation is `askConfirm`, messages are `showToast`, a finger slider is `createRuler`, dropdowns are `syncDropdown`, formatting is in `core/format.js`, book facts (progress, status, ownership) are in `core/book-model.js`.
 4. **Timer changes** go through `persistTimer()`; never write the timer to localStorage directly.
 5. **Texts** are written in Slovak in the code and translated at render time; every new visible text needs an entry in `js/i18n/en.js`.
@@ -149,19 +154,20 @@ A later file wins over an earlier one at equal specificity, so generic rules go 
 
 ## Checks before reporting a change as done
 
-- `npm test`: Bookmory, native sign-in, and the structure checks (every file linked once, no inline style or script, no duplicate global name).
+- `npm test`: Bookmory, native sign-in, the structure checks (every file linked once, no inline style or script, every import matches an export, load order imports match `index.html`) and lint of the modules.
+- `npm run test:ui`: Playwright clicks through the demo mode in the installed Chrome: views in light and dark, English, reading mode (goal ruler, night switch, reset, save with the end page), the shelf look sheet, dialogs, module load order and the offline start. It starts its own server on port 3100 with made-up settings and an empty data folder. The tests use only what a person sees; they never read the app's variables.
 - Look at the change in a browser. The demo mode (button on the sign-in screen) needs no Google sign-in.
 - Java and XML in `android/` compile only in GitHub Actions.
 
 ## Where this is going
 
-The split of 2026-12-22 moved code without changing behaviour: the order of dependent statements was checked by a script and the
-computed style of every element was compared with the old version in 29 app states (phone and desktop, light and dark).
-What it did not change is the shared global scope. The next steps, one feature at a time and each with its own test round:
+Done on 2026-12-22: the split into files (behaviour unchanged: statement order checked by a script, computed styles compared
+with the old version in 29 app states) and the move to ES modules (done by a script from a scope analysis of every file;
+the load order is the same as before, checked in the browser).
 
-1. ES modules: each file declares what it imports and exports; shared state moves behind functions.
-2. A bundler (Vite) for production: one hashed script and stylesheet instead of about 80 requests on the first load.
+What is left, each step with its own test round:
+
+1. Load order imports: move the code that runs at load time into start functions called from `app/main.js`, file by file, and drop the load order line of that file. 27 files import a later file (mostly `render`, `loadBooks`, `openBookDetails`); those links are the places to untangle.
+2. A bundler (Vite) for production: one hashed script and stylesheet instead of about 80 requests on the first load. The modules are ready for it.
 3. CSS cascade layers (`@layer tokens, base, layout, components, features`) once the remaining order-dependent overrides are merged into their components.
-
-These follow the current practice for an app of this size: native modules and a bundler for production, tokens as custom
-properties, layers for priority. They were not done in the same step because a one-step rewrite of 13 000 lines cannot be verified on a phone.
+4. The classic scripts in `platform/` and `i18n/` as modules; large files (`stats.js`, `book-form.js`, `reading-timer.js`) split by concern; Slovak comments translated when the code around them is touched.

@@ -1,5 +1,10 @@
 // Reader level and the reader's path dialog.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./stats.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { books } from "../core/state.js";
+import { formatReadingDuration } from "../core/format.js";
 
 // Čitateľská úroveň z celkového času čítania. Úroveň N sa dosiahne po (N − 1)² × 2 hodinách: 2 h, 8 h, 18 h, 32 h…
 const READER_LEVEL_NAMES = ["Začínajúci čitateľ", "Zvedavý čitateľ", "Pravidelný čitateľ", "Knihomoľ", "Pohlcovač príbehov", "Majster strán", "Strážca knižnice", "Legenda knižnice"];
@@ -14,7 +19,7 @@ function readerLevelState() {
     next: `Do úrovne ${level + 1} chýba ${formatReadingDuration(Math.max(1, Math.ceil((to - hours) * 60)))} čítania.` };
 }
 
-function renderReaderLevel() {
+export function renderReaderLevel() {
   const state = readerLevelState();
   const text = (selector, value) => { if ($(selector).textContent !== value) $(selector).textContent = value; };
   text("#reader-level-number", String(state.level));

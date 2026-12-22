@@ -395,9 +395,13 @@ function buildAppShell() {
     hash.update(fsSync.readFileSync(file));
   }
   const version = hash.digest("hex").slice(0, 12);
-  const index = fsSync.readFileSync(path.join(publicDir, "index.html"), "utf8").replaceAll("__ASSET_VERSION__", version);
+  const page = fsSync.readFileSync(path.join(publicDir, "index.html"), "utf8").replaceAll("__ASSET_VERSION__", version);
+  // Import map: modules import each other by plain path; the map sends every such import to the versioned address,
+  // the same one the page preloads and the offline cache holds.
+  const modules = [...page.matchAll(/<link rel="modulepreload" href="(\/js\/[^"?]+)\?v=/g)].map((match) => match[1]);
+  const index = page.replace('"__IMPORT_MAP__"', JSON.stringify({ imports: Object.fromEntries(modules.map((file) => [file, `${file}?v=${version}`])) }));
   // The offline cache holds exactly what index.html loads, plus the icons and fonts.
-  const assets = [...index.matchAll(/(?:href|src)="(\/(?:css|js)\/[^"]+|\/capacitor\.js[^"]*)"/g)].map((match) => match[1]);
+  const assets = [...new Set([...index.matchAll(/(?:href|src)="(\/(?:css|js)\/[^"]+|\/capacitor\.js[^"]*)"/g)].map((match) => match[1]))];
   const shell = ["/", "/index.html", ...assets, "/manifest.webmanifest", "/favicon.svg", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png",
     ...publicFiles(path.join(publicDir, "fonts")).map((file) => `/fonts/${path.basename(file)}`)];
   const worker = fsSync.readFileSync(path.join(publicDir, "service-worker.js"), "utf8")

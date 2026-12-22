@@ -1,9 +1,19 @@
 // Colour picked from a book cover.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./catalog-sync.js"; // load order, see docs/ARCHITECTURE.md
+import { escapeHtml } from "../core/dom.js";
+import { readingScreen } from "../core/elements.js";
+import { books, demoMode, timer } from "../core/state.js";
+import { hslToHex } from "../core/appearance.js";
+import { shelfSpineView } from "./shelf-3d.js";
+import { applyReadingScreenColor, coverTone } from "./reading-screen.js";
+import { renderNowReading } from "./now-reading.js";
+import { render } from "../app/render.js";
 
 // ---- Farba z obálky: karta „Práve čítam“ preberie hlavnú farbu obálky rozčítanej knihy ----
 // Uložené farby sú len odtieň a sýtosť; tmavé odtiene pre kartu sa počítajú pri vykreslení.
-const coverColors = (() => {
+export const coverColors = (() => {
   try { return JSON.parse(localStorage.getItem("tycitaj-cover-colors") || "{}") || {}; } catch { return {}; }
 })();
 
@@ -11,7 +21,7 @@ const coverColorFailed = new Set();
 
 const coverColorPending = new Set();
 
-function coverColorKey(url) {
+export function coverColorKey(url) {
   return url.startsWith("data:") ? `data:${url.length}:${url.slice(-64)}` : url;
 }
 
@@ -79,7 +89,7 @@ function rememberCoverColor(key, color) {
   }
 }
 
-function loadCoverColor(url) {
+export function loadCoverColor(url) {
   const key = coverColorKey(url);
   // Staršie uložené farby nemajú farbu okraja (e); tie sa načítajú znova.
   if ((coverColors[key] && coverColors[key].e) || coverColorFailed.has(key) || coverColorPending.has(key)) return;
@@ -126,7 +136,7 @@ function loadCoverColor(url) {
   image.src = url;
 }
 
-function coverHeroStyle(book) {
+export function coverHeroStyle(book) {
   if (!book.cover) return "";
   const url = String(book.cover).replace(/["'\\\r\n()]/g, (char) => encodeURIComponent(char));
   const color = coverColors[coverColorKey(book.cover)];

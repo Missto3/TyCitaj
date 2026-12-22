@@ -1,5 +1,10 @@
 // Light and dark mode and colour themes computed from the design tokens.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./ruler.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "./dom.js";
+import { uiLanguage } from "./i18n.js";
+import { syncSystemBars } from "./android-bridge.js";
 
 // ---- Vzhľad: tmavý režim aj farebné témy sa počítajú z jednej základnej palety ----
 // Farby v CSS sú premenné s rolou v názve: --b-* pozadie, --t-* text, --l-* linka, --s-* tieň.
@@ -19,7 +24,7 @@ const DIM_COLORS = ["9dbb98", "1d211c", "353b32", "262b24", "3b4137", "a5a99b"];
 const tokenSheet = [...document.styleSheets].find((sheet) => sheet.href && new URL(sheet.href).pathname === "/css/tokens.css");
 const themeTokens = tokenSheet ? [...tokenSheet.cssRules[0].style].filter((name) => /^--[btlsg]-[0-9a-f]{6,8}$/.test(name)) : [];
 
-function hexToHsl(hex) {
+export function hexToHsl(hex) {
   const red = Number.parseInt(hex.slice(0, 2), 16) / 255;
   const green = Number.parseInt(hex.slice(2, 4), 16) / 255;
   const blue = Number.parseInt(hex.slice(4, 6), 16) / 255;
@@ -33,7 +38,7 @@ function hexToHsl(hex) {
   return [hue * 60, saturation, lightness, chroma];
 }
 
-function hslToHex(hue, saturation, lightness) {
+export function hslToHex(hue, saturation, lightness) {
   const amount = saturation * Math.min(lightness, 1 - lightness);
   const channel = (offset) => {
     const k = (offset + hue / 30) % 12;
@@ -74,12 +79,12 @@ function themeColor(token, dark, theme) {
   return `${hslToHex(hue, saturation, lightness)}${hex.slice(6)}`;
 }
 
-function isDarkMode() {
+export function isDarkMode() {
   const mode = localStorage.getItem("tycitaj-mode") || "auto";
   return mode === "dark" || (mode !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
 }
 
-function applyAppearance() {
+export function applyAppearance() {
   const dark = isDarkMode();
   const mode = localStorage.getItem("tycitaj-mode") || "auto";
   const theme = THEMES.find((item) => item.id === localStorage.getItem("tycitaj-theme")) || THEMES[0];

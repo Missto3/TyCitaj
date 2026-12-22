@@ -1,31 +1,48 @@
 // Library stored on the device and synced to the user's Google Drive.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./offline-queue.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "./dom.js";
+import {
+  currentAccount, offlineStorageAvailable, offlineStore, setBooks, setCustomShelves, setShelvesLoaded, timer
+} from "./state.js";
+import { showToast } from "./toast.js";
+import { bookGenres, bookTime } from "./book-model.js";
+import {
+  cacheOfflineValue, createLocalId, findLocalDuplicate, getPendingChanges, makeLocalBook, offlineCacheKey, parseBookPayload,
+  readOfflineCache, renderDriveSyncRow, setLocalBooks, syncPendingChanges, updateSyncStatus
+} from "./offline-queue.js";
+import { api } from "./api.js";
+import { renderAccountName } from "../features/account.js";
+import { mergeDuplicateBooks, recoverLostBooks, repairCompletionDates, sameBookIdentity } from "../features/library-repair.js";
+import { adoptRemoteTimer, noteServerTime } from "../features/reading-timer.js";
+import { render } from "../app/render.js";
 
 // ---- Knižnica v zariadení a na Google Drive používateľa ----
 // Knižnica (knihy, poličky, stopky) je uložená v zariadení (IndexedDB) a synchronizuje sa so súborom
 // TyCitaj/library.json na Google Drive používateľa. Server knižnicu nevidí: dá len krátkodobý prístup k Drive.
 // Zmeny z viacerých zariadení sa spájajú po knihách (novšia úprava vyhráva), vymazané knihy si pamätajú čas vymazania.
-const DRIVE_FILES = "https://www.googleapis.com/drive/v3/files";
+export const DRIVE_FILES = "https://www.googleapis.com/drive/v3/files";
 
 const DRIVE_UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
 
-let driveMode = false;
+export let driveMode = false;
 
-let localLibrary = null;
+export let localLibrary = null;
 
 let driveToken = null;
 
-let driveStatus = "";
+export let driveStatus = "";
 
-let driveError = "";
+export let driveError = "";
 
-let driveSyncRunning = null;
+export let driveSyncRunning = null;
 
 let driveSyncAgain = false;
 
 let driveSyncTimer = 0;
 
-let driveLastSyncAt = 0;
+export let driveLastSyncAt = 0;
 
 let catalogQueue = new Map();
 
@@ -37,7 +54,7 @@ function emptyLocalLibrary() {
   return { version: 2, books: [], deleted: {}, shelves: [], shelvesUpdatedAt: "", timer: null, profile: null, changeSeq: 0, syncedSeq: 0, driveFileId: "", driveFolderId: "", driveVersion: "", migrated: false, legacyCleanup: false };
 }
 
-async function readLocalLibrary(email) {
+export async function readLocalLibrary(email) {
   try {
     const saved = await readOfflineCache(offlineCacheKey("library", email));
     return saved && Array.isArray(saved.books) ? { ...emptyLocalLibrary(), ...saved } : null;
@@ -47,7 +64,7 @@ async function readLocalLibrary(email) {
   }
 }
 
-async function saveLocalLibrary() {
+export async function saveLocalLibrary() {
   if (!currentAccount || !localLibrary || !offlineStorageAvailable) return;
   try {
     await cacheOfflineValue(offlineCacheKey("library", currentAccount.email), localLibrary);
@@ -56,7 +73,7 @@ async function saveLocalLibrary() {
   }
 }
 
-function scheduleDriveSync(delay = 1500) {
+export function scheduleDriveSync(delay = 1500) {
   clearTimeout(driveSyncTimer);
   driveSyncTimer = setTimeout(() => { void driveSync(); }, delay);
 }
@@ -64,7 +81,7 @@ function scheduleDriveSync(delay = 1500) {
 // Hromadné zmeny (zdieľaná polička so 150 knihami): uloženie, prekreslenie a synchronizácia až raz na konci.
 let libraryBatch = null;
 
-async function withLibraryBatch(work) {
+export async function withLibraryBatch(work) {
   if (libraryBatch || !(driveMode && localLibrary)) return work();
   libraryBatch = [];
   try {
@@ -76,12 +93,12 @@ async function withLibraryBatch(work) {
   }
 }
 
-async function commitLocalLibrary(changedBooks = []) {
+export async function commitLocalLibrary(changedBooks = []) {
   if (libraryBatch) {
     libraryBatch.push(...changedBooks);
     libraryBatch.touched = true;
     // Kontrola duplicít počas dávky musí vidieť už pridané knihy; prekreslí sa až na konci.
-    books = localLibrary.books;
+    setBooks(localLibrary.books);
     return;
   }
   localLibrary.changeSeq += 1;
@@ -120,14 +137,14 @@ async function flushCatalogContribution() {
   }
 }
 
-function isLocalLibraryRequest(url, method) {
+export function isLocalLibraryRequest(url, method) {
   const path = url.split("?")[0];
   if (/^\/api\/books(\/[^/]+)?$/.test(path) || path === "/api/shelves") return true;
   if (url === "/api/export" && method === "GET") return true;
   return path === "/api/import" && method === "POST";
 }
 
-async function localLibraryApi(url, method, options) {
+export async function localLibraryApi(url, method, options) {
   const library = localLibrary;
   const path = url.split("?")[0];
   const bookPath = path.match(/^\/api\/books(?:\/([^/]+))?$/);
@@ -214,7 +231,7 @@ async function driveAccessToken() {
   return result.accessToken;
 }
 
-async function driveFetch(url, options = {}, retry = true) {
+export async function driveFetch(url, options = {}, retry = true) {
   const token = await driveAccessToken();
   const response = await fetch(url, { ...options, headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` } });
   if (response.status === 401 && retry) {
@@ -391,7 +408,7 @@ function libraryFingerprint(library) {
   ]);
 }
 
-async function driveSync() {
+export async function driveSync() {
   if (!driveMode || !localLibrary || !currentAccount) return;
   if (driveSyncRunning) {
     driveSyncAgain = true;
@@ -434,7 +451,7 @@ async function driveSync() {
       await saveLocalLibrary();
       if (changedHere) {
         setLocalBooks(localLibrary.books);
-        customShelves = localLibrary.shelves;
+        setCustomShelves(localLibrary.shelves);
         render();
         renderAccountName();
         const remoteTimer = localLibrary.timer;
@@ -522,7 +539,7 @@ async function finishLegacyMigration() {
   }
 }
 
-async function openDriveLibrary() {
+export async function openDriveLibrary() {
   const email = currentAccount.email;
   // Po opätovnom pripojení ostáva knižnica z pamäte (môže v nej bežať synchronizácia).
   if (!localLibrary || localLibrary.email !== email) localLibrary = { ...(await readLocalLibrary(email) || emptyLocalLibrary()), email };
@@ -535,8 +552,8 @@ async function openDriveLibrary() {
     console.warn(`Knižnica: opravených ${repaired.changed} kníh s rovnakým ID.`);
   }
   setLocalBooks(localLibrary.books);
-  customShelves = localLibrary.shelves;
-  shelvesLoaded = true;
+  setCustomShelves(localLibrary.shelves);
+  setShelvesLoaded(true);
   render();
   // Nové zariadenie: počká na knižnicu z Drive. Inak sa zobrazí hneď a synchronizuje sa na pozadí.
   const syncing = driveSync();
@@ -571,3 +588,20 @@ $("#drive-sync-now").addEventListener("click", async () => {
 $("#drive-recover").addEventListener("click", () => { void recoverLostBooks(true).then(() => repairCompletionDates(true)); });
 
 window.addEventListener("online", () => { if (driveMode) scheduleDriveSync(500); });
+
+// An imported variable is read-only: other files change these through the functions below.
+export function setDriveStatus(value) {
+  driveStatus = value;
+}
+
+export function setDriveMode(value) {
+  driveMode = value;
+}
+
+export function setLocalLibrary(value) {
+  localLibrary = value;
+}
+
+export function setDriveToken(value) {
+  driveToken = value;
+}

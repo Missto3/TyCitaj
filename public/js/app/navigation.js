@@ -1,5 +1,13 @@
 // Tabs, back button history and overlays.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./render.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "../core/dom.js";
+import { readingScreen } from "../core/elements.js";
+import { statsPeriod } from "../core/state.js";
+import { showToast } from "../core/toast.js";
+import { scrollHeatmapToNow } from "../features/stats.js";
+import { closeReadingScreen } from "../features/reading-screen.js";
 
 // Logo vľavo hore vráti na hlavnú stránku (Čítanie).
 {
@@ -14,7 +22,7 @@
   });
 }
 
-function showView(view) {
+export function showView(view) {
   const button = document.querySelector(`.nav button[data-view="${view}"]`);
   if (button) button.click();
 }

@@ -1,8 +1,18 @@
 // 3D shelf with spines, its look (wood, wall, lights, figures, order) and the look sheet.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./shelves.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { shelfKey } from "../core/state.js";
+import { showToast } from "../core/toast.js";
+import { hexToHsl, hslToHex } from "../core/appearance.js";
+import { syncSystemBars } from "../core/android-bridge.js";
+import { coverColorKey, coverColors, loadCoverColor } from "./cover-color.js";
+import { COVER_PALETTE, coverTone } from "./reading-screen.js";
+import { render } from "../app/render.js";
 
 // ---- 3D polička: knihy ako chrbty na drevených policiach ----
-function shelfSpineView() {
+export function shelfSpineView() {
   return localStorage.getItem("tycitaj-shelf-view") === "spines";
 }
 
@@ -12,7 +22,7 @@ function spineHash(text) {
   return hash >>> 0;
 }
 
-function spineCoverStyle(book) {
+export function spineCoverStyle(book) {
   const cover = book.cover ? String(book.cover) : "";
   const hash = spineHash(`${book.id}${book.title}`);
   const key = cover ? coverColorKey(cover) : "";
@@ -44,7 +54,7 @@ function spineCoverStyle(book) {
 }
 
 // Chrbát: ľavý okraj prednej obálky natiahnutý na šírku chrbta (skutočné knihy majú chrbát vo farbe okraja obálky).
-function spineLabel(book, width) {
+export function spineLabel(book, width) {
   return `<span class="spine-strip" style="--strip:${(width / 4).toFixed(2)}" aria-hidden="true"></span><span class="spine-face"><span class="spine-title">${escapeHtml(book.title)}</span><span class="spine-author">${escapeHtml((book.author || "").split(/[,;]/)[0])}</span></span>`;
 }
 
@@ -59,19 +69,19 @@ const SHELF_LIGHTS = [["off", "Bez svetielok"], ["warm", "Teplé"], ["xmas", "Vi
 const SHELF_LIGHT_COLORS = { off: ["#6b6259", "#6b6259", "#6b6259", "#6b6259"], warm: ["#ffc86e", "#ffc86e", "#ffc86e", "#ffc86e"], xmas: ["#ff5a4f", "#4fd46b", "#ffd24a", "#58a6ff"], ice: ["#cfe9ff", "#9fd0ff", "#e8f4ff", "#9fd0ff"],
   candy: ["#ff8fc7", "#b79bff", "#6fe0d0", "#ffd98a"], sunset: ["#ff9a5a", "#ff6f91", "#ffc75f", "#ff8066"], forest: ["#9be564", "#ffd166", "#6fcf97", "#e9f5a1"], violet: ["#c9a7ff", "#9d7bff", "#f0c6ff", "#7fb0ff"] };
 
-const SHELF_ROOM_COLORS = { oak: "#3a2a1c", walnut: "#241710", white: "#e9e2d4", black: "#1d1d1f", pine: "#3d2f1a", cherry: "#2c1510", grey: "#262523", sage: "#1f2b22", navy: "#131a27", rose: "#35201f" };
+export const SHELF_ROOM_COLORS = { oak: "#3a2a1c", walnut: "#241710", white: "#e9e2d4", black: "#1d1d1f", pine: "#3d2f1a", cherry: "#2c1510", grey: "#262523", sage: "#1f2b22", navy: "#131a27", rose: "#35201f" };
 
-const SHELF_LIGHT_ROOMS = ["white"];
+export const SHELF_LIGHT_ROOMS = ["white"];
 
 const SHELF_FIGURES = [["plant","🪴","Kvet v kvetináči"],["cactus","🌵","Kaktus"],["tulip","🌷","Tulipán"],["candle","🕯️","Sviečka"],["cat","🐈","Mačka"],["blackcat","🐈‍⬛","Čierna mačka"],["owl","🦉","Sova"],["dragon","🐉","Drak"],["fox","🦊","Líška"],["bunny","🐇","Zajačik"],["teddy","🧸","Medvedík"],["hedgehog","🦔","Ježko"],["mushroom","🍄","Hríbik"],["crystal","🔮","Krištáľová guľa"],["wizard","🧙","Čarodejník"],["fairy","🧚","Víla"],["castle","🏰","Zámok"],["globe","🌍","Glóbus"],["hourglass","⏳","Presýpacie hodiny"],["teapot","🫖","Čajník"],["coffee","☕","Šálka kávy"],["books","📚","Kôpka kníh"],["lantern","🏮","Lampáš"],["moon","🌙","Mesiac"],["star","⭐","Hviezda"],["key","🗝️","Starý kľúč"],["trophy","🏆","Pohár"],["tree","🎄","Vianočný stromček"],["gift","🎁","Darček"],["snowman","⛄","Snehuliak"],["pumpkin","🎃","Tekvica"],["rocket","🚀","Raketa"]];
 
 const SHELF_ORDERS = [["activity", "Posledná aktivita"], ["title", "Názov"], ["author", "Autor"], ["color", "Farba"], ["thickness", "Hrúbka"], ["rating", "Hodnotenie"], ["series", "Séria"], ["manual", "Vlastné"]];
 
-let shelfSheetTab = "decor";
+export let shelfSheetTab = "decor";
 
-let shelfFigure = "";
+export let shelfFigure = "";
 
-let shelfMoveBook = "";
+export let shelfMoveBook = "";
 
 let shelfRenderedIds = [];
 
@@ -98,7 +108,7 @@ function sortShelfBooks(list, style) {
 }
 
 // Vlastné poradie: kniha sa presunie na miesto knihy, na ktorú sa ťuklo ako na druhú (susedné knihy sa tak vymenia).
-function moveShelfBook(id, target) {
+export function moveShelfBook(id, target) {
   const order = [...shelfRenderedIds];
   const from = order.indexOf(id);
   const to = order.indexOf(target);
@@ -136,16 +146,16 @@ function saveShelfStyle(change) {
 }
 
 // Figúrky patria konkrétnej poličke; každá je ukotvená za knihou (alebo na začiatku), takže ostane pri nej aj po pridaní kníh.
-function shelfDecorList(style = shelfStyle()) {
+export function shelfDecorList(style = shelfStyle()) {
   const list = style.decor[shelfKey];
   return Array.isArray(list) ? list.filter((item) => item && typeof item.after === "string" && SHELF_FIGURES.some(([id]) => id === item.type)) : [];
 }
 
-function setShelfDecor(list) {
+export function setShelfDecor(list) {
   saveShelfStyle({ decor: { ...shelfStyle().decor, [shelfKey]: list.slice(0, 40) } });
 }
 
-function renderShelfSheet() {
+export function renderShelfSheet() {
   const style = shelfStyle();
   const tabs = [["decor", "Dekorácie"], ["order", "Poradie"], ["wood", "Drevo"], ["lights", "Svetielka"], ["books", "Knihy"]];
   $("#shelf-sheet-tabs").innerHTML = tabs.map(([id, name]) =>
@@ -180,7 +190,7 @@ function setShelfEditing(editing) {
   if (!editing) markShelfMoveBook();
 }
 
-function markShelfMoveBook() {
+export function markShelfMoveBook() {
   document.querySelectorAll(".spine-shelf .spine.is-moving").forEach((spine) => spine.classList.remove("is-moving"));
   if (!shelfMoveBook) return;
   const spine = document.querySelector(`.spine-shelf [data-book3d="${CSS.escape(shelfMoveBook)}"]`);
@@ -228,7 +238,7 @@ function updateShelfRoom() {
   syncSystemBars();
 }
 
-function renderSpineShelf(list) {
+export function renderSpineShelf(list) {
   const style = shelfStyle();
   const editing = document.body.classList.contains("shelf-editing");
   const moving = editing && shelfSheetTab === "order";
@@ -314,3 +324,8 @@ $("#shelf-view-toggle").addEventListener("click", () => {
   syncShelfViewToggle();
   render();
 });
+
+// An imported variable is read-only: other files change these through the functions below.
+export function setShelfMoveBook(value) {
+  shelfMoveBook = value;
+}

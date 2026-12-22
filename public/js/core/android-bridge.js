@@ -1,8 +1,15 @@
 // Calls into the Android app: system bar colour, home screen widget.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./api.js"; // load order, see docs/ARCHITECTURE.md
+import { translateUi } from "./i18n.js";
+import { books, demoMode } from "./state.js";
+import { hexToHsl, hslToHex } from "./appearance.js";
+import { bookActivityTime, progress } from "./book-model.js";
+import { SHELF_LIGHT_ROOMS, SHELF_ROOM_COLORS, spineCoverStyle } from "../features/shelf-3d.js";
 
 // Android widget na ploche: práve čítaná kniha a pokrok (staršie APK widget nemá).
-function syncHomeWidget() {
+export function syncHomeWidget() {
   const bridge = window.TycitajAndroid;
   if (!bridge || typeof bridge.syncWidget !== "function" || demoMode) return;
   const reading = books.filter((book) => book.status === "Čítam").sort((left, right) => bookActivityTime(right) - bookActivityTime(left))[0];
@@ -30,7 +37,7 @@ function cssColorHex(value) {
 
 // Lišta hore (Android: pás pod systémovou lištou, web: theme-color) má farbu toho, čo je práve hore:
 // režim čítania (denný alebo nočný), drevo knižnice, inak téma.
-function syncSystemBars() {
+export function syncSystemBars() {
   const wood = document.body.dataset.shelfWood;
   let bars = document.body.classList.contains("shelf-room") ? { color: SHELF_ROOM_COLORS[wood] || SHELF_ROOM_COLORS.oak, dark: !SHELF_LIGHT_ROOMS.includes(wood) } : window.tycitajThemeBars;
   const screen = document.getElementById("reading-screen");
@@ -51,6 +58,6 @@ function syncSystemBars() {
   if (bridge && typeof bridge.setSystemBars === "function") Promise.resolve(bridge.setSystemBars(bars)).catch(() => {});
 }
 
-function appIsNative() {
+export function appIsNative() {
   return Boolean(window.TycitajAndroid && window.TycitajAndroid.isNative);
 }

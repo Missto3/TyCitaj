@@ -1,8 +1,13 @@
 // Custom dropdown over native selects and the hours/minutes duration input.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./dialogs.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "./dom.js";
+import { CHEVRON_DOWN } from "./icons.js";
+import { foldText } from "./book-model.js";
 
 // Vlastný rozbaľovací zoznam nad natívnym <select>, aby filtre vyzerali ako zvyšok aplikácie.
-function closeDropdowns(except = null) {
+export function closeDropdowns(except = null) {
   document.querySelectorAll(".dd.is-open").forEach((dropdown) => {
     if (dropdown === except) return;
     dropdown.classList.remove("is-open");
@@ -12,7 +17,7 @@ function closeDropdowns(except = null) {
   });
 }
 
-function syncDropdown(select) {
+export function syncDropdown(select) {
   let dropdown = select.nextElementSibling;
   if (!dropdown || !dropdown.classList.contains("dd")) {
     dropdown = document.createElement("span");
@@ -119,14 +124,14 @@ function syncDropdown(select) {
 }
 
 // Čas sa zadáva v hodinách a minútach; skryté pole drží súčet v minútach.
-function setDuration(prefix, minutes) {
+export function setDuration(prefix, minutes) {
   const total = Math.max(0, Math.round(Number(minutes) || 0));
   $(`#${prefix}-hours`).value = total >= 60 ? String(Math.floor(total / 60)) : "";
   $(`#${prefix}-mins`).value = total ? String(total % 60) : "";
   $(`#${prefix}-minutes`).value = total ? String(total) : "";
 }
 
-function readDuration(prefix) {
+export function readDuration(prefix) {
   const hours = Math.max(0, Number.parseInt($(`#${prefix}-hours`).value, 10) || 0);
   const minutes = Math.max(0, Number.parseInt($(`#${prefix}-mins`).value, 10) || 0);
   const total = hours * 60 + minutes;

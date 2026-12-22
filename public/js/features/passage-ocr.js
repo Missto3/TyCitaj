@@ -1,5 +1,10 @@
 // Photo of a passage into notes.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./isbn-scanner.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "../core/dom.js";
+import { showToast } from "../core/toast.js";
+import { nativeOcrAvailable } from "./isbn-scanner.js";
 
 // ---- Úryvok zo stránky do poznámok (Android: rozpoznanie textu ML Kit priamo v telefóne) ----
 // Fotka sa nikam neposiela: text sa rozpozná v zariadení a používateľ ho pred vložením upraví.

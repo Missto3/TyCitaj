@@ -1,7 +1,35 @@
 // Book detail dialog.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-function openBookDetails(book) {
+import "./celebration.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { uiLocale } from "../core/i18n.js";
+import { bookDetailsDialog, dialog } from "../core/elements.js";
+import { books, editingId, timer } from "../core/state.js";
+import { ARROW_ICON, EDIT_ICON, PAUSE_ICON, PLAY_ICON, PLUS_ICON } from "../core/icons.js";
+import { formatReadingDuration } from "../core/format.js";
+import { showToast } from "../core/toast.js";
+import { askConfirm } from "../core/dialogs.js";
+import {
+  bookCompletedTime, bookDescription, bookGenres, bookNotes, bookTags, daysUntil, formatCompletedDate, ownershipText, progress,
+  sameName, statusBadge
+} from "../core/book-model.js";
+import { api } from "../core/api.js";
+import { loadMartinusInfo, martinusIsbn } from "./catalog-sync.js";
+import { loanDay, loanInfo, loanTag, markLoanReturned } from "./loans.js";
+import { brandSources, myRatingMarkup, ratingMarkup, saveMyRating } from "./ratings.js";
+import { allCustomShelves, selectShelf } from "./shelves.js";
+import { listFilters } from "./book-list.js";
+import { showLibraryFiltered } from "./stats.js";
+import { startReadingBook } from "./reading-timer.js";
+import { readingPace, timeLeftLabel } from "./now-reading.js";
+import { openReadingSession } from "./reading-sessions.js";
+import { openDnfDialog } from "./dnf.js";
+import { isMartinusUrl, openBook, setReopenDetailsId } from "./book-form.js";
+import { loadBooks, render } from "../app/render.js";
+import { showView } from "../app/navigation.js";
+
+export function openBookDetails(book) {
   if (!book) return;
   const sessions = (Array.isArray(book.sessions) ? book.sessions : [])
     .map((session, index) => ({ session, index, date: new Date(session.date) }))
@@ -193,7 +221,7 @@ $("#book-details-content").addEventListener("click", (event) => {
     const book = books.find((item) => item.id === editBook.dataset.detailEdit);
     bookDetailsDialog.close();
     openBook(book);
-    reopenDetailsId = book ? book.id : "";
+    setReopenDetailsId(book ? book.id : "");
     return;
   }
   const addSession = event.target.closest("[data-detail-add-session]");
@@ -221,7 +249,7 @@ $("#delete-book").addEventListener("click", async () => {
   if (!confirmed) return;
   try {
     await api(`/api/books/${encodeURIComponent(editingId)}`, { method: "DELETE" });
-    reopenDetailsId = "";
+    setReopenDetailsId("");
     dialog.close();
     await loadBooks();
     showToast("Kniha bola odstránená.");

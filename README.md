@@ -23,7 +23,7 @@ npm install
 npm start
 ```
 
-Testy spustíš príkazom `npm test`. Ak chýbajú balíky `@capacitor`, spusti `npm ci`.
+Testy spustíš príkazom `npm test`. Ak chýbajú balíky `@capacitor`, spusti `npm ci`. Klikacie testy rozhrania (Playwright, v nainštalovanom Chrome, nad ukážkou bez prihlásenia) spustíš príkazom `npm run test:ui`.
 
 Premenné prostredia: `PORT` (predvolene `3000`), `DATA_FILE` (predvolene `./data/library.json`, používa sa aj ako zdroj pri migrácii starej knižnice) a nastavenia Google OAuth uvedené nižšie.
 

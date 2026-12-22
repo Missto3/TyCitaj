@@ -1,5 +1,21 @@
 // Library export and import (JSON, CSV, Bookmory).
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
+
+import "./passage-ocr.js"; // load order, see docs/ARCHITECTURE.md
+import { $ } from "../core/dom.js";
+import { translateUi } from "../core/i18n.js";
+import { importConfirmDialog } from "../core/elements.js";
+import {
+  books, pendingImportFormat, pendingImportPayload, pendingImportShelves, setPendingImportFormat, setPendingImportPayload,
+  setPendingImportShelves, setSelectedBookId, setTimer
+} from "../core/state.js";
+import { showToast } from "../core/toast.js";
+import { findLocalDuplicate, getPendingChanges } from "../core/offline-queue.js";
+import { driveMode } from "../core/drive-sync.js";
+import { api } from "../core/api.js";
+import { sameBookIdentity } from "./library-repair.js";
+import { persistTimer } from "./reading-timer.js";
+import { loadBooks } from "../app/render.js";
 
 // Android appka: blob odkaz WebView nestiahne, súbor uloží natívne okno "Uložiť ako".
 // Vráti true, keď je uložený; staršie APK bez tejto funkcie spadne späť na bežné stiahnutie.
@@ -231,8 +247,8 @@ async function prepareLibraryImport(file) {
     let importedCount;
     let csvNote = "";
     if (isBookmory) {
-      pendingImportFormat = "bookmory";
-      pendingImportPayload = await fileToBase64(file);
+      setPendingImportFormat("bookmory");
+      setPendingImportPayload(await fileToBase64(file));
       const result = await api("/api/import/preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -259,13 +275,13 @@ async function prepareLibraryImport(file) {
         throw new Error("Súbor nie je JSON záloha TyCitaj, CSV ani záloha z Bookmory.");
       }
       const importedBooks = Array.isArray(parsed) ? parsed : parsed && parsed.books;
-      pendingImportShelves = parsed && !Array.isArray(parsed) && Array.isArray(parsed.shelves) ? parsed.shelves : null;
+      setPendingImportShelves(parsed && !Array.isArray(parsed) && Array.isArray(parsed.shelves) ? parsed.shelves : null);
       if (!Array.isArray(importedBooks)) throw new Error("Súbor musí obsahovať zoznam kníh v poli „books“.");
       if (importedBooks.some((book) => !book || typeof book !== "object" || Array.isArray(book))) {
         throw new Error("Zoznam obsahuje neplatný záznam knihy.");
       }
-      pendingImportFormat = "json";
-      pendingImportPayload = importedBooks;
+      setPendingImportFormat("json");
+      setPendingImportPayload(importedBooks);
       importedCount = importedBooks.length;
     }
     const importedLabel = importedCount === 1 ? "1 knihu" :
@@ -275,8 +291,8 @@ async function prepareLibraryImport(file) {
     $("#import-confirm-message").textContent = `${translateUi(`Súbor „${file.name}“ obsahuje ${importedLabel}. V knižnici je teraz ${currentLabel}.`)}${csvNote}`;
     importConfirmDialog.showModal();
   } catch (error) {
-    pendingImportFormat = "";
-    pendingImportPayload = null;
+    setPendingImportFormat("");
+    setPendingImportPayload(null);
     $("#library-import-file").value = "";
     showToast(`Súbor sa nepodarilo načítať: ${error.message}`);
   }
@@ -365,8 +381,8 @@ async function importLibrary() {
         ? { format: importFormat, file: importPayload }
         : { books: importPayload, ...(pendingImportShelves ? { shelves: pendingImportShelves } : {}) })
     });
-    timer = { bookId: "", elapsed: 0, startedAt: null };
-    selectedBookId = "";
+    setTimer({ bookId: "", elapsed: 0, startedAt: null });
+    setSelectedBookId("");
     $("#timer-page").value = "";
     persistTimer();
     importConfirmDialog.close();
@@ -396,8 +412,8 @@ $("#import-confirm-close").addEventListener("click", () => importConfirmDialog.c
 $("#import-confirm-cancel").addEventListener("click", () => importConfirmDialog.close());
 
 importConfirmDialog.addEventListener("close", () => {
-  pendingImportFormat = "";
-  pendingImportPayload = null;
+  setPendingImportFormat("");
+  setPendingImportPayload(null);
   $("#library-import-file").value = "";
 });
 

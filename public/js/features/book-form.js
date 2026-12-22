@@ -1,21 +1,42 @@
 // Add and edit book form, lookup by title, ISBN or link.
-// Classic script: top-level names are shared by all files in js/. See docs/ARCHITECTURE.md.
+// ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-function setAddMethod(method) {
+import "./book-details.js"; // load order, see docs/ARCHITECTURE.md
+import { $, escapeHtml } from "../core/dom.js";
+import { translateUi } from "../core/i18n.js";
+import { dialog, form } from "../core/elements.js";
+import { books, coverData, editingId, setCoverData, setEditingId } from "../core/state.js";
+import { dateFieldValue } from "../core/format.js";
+import { showToast } from "../core/toast.js";
+import { askConfirm } from "../core/dialogs.js";
+import {
+  bookDescription, bookGenres, bookNotes, bookTags, completedDateFromInput, completedDateInputValue
+} from "../core/book-model.js";
+import { isbnAs13 } from "../core/offline-queue.js";
+import { api } from "../core/api.js";
+import { brandSources, shopLookup } from "./ratings.js";
+import { renderTagSuggestions } from "./shelves.js";
+import { openBookDetails } from "./book-details.js";
+import {
+  nativeOcrAvailable, openBarcodeScanner, scanSeries, setLookupStatus, setScanSeries, startShelfScan
+} from "./isbn-scanner.js";
+import { loadBooks } from "../app/render.js";
+
+export function setAddMethod(method) {
   form.dataset.method = method;
   document.querySelectorAll("[data-add-method]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.addMethod === method));
   });
 }
 
-function openAddBookWithIsbn(isbn) {
+export function openAddBookWithIsbn(isbn) {
   openBook();
   setAddMethod("isbn");
   $("#isbn").value = isbn;
   void lookupBooks(`isbn:${isbn}`, $("#lookup-isbn"));
 }
 
-async function searchTitleOnMartinus() {
+export async function searchTitleOnMartinus() {
   const typedTitle = $("#title").value.trim();
   const typedAuthor = $("#author").value.trim();
   const query = [typedTitle, typedAuthor].filter(Boolean).join(" ");
@@ -131,7 +152,7 @@ async function chooseTitleResult(result) {
     }
     $("#title").value = "";
     $("#author").value = "";
-    coverData = "";
+    setCoverData("");
     applyMartinusBook(book);
     $("#title-results").hidden = true;
     await completeBookFromCatalogs();
@@ -158,7 +179,7 @@ async function googleBooksFromDevice(query) {
 }
 
 // Obálka podľa ISBN z Open Library; obrázok sa použije, len keď naozaj existuje.
-function openLibraryCoverByIsbn(isbn) {
+export function openLibraryCoverByIsbn(isbn) {
   return new Promise((resolve) => {
     const url = `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg?default=false`;
     const image = new Image();
@@ -232,7 +253,7 @@ function applyMartinusBook(book) {
   if (book.format) setChoiceValue("format", book.format);
   if (book.martinusUrl) $("#martinusUrl").value = book.martinusUrl;
   if (book.series && !$("#series").value.trim()) $("#series").value = book.series;
-  if (book.cover && !coverData) coverData = book.cover;
+  if (book.cover && !coverData) setCoverData(book.cover);
   if (Array.isArray(book.genres) && book.genres.length && !$("#genres").value.trim()) $("#genres").value = book.genres.join(", ");
   pendingBookMeta = { ...(pendingBookMeta || {}) };
   if (book.rating && Number(book.rating.value) > 0) pendingBookMeta.martinusRating = book.rating;
@@ -241,8 +262,8 @@ function applyMartinusBook(book) {
   updateCoverPreview();
 }
 
-function openBook(book) {
-  scanSeries = null;
+export function openBook(book) {
+  setScanSeries(null);
   form.reset();
   form.dataset.stage = book ? "details" : "find";
   pendingBookMeta = null;
@@ -250,10 +271,10 @@ function openBook(book) {
   setAddMethod("isbn");
   $("#title-results").hidden = true;
   ["martinus-status", "title-catalog-status", "isbn-catalog-status"].forEach((id) => setLookupStatus(id, ""));
-  editingId = book ? book.id : null;
+  setEditingId(book ? book.id : null);
   // form.reset() skryté pole nevymaže: nová kniha inak dostala ID naposledy upravovanej knihy.
   form.elements.namedItem("id").value = book ? book.id : "";
-  coverData = book ? book.cover || "" : "";
+  setCoverData(book ? book.cover || "" : "");
   $("#modal-title").textContent = book ? book.title : "Pridať knihu";
   $("#modal-eyebrow").textContent = book ? "Úprava knihy" : "Nová kniha";
   $("#delete-book").hidden = !book;
@@ -288,7 +309,7 @@ function updateCoverPreview() {
 }
 
 // Polia požičania podľa vlastníctva: požičaná od niekoho, alebo vlastná kniha u niekoho.
-function updateLoanFields(fillDates = false) {
+export function updateLoanFields(fillDates = false) {
   const ownership = $("#ownership").value;
   const lentOut = ownership === "Vlastním" && $("#lentOut").checked;
   $("#loan-borrowed-fields").hidden = ownership !== "Požičané";
@@ -335,14 +356,14 @@ function syncChoiceControls() {
   ["format", "ownership", "status"].forEach(syncChoiceGroup);
 }
 
-function setChoiceValue(name, value) {
+export function setChoiceValue(name, value) {
   const source = $(`#${name}`);
   if (!Array.from(source.options).some((option) => option.value === value)) return;
   source.value = value;
   source.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-function isMartinusUrl(value) {
+export function isMartinusUrl(value) {
   try {
     const url = new URL(value);
     return url.protocol === "https:" && ["martinus.sk", "www.martinus.sk"].includes(url.hostname);
@@ -351,7 +372,7 @@ function isMartinusUrl(value) {
   }
 }
 
-async function importFromMartinus(urlOverride = "") {
+export async function importFromMartinus(urlOverride = "") {
   const url = (urlOverride || $("#martinusUrl").value).trim();
   if (!url) {
     setLookupStatus("martinus-status", "Vlož odkaz na stránku knihy.", "is-error");
@@ -381,7 +402,7 @@ async function importFromMartinus(urlOverride = "") {
     if (!$("#totalPages").value && book.totalPages) $("#totalPages").value = book.totalPages;
     if (book.format) setChoiceValue("format", book.format);
     $("#martinusUrl").value = book.martinusUrl || url;
-    if (book.cover && !coverData) coverData = book.cover;
+    if (book.cover && !coverData) setCoverData(book.cover);
     if (Array.isArray(book.genres) && book.genres.length && !$("#genres").value.trim()) $("#genres").value = book.genres.join(", ");
     updateCoverPreview();
     setLookupStatus("martinus-status", "Údaje načítané. Skontroluj ich a potom ulož knihu.", "is-success");
@@ -395,7 +416,7 @@ async function importFromMartinus(urlOverride = "") {
   }
 }
 
-async function lookupBooks(query, button) {
+export async function lookupBooks(query, button) {
   const searchQuery = String(query || "").trim();
   const martinUrl = $("#martinusUrl").value.trim();
   const statusId = button.id === "lookup-title" ? "title-catalog-status" : "isbn-catalog-status";
@@ -579,12 +600,12 @@ $("#coverFile").addEventListener("change", (event) => {
   if (!file.type.startsWith("image/")) return showToast("Vyber obrázkový súbor.");
   if (file.size > 7 * 1024 * 1024) return showToast("Obálka musí mať najviac 7 MB.");
   const reader = new FileReader();
-  reader.onload = () => { coverData = reader.result; updateCoverPreview(); };
+  reader.onload = () => { setCoverData(reader.result); updateCoverPreview(); };
   reader.onerror = () => showToast("Obrázok sa nepodarilo načítať.");
   reader.readAsDataURL(file);
 });
 
-$("#remove-cover").addEventListener("click", () => { coverData = ""; $("#coverFile").value = ""; updateCoverPreview(); });
+$("#remove-cover").addEventListener("click", () => { setCoverData(""); $("#coverFile").value = ""; updateCoverPreview(); });
 
 $("#lookup-title").addEventListener("click", () => { void searchTitleOnMartinus(); });
 
@@ -651,7 +672,7 @@ form.addEventListener("submit", async (event) => {
     savingBookForm = false;
     showToast(editingId ? "Kniha bola upravená." : "Kniha bola pridaná do knižnice.");
     const series = editingId ? null : scanSeries;
-    scanSeries = null;
+    setScanSeries(null);
     if (series) {
       const next = await askConfirm({
         title: "Naskenovať ďalšiu knihu?",
@@ -712,3 +733,8 @@ $("#title-results").addEventListener("click", (event) => {
   const result = option && results[Number(option.dataset.titleResult)];
   if (result) void chooseTitleResult(result);
 });
+
+// An imported variable is read-only: other files change these through the functions below.
+export function setReopenDetailsId(value) {
+  reopenDetailsId = value;
+}
