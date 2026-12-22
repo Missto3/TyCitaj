@@ -1,7 +1,6 @@
 // Pure helpers over a book record: status, progress, ownership, tags, activity times.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./appearance.js"; // load order, see docs/ARCHITECTURE.md
 import { escapeHtml } from "./dom.js";
 import { uiLocale } from "./i18n.js";
 
@@ -54,12 +53,12 @@ export function progress(book) {
   return Math.min(100, Math.round((Number(book.currentPage || 0) / book.totalPages) * 100));
 }
 
-// V údajoch ostáva hodnota "Požičané"; zobrazuje sa ako "Mám požičanú", aby bol jasný smer.
+// The data keeps the value "Požičané"; it is shown as "Mám požičanú" so that the direction is clear.
 function ownershipLabel(value) {
   return value === "Požičané" ? "Mám požičanú" : value || "";
 }
 
-// Posledné vrátenie požičanej knihy (od niekoho), ak ju teraz požičanú nemám.
+// The last return of a borrowed book (from someone), if I do not have it borrowed now.
 export function returnedLoan(book) {
   if (!book || book.ownership === "Požičané") return null;
   const history = Array.isArray(book.loanHistory) ? book.loanHistory : [];
@@ -70,18 +69,18 @@ export function returnedLoan(book) {
   return null;
 }
 
-// Na kartičke namiesto strohého „Nevlastním“ pri vrátenej knihe „Vrátená 11. 12.“, v tom istom štítku.
+// On the card, instead of a bare "Nevlastním", a returned book shows "Vrátená 11. 12." in the same label.
 export function ownershipText(book) {
   const returned = book.ownership === "Nevlastním" ? returnedLoan(book) : null;
   if (!returned) return ownershipLabel(book.ownership);
-  // Krátko: v tomto roku bez roka (11. 12.), inak s rokom.
+  // Short form: without the year in the current year (11. 12.), otherwise with the year.
   const date = new Date(`${returned.returned}T12:00:00`);
   if (Number.isNaN(date.getTime())) return "Vrátená";
   const sameYear = date.getFullYear() === new Date().getFullYear();
   return `Vrátená ${date.getDate()}. ${date.getMonth() + 1}.${sameYear ? "" : ` ${date.getFullYear()}`}`;
 }
 
-// Filter vlastníctva pozná aj "Požičaná niekomu": vlastná kniha, ktorá je práve u niekoho.
+// The ownership filter also knows "Požičaná niekomu": an owned book that someone else has right now.
 export function matchesOwnership(book, wanted) {
   if (!wanted) return true;
   if (wanted === "Požičaná niekomu") return book.ownership === "Vlastním" && book.lentOut === true;
@@ -104,21 +103,21 @@ export function bookLastSessionTime(book) {
   }, 0);
 }
 
-// Posledná aktivita knihy: najnovší čítací záznam alebo pridanie do knižnice.
+// Last activity of a book: the newest reading entry or the day it was added to the library.
 export function bookActivityTime(book) {
   const created = Date.parse(book.createdAt);
   return Math.max(bookLastSessionTime(book), Number.isFinite(created) ? created : 0);
 }
 
-// Dátum dočítania; pri starších importoch bez dátumu sa použije posledný čítací záznam.
+// Completion date; older imports without a date use the last reading entry.
 export function bookCompletedTime(book) {
   if (book.status !== "Prečítané") return 0;
   const completed = Date.parse(book.completedAt);
   return Number.isFinite(completed) ? completed : bookLastSessionTime(book);
 }
 
-// Len vlastné štítky používateľa. Štítky z importu Bookmory (bookmoryTags) sa medzi ne nerátajú,
-// staršie importy ich mali uložené aj v tags.
+// Only the user's own tags. Tags from a Bookmory import (bookmoryTags) do not count,
+// older imports also stored them in tags.
 export function bookTags(book) {
   if (!book || !Array.isArray(book.tags)) return [];
   const imported = new Set((Array.isArray(book.bookmoryTags) ? book.bookmoryTags : []).map((tag) => String(tag).toLocaleLowerCase("sk")));
@@ -137,7 +136,7 @@ export function foldText(value) {
 
 export function bookNotes(book) {
   const notes = String((book && book.notes) || "");
-  // Staršie importy z Bookmory uložili anotáciu knihy do poznámok.
+  // Older Bookmory imports stored the book description in the notes.
   return book && book.bookmoryDescription && notes.trim() === String(book.bookmoryDescription).trim() ? "" : notes;
 }
 

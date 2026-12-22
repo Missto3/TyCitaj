@@ -1,7 +1,6 @@
 // Full-screen reading mode and its opening, closing and shelving animations.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./reading-goal.js"; // load order, see docs/ARCHITECTURE.md
 import { $ } from "../core/dom.js";
 import { readingScreen } from "../core/elements.js";
 import { books, timer } from "../core/state.js";
@@ -14,19 +13,15 @@ import { fillBook3d } from "./book-3d.js";
 import { syncReadingGoalChips } from "./reading-goal.js";
 import { releaseScreenWakeLock, requestScreenWakeLock, updateTimerDisplay } from "./reading-timer.js";
 
-// „Čítať teraz“: obálka z obrázka sa presunie do stredu, kniha sa otvorí a z jej stredu sa roztiahne režim čítania.
-// „Otvoriť čítanie“ (stopky už bežia): režim čítania sa roztiahne priamo z tlačidla, bez knihy.
+// "Čítať teraz": the cover moves from the picture to the centre, the book opens and reading mode grows from its middle.
+// "Otvoriť čítanie" (the timer already runs): reading mode grows straight from the button, without a book.
 let animateReadingOpen = "";
 
 let readingOpenSource = null;
 
 let lastPressed = { element: null, time: 0 };
 
-document.addEventListener("click", (event) => {
-  lastPressed = { element: event.target.closest("button, a, [role=button]"), time: Date.now() };
-}, true);
-
-// Zapamätá si, odkiaľ sa čítanie otvára (tlačidlo a obálka knihy pri ňom), kým sú ešte na obrazovke.
+// Remembers where the reading is opened from (the button and the book cover next to it) while they are still on screen.
 export function captureReadingOpenSource() {
   const button = Date.now() - lastPressed.time < 800 ? lastPressed.element : null;
   if (!button || !button.isConnected) return (readingOpenSource = null);
@@ -36,9 +31,9 @@ export function captureReadingOpenSource() {
   return readingOpenSource;
 }
 
-// Režim čítania sa roztiahne z obdĺžnika (tlačidlo alebo otvorená kniha) na celú obrazovku a naopak.
-// Beží len cez transform a opacity, teda na grafickom čipe a bez prekresľovania (clip-path a tiene sekali na telefóne):
-// obrazovka sa zmenší do obdĺžnika a jej obsah dostane presne opačnú transformáciu, takže stojí na mieste a obrazovka ho len odkrýva.
+// Reading mode grows from a rectangle (the button or the open book) to the full screen, and back.
+// It runs on transform and opacity only, so on the graphics chip and without repaints (clip-path and shadows stuttered on the phone):
+// the screen shrinks into the rectangle and its content gets exactly the opposite transform, so it stands still and the screen only uncovers it.
 function animateReadingRect(rect, duration, opening, hold) {
   const box = readingScreen.getBoundingClientRect();
   const vw = box.width || window.innerWidth;
@@ -67,7 +62,7 @@ function animateReadingRect(rect, duration, opening, hold) {
     inner.push({ transform: `scale(${(1 / kx).toFixed(5)}, ${(1 / ky).toFixed(5)}) translate(${(-tx).toFixed(2)}px, ${(-ty).toFixed(2)}px)`, offset: time });
   }
   const timing = { duration, easing: "linear", fill: opening ? "none" : "forwards" };
-  // Aplikácia za obrazovkou jemne stmavne (hĺbka), tiež len cez opacity.
+  // The app behind the screen dims slightly (depth), also through opacity only.
   const depth = document.createElement("div");
   depth.setAttribute("aria-hidden", "true");
   depth.style.cssText = "position:fixed;inset:0;z-index:69;pointer-events:none;background:rgba(0,0,0,.28);will-change:opacity;";
@@ -97,7 +92,7 @@ function animateReadingRect(rect, duration, opening, hold) {
     });
     ["overflow", "borderRadius", "boxShadow", "willChange"].forEach((name) => { readingScreen.style[name] = ""; });
   };
-  // Pri zatváraní sa upratuje až po zrušení animácie (volajúci najprv obrazovku skryje), inak by obsah na okamih preskočil.
+  // On closing, the clean-up comes after the animation is cancelled (the caller hides the screen first), otherwise the content would jump for a moment.
   main.addEventListener(opening ? "finish" : "cancel", clean);
   if (opening) main.addEventListener("cancel", clean);
   return main;
@@ -115,7 +110,7 @@ function growReadingScreen(rect, radius, duration, after) {
   grow.oncancel = finish;
 }
 
-// Zatvorenie je zrkadlom otvárania. "hold" je okamih, dokedy obrazovka ostáva nepriehľadná.
+// Closing mirrors opening. "hold" is the moment until which the screen stays opaque.
 function shrinkScreenTo(rect, radius, duration, hold) {
   return animateReadingRect(rect, duration, false, hold);
 }
@@ -131,23 +126,23 @@ function playBookOpening(book, done, quick = false) {
     return growReadingScreen(source.button, 14, 620);
   }
   const layer = document.createElement("div");
-  // is-placing: kým sa kniha neumiestni na obálku, nesmie sa animovať (inak by najprv vyletela zo stredu).
+  // is-placing: until the book is placed on the cover it must not animate (it would first fly out of the centre).
   layer.className = "book-open-anim is-placing";
   layer.setAttribute("aria-hidden", "true");
   layer.innerHTML = '<div class="b3-book"></div>';
   const node = layer.firstChild;
   const look = fillBook3d(node, book);
   document.body.append(layer);
-  // Režim čítania sa pripraví hneď (skrytý), aby bol pripravený, keď sa kniha otvorí.
+  // Reading mode is prepared at once (hidden), so that it is ready when the book opens.
   done();
   readingScreen.style.visibility = "hidden";
   const screenStyle = getComputedStyle(readingScreen);
   const animBg = isDarkMode() ? (screenStyle.getPropertyValue("--bk-dim-bg").trim() || look.dark) : (screenStyle.getPropertyValue("--bk-bg").trim() || "#f5f2eb");
   layer.classList.toggle("is-light", !isDarkMode());
   layer.style.setProperty("--anim-bg", animBg);
-  // Kniha začne presne na mieste obálky, na ktorú sa klikalo, a odtiaľ sa presunie do stredu.
-  // Poloha obálky sa zmerala pri kliknutí; obrázok sa medzitým mohol prekresliť (zmena stavu knihy), preto sa skryje
-  // pôvodný aj nový obrázok obálky v Práve čítam.
+  // The book starts exactly where the clicked cover is and moves to the centre from there.
+  // The cover position was measured at the click; the picture may have been redrawn since (book status change), so both
+  // the original and the new cover picture in "Práve čítam" are hidden.
   const image = source && source.image ? source.image : null;
   if (source && source.imageRect && source.imageRect.width) {
     document.body.classList.add("book-returning");
@@ -166,7 +161,7 @@ function playBookOpening(book, done, quick = false) {
   void node.offsetWidth;
   requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add("is-in")));
   if (!quick) setTimeout(() => layer.classList.add("is-opening"), 900);
-  // Otvorená kniha: režim čítania sa roztiahne zo stredu knihy (z oboch strán naraz).
+  // Open book: reading mode grows from the middle of the book (from both pages at once).
   setTimeout(() => {
     const pageRect = node.querySelector(".b3-page").getBoundingClientRect();
     const insideRect = node.querySelector(".b3-inside").getBoundingClientRect();
@@ -182,8 +177,8 @@ function playBookOpening(book, done, quick = false) {
   }, quick ? 1080 : 2150);
 }
 
-// Zatvorenie režimu čítania: režim sa stiahne do otvorenej knihy, kniha sa zavrie a vráti sa na svoje miesto
-// (obálka v Práve čítam); keď tam nie je, kniha sa zavrie a zmizne.
+// Closing reading mode: the mode shrinks into the open book, the book closes and returns to its place
+// (the cover in "Práve čítam"); when that is not there, the book closes and disappears.
 let readingClosing = false;
 
 function spreadRect(node) {
@@ -229,7 +224,7 @@ function playBookClosing(book, finish, shelve = false) {
     shrink.oncancel = null;
     shrink.cancel();
     if (shelve) return shelveBook(layer, node, book, done);
-    // Cieľ: obálka tej istej knihy v Práve čítam, ak je na obrazovke.
+    // Target: the cover of the same book in "Práve čítam", if it is on screen.
     const target = [...document.querySelectorAll(`.now-hero-cover[data-book-details="${CSS.escape(book.id)}"] img`)].find((image) => {
       const box = image.getBoundingClientRect();
       return box.width > 20 && box.bottom > 0 && box.top < vh;
@@ -258,7 +253,7 @@ export function openReadingScreen() {
     animateReadingOpen = "";
     return playBookOpening(books.find((item) => item.id === timer.bookId), openReadingScreen, quick);
   }
-  // Režim čítania sa otvára podľa témy appky: svetlá téma = denný, tmavá = nočný. Prepínač platí len kým je otvorený.
+  // Reading mode opens by the app theme: light theme = day, dark = night. The switch holds only while it is open.
   const dim = isDarkMode();
   $("#reading-screen-dim").hidden = false;
   readingScreen.classList.toggle("is-dim", dim);
@@ -299,7 +294,7 @@ function shrinkReadingScreen(book, finish) {
   shrink.oncancel = end;
 }
 
-// Ukončené čítanie: kniha sa zavrie a zasunie medzi ostatné knihy na poličke.
+// Reading finished: the book closes and slides in among the other books on the shelf.
 function shelveBook(layer, node, book, done) {
   const neighbors = books.filter((item) => item.id !== book.id && item.title).slice(0, 8);
   const spine = (item) => {
@@ -318,7 +313,7 @@ function shelveBook(layer, node, book, done) {
     layer.classList.remove("is-open-static");
     layer.classList.add("is-closing-shelf");
   });
-  // Keď je kniha zavretá a polička na mieste, kniha sa otočí chrbtom k tebe a zasunie sa do medzery.
+  // When the book is closed and the shelf in place, the book turns its spine to you and slides into the gap.
   setTimeout(() => {
     const slotEl = shelf.querySelector(".anim-slot");
     const place = (fixX = 0, fixY = 0) => {
@@ -332,7 +327,7 @@ function shelveBook(layer, node, book, done) {
       layer.style.setProperty("--sxr", `${Math.max(0, Math.atan(below / 1300) * 180 / Math.PI + 4).toFixed(1)}deg`);
       return slot;
     };
-    // Zmeria, kde by chrbát skončil (bez animácie), a potom vráti knihu do pôvodnej polohy.
+    // Measures where the spine would end up (without animation), then puts the book back where it was.
     const probe = () => {
       layer.classList.add("is-placing", "is-shelving", "is-pushed");
       const rect = node.querySelector(".b3-spine").getBoundingClientRect();
@@ -342,7 +337,7 @@ function shelveBook(layer, node, book, done) {
       void node.offsetWidth;
       return rect;
     };
-    // Medzera má presne šírku chrbta a chrbát sedí na poličke presne v nej (perspektíva a náklon menia výsledok, preto meranie).
+    // The gap is exactly as wide as the spine and the spine sits on the shelf exactly in it (perspective and tilt change the result, hence the measuring).
     place();
     slotEl.style.width = `${Math.round(probe().width) + 1}px`;
     const slot = place();
@@ -366,14 +361,14 @@ export function closeReadingScreen() {
   const book = !readingScreen.hidden && books.find((item) => item.id === readingScreen.dataset.bookId);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!book || reduced || !readingScreen.animate || document.hidden) return finish();
-  // Stopky bežia: kniha ostáva otvorená, režim sa len stiahne späť. Pozastavené: kniha sa zavrie a vráti na obálku.
-  // Bez času na stopkách (čítanie sa uložilo alebo vynulovalo): kniha sa zavrie a zasunie do poličky.
+  // Timer running: the book stays open, the mode only shrinks back. Paused: the book closes and returns to the cover.
+  // No time on the timer (the reading was saved or reset): the book closes and slides into the shelf.
   if (timer.startedAt) return shrinkReadingScreen(book, finish);
   playBookClosing(book, finish, !timer.elapsed);
 }
 
-// Pevná paleta tónov pre farbu z obálky. Obálka sa priradí k najbližšiemu tónu, takže karta aj režim čítania
-// majú vždy vyladenú, tlmenú farbu (žiadna kričiaca ani olivová) a ladia so svetlými aj tmavými prvkami.
+// A fixed palette of tones for the cover colour. A cover is matched to the nearest tone, so the card and reading mode
+// always get a tuned, muted colour (nothing loud or olive) that goes with both light and dark elements.
 export const COVER_PALETTE = [
   { id: "ink", hue: 214, saturation: 0.42 },
   { id: "teal", hue: 184, saturation: 0.36 },
@@ -387,13 +382,13 @@ export const COVER_PALETTE = [
 
 export function coverTone(color) {
   if (color.s < 0.12) return COVER_PALETTE[COVER_PALETTE.length - 1];
-  // Žltá a olivová (45 až 100°) patria k jantárovej; inak rozhoduje najbližší odtieň na kruhu.
+  // Yellow and olive (45 to 100°) belong to amber; otherwise the nearest hue on the wheel decides.
   const hue = color.h >= 45 && color.h <= 100 ? 32 : color.h;
   const distance = (tone) => Math.min(Math.abs(tone.hue - hue), 360 - Math.abs(tone.hue - hue));
   return COVER_PALETTE.slice(0, -1).reduce((best, tone) => distance(tone) < distance(best) ? tone : best);
 }
 
-// Režim čítania vo farbe knihy: cez deň jemne tónované pozadie a akcent, v noci tmavé pozadie v odtieni obálky.
+// Reading mode in the colour of the book: by day a lightly tinted background and accent, at night a dark background in the cover hue.
 export function applyReadingScreenColor(book) {
   const cover = book && book.cover ? String(book.cover) : "";
   const color = cover ? coverColors[coverColorKey(cover)] : null;
@@ -414,42 +409,54 @@ export function applyReadingScreenColor(book) {
     ["--bk-dim-accent", tone(0.8, 0.7)], ["--bk-dim-on-accent", tone(0.5, 0.12)]].forEach(([name, value]) => readingScreen.style.setProperty(name, value));
 }
 
-$("#timer-open-screen").addEventListener("click", () => {
-  animateReadingOpen = timer.startedAt ? "quick" : "full";
-  captureReadingOpenSource();
-  openReadingScreen();
-});
-
-$("#reading-screen-close").addEventListener("click", closeReadingScreen);
-
-$("#reading-screen-toggle").addEventListener("click", () => $("#timer-start").click());
-
-$("#reading-screen-edit").addEventListener("click", () => $("#timer-edit").click());
-
-$("#reading-screen-reset").addEventListener("click", () => $("#timer-reset").click());
-
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !readingScreen.hidden && !document.querySelector("dialog[open]")) closeReadingScreen();
-});
-
-$("#reading-screen-dim").addEventListener("click", () => {
-  const dim = !readingScreen.classList.contains("is-dim");
-  readingScreen.classList.toggle("is-dim", dim);
-  $("#reading-screen-dim").setAttribute("aria-pressed", String(dim));
-  $("#reading-screen-dim").innerHTML = dim ? SUN_ICON : MOON_ICON;
-  $("#reading-screen-dim").title = dim ? "Denný režim" : "Nočný režim";
-  syncSystemBars();
-});
-
-// Bežiace stopky: do režimu čítania sa dá vrátiť ťuknutím kdekoľvek na kartu, nielen na tlačidlo.
-document.addEventListener("click", (event) => {
-  const hero = event.target.closest(".now-hero");
-  if (!hero || !hero.querySelector(".now-live") || event.target.closest("button, a, input, select, textarea, label")) return;
-  const open = hero.querySelector("[data-read-now]");
-  if (open) open.click();
-});
-
 // An imported variable is read-only: other files change these through the functions below.
 export function setAnimateReadingOpen(value) {
   animateReadingOpen = value;
+}
+
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupReadingScreen() {
+  // Nothing is seen under the open reading screen, so nothing pulses there (see also core/rest.js).
+  new MutationObserver(() => {
+    $("#app-shell").classList.toggle("is-covered", !readingScreen.hidden);
+  }).observe(readingScreen, { attributes: true, attributeFilter: ["hidden"] });
+
+  document.addEventListener("click", (event) => {
+    lastPressed = { element: event.target.closest("button, a, [role=button]"), time: Date.now() };
+  }, true);
+
+  $("#timer-open-screen").addEventListener("click", () => {
+    animateReadingOpen = timer.startedAt ? "quick" : "full";
+    captureReadingOpenSource();
+    openReadingScreen();
+  });
+
+  $("#reading-screen-close").addEventListener("click", closeReadingScreen);
+
+  $("#reading-screen-toggle").addEventListener("click", () => $("#timer-start").click());
+
+  $("#reading-screen-edit").addEventListener("click", () => $("#timer-edit").click());
+
+  $("#reading-screen-reset").addEventListener("click", () => $("#timer-reset").click());
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !readingScreen.hidden && !document.querySelector("dialog[open]")) closeReadingScreen();
+  });
+
+  $("#reading-screen-dim").addEventListener("click", () => {
+    const dim = !readingScreen.classList.contains("is-dim");
+    readingScreen.classList.toggle("is-dim", dim);
+    $("#reading-screen-dim").setAttribute("aria-pressed", String(dim));
+    $("#reading-screen-dim").innerHTML = dim ? SUN_ICON : MOON_ICON;
+    $("#reading-screen-dim").title = dim ? "Denný režim" : "Nočný režim";
+    syncSystemBars();
+  });
+
+  // Timer running: a tap anywhere on the card returns to reading mode, not only the button.
+  document.addEventListener("click", (event) => {
+    const hero = event.target.closest(".now-hero");
+    if (!hero || !hero.querySelector(".now-live") || event.target.closest("button, a, input, select, textarea, label")) return;
+    const open = hero.querySelector("[data-read-now]");
+    if (open) open.click();
+  });
 }

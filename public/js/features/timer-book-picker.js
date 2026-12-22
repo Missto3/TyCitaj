@@ -1,7 +1,6 @@
 // Choosing the book for the timer.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./reading-timer.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import { timerBookDialog, timerChangeDialog } from "../core/elements.js";
 import {
@@ -76,53 +75,56 @@ export function renderTimerBooks() {
   renderTimerBookOptions();
 }
 
-$("#timer-book-trigger").addEventListener("click", () => {
-  if ($("#timer-book-trigger").disabled) return;
-  $("#timer-book-search").value = "";
-  renderTimerBookOptions();
-  timerBookDialog.showModal();
-  $("#timer-book-trigger").setAttribute("aria-expanded", "true");
-});
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupTimerBookPicker() {
+  $("#timer-book-trigger").addEventListener("click", () => {
+    if ($("#timer-book-trigger").disabled) return;
+    $("#timer-book-search").value = "";
+    renderTimerBookOptions();
+    timerBookDialog.showModal();
+    $("#timer-book-trigger").setAttribute("aria-expanded", "true");
+  });
 
-$("#timer-book-close").addEventListener("click", () => timerBookDialog.close());
+  $("#timer-book-close").addEventListener("click", () => timerBookDialog.close());
 
-timerBookDialog.addEventListener("close", () => $("#timer-book-trigger").setAttribute("aria-expanded", "false"));
+  timerBookDialog.addEventListener("close", () => $("#timer-book-trigger").setAttribute("aria-expanded", "false"));
 
-timerBookDialog.addEventListener("click", (event) => {
-  if (event.target === timerBookDialog) timerBookDialog.close();
-});
+  timerBookDialog.addEventListener("click", (event) => {
+    if (event.target === timerBookDialog) timerBookDialog.close();
+  });
 
-$("#timer-book-search").addEventListener("input", renderTimerBookOptions);
+  $("#timer-book-search").addEventListener("input", renderTimerBookOptions);
 
-$("#timer-book-list").addEventListener("click", (event) => {
-  const option = event.target.closest("[data-timer-book]");
-  if (!option) return;
-  chooseTimerBook(option.dataset.timerBook);
-});
+  $("#timer-book-list").addEventListener("click", (event) => {
+    const option = event.target.closest("[data-timer-book]");
+    if (!option) return;
+    chooseTimerBook(option.dataset.timerBook);
+  });
 
-$("#timer-change-close").addEventListener("click", closeTimerChangeDialog);
+  $("#timer-change-close").addEventListener("click", closeTimerChangeDialog);
 
-$("#timer-change-cancel").addEventListener("click", closeTimerChangeDialog);
+  $("#timer-change-cancel").addEventListener("click", closeTimerChangeDialog);
 
-timerChangeDialog.addEventListener("close", () => { setPendingTimerBookId(""); });
+  timerChangeDialog.addEventListener("close", () => { setPendingTimerBookId(""); });
 
-timerChangeDialog.addEventListener("click", (event) => {
-  if (event.target === timerChangeDialog) closeTimerChangeDialog();
-});
+  timerChangeDialog.addEventListener("click", (event) => {
+    if (event.target === timerChangeDialog) closeTimerChangeDialog();
+  });
 
-$("#timer-change-confirm").addEventListener("click", () => {
-  const selectedId = pendingTimerBookId;
-  const book = books.find((item) => item.id === selectedId);
-  if (!book) {
-    closeTimerChangeDialog();
-    return showToast("Vybraná kniha už nie je v knižnici.");
-  }
-  setTimer({ bookId: selectedId, elapsed: 0, startedAt: null });
-  setSelectedBookId(selectedId);
-  persistTimer();
-  $("#timer-page").value = book.currentPage || "";
-  timerChangeDialog.close();
-  timerBookDialog.close();
-  renderTimerBooks();
-  updateTimerDisplay();
-});
+  $("#timer-change-confirm").addEventListener("click", () => {
+    const selectedId = pendingTimerBookId;
+    const book = books.find((item) => item.id === selectedId);
+    if (!book) {
+      closeTimerChangeDialog();
+      return showToast("Vybraná kniha už nie je v knižnici.");
+    }
+    setTimer({ bookId: selectedId, elapsed: 0, startedAt: null });
+    setSelectedBookId(selectedId);
+    persistTimer();
+    $("#timer-page").value = book.currentPage || "";
+    timerChangeDialog.close();
+    timerBookDialog.close();
+    renderTimerBooks();
+    updateTimerDisplay();
+  });
+}

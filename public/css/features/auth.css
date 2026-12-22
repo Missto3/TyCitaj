@@ -1,7 +1,7 @@
 /* Sign-in screen. See docs/ARCHITECTURE.md. */
 
 .auth-screen { position: fixed; inset: 0; z-index: 30; display: grid; align-content: center; justify-items: center; gap: 26px; overflow-y: auto; padding: 22px; background: var(--b-f5f2eb); }
-/* Úvodná stránka pre neprihlásených: karta s prihlásením, pod ňou čo appka vie. */
+/* Start page for signed-out visitors: the sign-in card, below it what the app can do. */
 .auth-legal a { color: var(--t-49624d); font-weight: 700; text-decoration: none; }
 .auth-legal { margin: 14px 0 0; color: var(--t-81847b); font-size: 11px; }
 .auth-card .button.auth-demo { margin-top: 10px; }

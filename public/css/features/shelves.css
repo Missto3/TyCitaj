@@ -12,7 +12,7 @@
   .shelf-search-row { min-height: 38px; }
   .shelf-filter-bar { gap: 4px; }
 }
-/* Polička: ďalšie filtre pod tromi bodkami */
+/* Shelf: more filters under the three dots */
 .shelf-more { padding: 0 13px; }
 .shelf-more svg { width: 20px; height: 20px; fill: currentColor; }
 .shelf-more.has-active { border-color: var(--l-49624d); color: var(--t-49624d); }
@@ -24,7 +24,7 @@
 .shelf-more-options button span { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--b-f0eee7); color: var(--t-6d6c60); font-size: 11px; text-align: center; }
 .shelf-more-options button[aria-pressed="true"] { border-color: var(--l-49624d); background: var(--b-49624d); color: var(--t-ffffff); }
 .shelf-more-options button[aria-pressed="true"] span { background: var(--b-ffffff2e); color: var(--t-ffffff); }
-/* Vlastné poličky a štítky */
+/* Custom shelves and tags */
 .shelf-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .shelf-heading-actions { display: flex; flex: 0 0 auto; gap: 8px; }
 .shelf-heading-side { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
@@ -59,7 +59,7 @@
 .shelf-books[hidden] { display: none; }
 .shelf-books label.search { display: block; margin: 0; font-size: inherit; font-weight: 400; }
 .shelf-books-count { margin: 4px 0 0; color: var(--t-242822); font-size: 14px; font-weight: 600; }
-/* .field label (display: block, malé písmo) inak prebije .shelf-pick a názvy kníh nebolo vidieť. */
+/* .field label (display: block, small type) otherwise beats .shelf-pick and the book titles were not visible. */
 .shelf-picker-list label.shelf-pick { display: flex; margin: 0; color: var(--t-242822); font-size: 14px; font-weight: 400; }
 .shelf-picker-add { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--l-c4cfbf); border-radius: 14px; background: var(--b-f5f8f2); }
 .shelf-picker-add strong { color: var(--t-242822); font-size: 14px; }
@@ -68,7 +68,7 @@
 .shelf-picker-add-row input { min-width: 0; flex: 1 1 auto; }
 .shelf-picker-add-row .button { flex: 0 0 auto; }
 .shelf-picker-section { margin: 4px 0 0; color: var(--t-81847b); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-/* Vlastná polička: útulná hlavička ako karta a jedno tlačidlo na pridanie kníh. */
+/* Custom shelf: a cosy header as a card and one button for adding books. */
 .shelf-heading.is-custom-shelf { padding: 16px 18px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: linear-gradient(135deg, var(--b-fffefa), var(--b-eaf0e6)); }
 .shelf-heading.is-custom-shelf .shelf-add { display: none; }
 .empty.shelf-empty { display: grid; justify-items: center; gap: 10px; padding: 36px 20px; background: var(--b-fffefa); }
@@ -81,14 +81,14 @@
 .shelf-follow small { display: block; margin-top: 2px; color: var(--t-81847b); font-size: 12px; line-height: 1.4; }
 .shelf-follow-lock { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--b-f5f2eb); color: var(--t-5d6158); font-size: 13px; line-height: 1.45; }
 .shelf-follow-lock[hidden] { display: none; }
-/* Okno poličky: tlačidlá Zrušiť/Uložiť sú vždy na obrazovke, zoznam kníh sa posúva pod nimi. */
+/* Shelf dialog: the Cancel and Save buttons are always on screen, the list of books scrolls under them. */
 #shelf-dialog .reading-session-actions { position: sticky; bottom: -18px; z-index: 2; margin: 0 -18px -18px; padding: 12px 18px 18px; background: var(--b-fffefa); box-shadow: 0 -10px 18px -14px var(--s-24282216); }
 #shelf-dialog .shelf-picker-list { max-height: min(32vh, 340px); }
 @media (max-width: 640px) {
   #shelf-dialog .reading-session-actions { bottom: -14px; margin: 0 -14px -14px; padding: 10px 14px 14px; }
   #shelf-dialog .shelf-picker-list { max-height: 30vh; }
 }
-/* Polička: čipy stavu */
+/* Shelf: status chips */
 .shelf-chips { display: flex; gap: 8px; padding: 2px 2px 6px; overflow-x: auto; overscroll-behavior-x: contain; }
 .shelf-chip { display: inline-flex; min-height: 44px; flex: 0 0 auto; align-items: center; gap: 8px; padding: 0 15px; border: 1px solid var(--l-e9e6de); border-radius: 999px; background: var(--b-fffefa); color: var(--t-5d6257); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .shelf-chip span { min-width: 22px; padding: 2px 6px; border-radius: 999px; background: var(--b-f0eee7); color: var(--t-6d6c60); font-size: 11px; text-align: center; }

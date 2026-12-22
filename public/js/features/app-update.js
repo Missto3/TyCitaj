@@ -1,11 +1,10 @@
 // Android app update check.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./import-export.js"; // load order, see docs/ARCHITECTURE.md
 import { confirmDialog } from "../core/elements.js";
 import { askConfirm } from "../core/dialogs.js";
 
-// Android appka: verzia na prihlasovacej stránke a v profile, upozornenie na novšie APK z GitHub Releases.
+// Android app: version on the sign-in screen and in the profile, notice about a newer APK from GitHub Releases.
 const appUpdateLaterKey = "tycitaj-app-update-later";
 
 const appReleaseApi = "https://api.github.com/repos/Missto3/TyCitaj/releases/latest";
@@ -74,7 +73,7 @@ export async function checkAppUpdate() {
   } catch {
     later = {};
   }
-  // „Neskôr“ platí pre túto verziu 3 dni; tlačidlo v profile a na prihlasovacej stránke ostáva.
+  // "Later" holds for this version for 3 days; the button in the profile and on the sign-in screen stays.
   if (later.version === latest && Date.now() - Number(later.at) < 3 * 24 * 60 * 60 * 1000) return;
   if (confirmDialog.open) return;
   const download = await askConfirm({
@@ -88,4 +87,7 @@ export async function checkAppUpdate() {
   else localStorage.setItem(appUpdateLaterKey, JSON.stringify({ version: latest, at: Date.now() }));
 }
 
-document.querySelectorAll("[data-app-update]").forEach((button) => button.addEventListener("click", downloadAppUpdate));
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupAppUpdate() {
+  document.querySelectorAll("[data-app-update]").forEach((button) => button.addEventListener("click", downloadAppUpdate));
+}

@@ -54,8 +54,8 @@
   .book-details-actions { grid-area: actions; grid-column: 1 / -1; width: 100%; max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 2px; }
 }
 .bd-chip.is-tag { border: 1px dashed var(--l-49624d); background: var(--b-fffefa); color: var(--t-49624d); }
-/* Podrobnosti knihy */
-/* Hviezdičky sú SVG; prázdna časť má obrys, aby bolo vidno, kam siaha výplň (štvrtiny). */
+/* Book details */
+/* Stars are SVG; the empty part has an outline so that it shows how far the fill reaches (quarters). */
 .rating-stars { display: inline-flex; align-items: center; gap: 2px; font-size: 17px; line-height: 1; white-space: nowrap; --star-on: var(--t-c99a3a); }
 .star { position: relative; display: inline-block; flex: none; width: 1em; height: 1em; }
 .star svg, .martinus-score svg { display: block; width: 1em; height: 1em; overflow: visible; }
@@ -87,11 +87,11 @@
 .book-details-meta dd { font-size: 14px; }
 .book-details-notes, .bd-annotation { margin: 0; color: var(--t-54594f); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
 .bd-annotation.is-collapsed { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-/* Moje poznámky hneď pod súhrnom, oddelené od všeobecných informácií o knihe. */
+/* My notes right under the summary, apart from the general information about the book. */
 .bd-notes { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--l-e7dfcf); border-radius: 16px; background: var(--b-fbf5eb); }
 .bd-notes .book-details-section-title { margin: 0 0 6px; }
 .bd-notes .book-details-empty { margin: 0; }
-/* Podrobnosti o knihe (ISBN, strany, dátumy, vydavateľ) sú dole v rozbaľovacej časti. */
+/* Details of the book (ISBN, pages, dates, publisher) are at the bottom in a collapsible part. */
 .bd-more-info { margin-top: 18px; border: 1px solid var(--l-e9e6de); border-radius: 16px; background: var(--b-fffefa); }
 .bd-more-info > summary { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 10px; padding: 0 16px; cursor: pointer; font: 600 16px "Playfair Display", serif; list-style: none; }
 .bd-more-info > summary::-webkit-details-marker { display: none; }
@@ -130,14 +130,14 @@
 .rating-star { width: 40px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--t-d6d0c1); font-size: 28px; line-height: 1; transition: transform .12s; }
 .rating-star:hover { transform: scale(1.15); }
 .rating-star.is-full { color: var(--t-c99a3a); }
-/* Moje hodnotenie: ťuknutie alebo ťahanie prstom po hviezdičkách, krok 0,25. */
+/* My rating: a tap or a finger drag over the stars, step 0.25. */
 .rating-slider { display: inline-flex; margin-left: -4px; padding: 2px 0; border-radius: 10px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .rating-slider:focus-visible { outline: 2px solid var(--l-49624d); outline-offset: 2px; }
 .rating-slider.is-dragging .rs-star { transform: scale(1.06); }
 .bd-rating-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .bd-rating-clear { min-height: 32px; padding: 0 6px; border: 0; background: none; color: var(--t-81847b); font-size: 12px; text-decoration: underline; }
 .rating-star.is-half { background: linear-gradient(90deg, var(--b-c99a3a) 50%, var(--b-d6d0c1) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-/* Podrobnosti knihy: prehľadnejší úvod */
+/* Book details: a clearer intro */
 .book-details-intro { grid-template-columns: 124px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 8px 20px; }
 .book-details-copy { display: contents; }
 .book-details-cover { grid-row: 1 / span 2; }
@@ -160,7 +160,7 @@
   .book-details-cover { grid-row: 1 / span 2; }
   .book-details-author { align-self: end; margin: 0; }
 }
-/* Podrobnosti knihy: pevné rozloženie na každej šírke */
+/* Book details: a fixed layout at every width */
 .book-details-intro { grid-template-areas: none; grid-template-columns: 124px minmax(0, 1fr); grid-template-rows: auto 1fr; }
 .book-details-intro > .book-details-cover { grid-area: auto; grid-column: 1; grid-row: 1 / span 2; }
 .book-details-intro .book-details-author { grid-area: auto; grid-column: 2; grid-row: 1; align-self: end; margin: 0; }

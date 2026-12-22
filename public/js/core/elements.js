@@ -1,7 +1,6 @@
 // References to the dialogs and forms that several features share.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./i18n.js"; // load order, see docs/ARCHITECTURE.md
 import { $ } from "./dom.js";
 import { translateUi } from "./i18n.js";
 
@@ -15,9 +14,7 @@ export const timerEditDialog = $("#timer-edit-dialog");
 
 export const statsDetailDialog = $("#stats-detail-dialog");
 
-export const baseDocumentTitle = translateUi(document.title);
-
-document.title = baseDocumentTitle;
+export let baseDocumentTitle;
 
 export let statsDetailData = null;
 
@@ -46,4 +43,11 @@ export const form = $("#book-form");
 // An imported variable is read-only: other files change these through the functions below.
 export function setStatsDetailData(value) {
   statsDetailData = value;
+}
+
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupElements() {
+  baseDocumentTitle = translateUi(document.title);
+
+  document.title = baseDocumentTitle;
 }

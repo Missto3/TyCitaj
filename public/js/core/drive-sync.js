@@ -1,7 +1,6 @@
 // Library stored on the device and synced to the user's Google Drive.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./offline-queue.js"; // load order, see docs/ARCHITECTURE.md
 import { $ } from "./dom.js";
 import {
   currentAccount, offlineStorageAvailable, offlineStore, setBooks, setCustomShelves, setShelvesLoaded, timer
@@ -18,10 +17,10 @@ import { mergeDuplicateBooks, recoverLostBooks, repairCompletionDates, sameBookI
 import { adoptRemoteTimer, noteServerTime } from "../features/reading-timer.js";
 import { render } from "../app/render.js";
 
-// ---- Knižnica v zariadení a na Google Drive používateľa ----
-// Knižnica (knihy, poličky, stopky) je uložená v zariadení (IndexedDB) a synchronizuje sa so súborom
-// TyCitaj/library.json na Google Drive používateľa. Server knižnicu nevidí: dá len krátkodobý prístup k Drive.
-// Zmeny z viacerých zariadení sa spájajú po knihách (novšia úprava vyhráva), vymazané knihy si pamätajú čas vymazania.
+// ---- Library in the device and on the user's Google Drive ----
+// The library (books, shelves, timer) is stored in the device (IndexedDB) and synced with the file
+// TyCitaj/library.json on the user's Google Drive. The server does not see the library: it only hands out short-lived access to Drive.
+// Changes from several devices are merged book by book (the newer edit wins); deleted books remember when they were deleted.
 export const DRIVE_FILES = "https://www.googleapis.com/drive/v3/files";
 
 const DRIVE_UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
@@ -69,7 +68,7 @@ export async function saveLocalLibrary() {
   try {
     await cacheOfflineValue(offlineCacheKey("library", currentAccount.email), localLibrary);
   } catch {
-    // Chyba sa ukáže v páse synchronizácie (offlineStorageError).
+    // The error is shown in the sync banner (offlineStorageError).
   }
 }
 
@@ -78,7 +77,7 @@ export function scheduleDriveSync(delay = 1500) {
   driveSyncTimer = setTimeout(() => { void driveSync(); }, delay);
 }
 
-// Hromadné zmeny (zdieľaná polička so 150 knihami): uloženie, prekreslenie a synchronizácia až raz na konci.
+// Bulk changes (a shared shelf with 150 books): save, redraw and sync only once at the end.
 let libraryBatch = null;
 
 export async function withLibraryBatch(work) {
@@ -97,7 +96,7 @@ export async function commitLocalLibrary(changedBooks = []) {
   if (libraryBatch) {
     libraryBatch.push(...changedBooks);
     libraryBatch.touched = true;
-    // Kontrola duplicít počas dávky musí vidieť už pridané knihy; prekreslí sa až na konci.
+    // The duplicate check during a batch must see the books already added; the redraw comes at the end.
     setBooks(localLibrary.books);
     return;
   }
@@ -109,7 +108,7 @@ export async function commitLocalLibrary(changedBooks = []) {
   await updateSyncStatus();
 }
 
-// Spoločný katalóg TyCitaj dostane len bibliografické údaje, nič o čítaní ani poznámky.
+// The shared TyCitaj catalogue gets bibliographic data only, nothing about reading and no notes.
 function queueCatalogContribution(list) {
   for (const book of list) {
     if (!book || !book.isbn || !book.title) continue;
@@ -153,7 +152,7 @@ export async function localLibraryApi(url, method, options) {
     if (method === "GET") return bookId ? library.books.find((book) => book.id === bookId) || null : library.books;
     if (method === "POST") {
       const book = makeLocalBook(parseBookPayload(options));
-      // Nová kniha nikdy neprevezme ID inej knihy (inak by sa pri synchronizácii zliali do jednej).
+      // A new book never takes the ID of another book (the sync would merge them into one).
       if (library.books.some((item) => item.id === book.id)) book.id = createLocalId();
       const duplicate = findLocalDuplicate(book);
       if (duplicate) throw new Error(`Kniha „${duplicate.title}“ už v knižnici existuje.`);
@@ -167,7 +166,7 @@ export async function localLibraryApi(url, method, options) {
     if (method === "PUT") {
       const updated = makeLocalBook(parseBookPayload(options), library.books[index]);
       const duplicate = findLocalDuplicate(updated, updated.id);
-      // Úprava (napr. uloženie čítania) nesmie zlyhať na duplicite, ktorá v knižnici už bola; blokuje sa len nová.
+      // An edit (such as saving a reading) must not fail on a duplicate that was already in the library; only a new one is blocked.
       if (duplicate && duplicate !== findLocalDuplicate(library.books[index], updated.id)) throw new Error(`Kniha „${duplicate.title}“ už v knižnici existuje.`);
       library.books = library.books.map((book, position) => position === index ? updated : book);
       await commitLocalLibrary([updated]);
@@ -253,7 +252,7 @@ async function driveQuery(query) {
   return (await response.json()).files || [];
 }
 
-// Priečinok TyCitaj a súbor library.json; appka vidí len súbory, ktoré sama vytvorila (oprávnenie drive.file).
+// The TyCitaj folder and the library.json file; the app sees only files it created itself (drive.file permission).
 async function locateDriveFile() {
   if (localLibrary.driveFileId) return localLibrary.driveFileId;
   const folders = await driveQuery("name = 'TyCitaj' and mimeType = 'application/vnd.google-apps.folder' and trashed = false");
@@ -341,8 +340,8 @@ async function uploadDriveLibrary() {
   return result;
 }
 
-// Dve rôzne knihy s rovnakým ID sa pri zlučovaní nesmú zliať do jednej. Druhá dostane odvodené ID
-// (id-2, id-3…), ktoré vyjde rovnako v každom zariadení, takže sa pri synchronizácii nezdvojí.
+// Two different books with the same ID must not merge into one. The second gets a derived ID
+// (id-2, id-3…) that comes out the same on every device, so the sync does not double it.
 function uniqueBookIds(list) {
   const all = new Set();
   for (const book of Array.isArray(list) ? list : []) if (book && book.id) all.add(book.id);
@@ -364,8 +363,8 @@ function uniqueBookIds(list) {
   return { books: result, changed };
 }
 
-// Spojenie knižnice v zariadení a na Drive: pri každej knihe vyhrá novšia úprava, vymazanie platí,
-// ak je novšie než posledná úprava knihy. Poličky a stopky: novší stav vyhráva.
+// Merge of the library in the device and on Drive: for every book the newer edit wins, a deletion holds
+// if it is newer than the last edit of the book. Shelves and timer: the newer state wins.
 function mergeLibraries(local, remote) {
   const deleted = { ...(remote.deleted && typeof remote.deleted === "object" ? remote.deleted : {}) };
   for (const [id, at] of Object.entries(local.deleted || {})) if (!deleted[id] || deleted[id] < at) deleted[id] = at;
@@ -384,7 +383,7 @@ function mergeLibraries(local, remote) {
   for (const id of Object.keys(deleted)) if ((Date.parse(deleted[id]) || 0) < cutoff) delete deleted[id];
   const remoteShelves = String(remote.shelvesUpdatedAt || "") > String(local.shelvesUpdatedAt || "");
   const remoteTimer = (Number(remote.timer && remote.timer.updatedAt) || 0) > (Number(local.timer && local.timer.updatedAt) || 0);
-  // Prezývka: vyhrá novšia zmena.
+  // Nickname: the newer change wins.
   const localProfile = local.profile && typeof local.profile === "object" ? local.profile : null;
   const remoteProfile = remote.profile && typeof remote.profile === "object" ? remote.profile : null;
   const profile = remoteProfile && String(remoteProfile.updatedAt || "") > String((localProfile && localProfile.updatedAt) || "") ? remoteProfile : localProfile;
@@ -476,8 +475,8 @@ export async function driveSync() {
   return driveSyncRunning;
 }
 
-// Prvé otvorenie po presune na Drive: knižnica zo servera (a zmeny, ktoré ešte čakali na odoslanie)
-// sa prenesú do zariadenia; po úspešnom nahratí na Drive ju server zmaže.
+// First opening after the move to Drive: the library from the server (and changes still waiting to be sent)
+// moves into the device; after a successful upload to Drive the server deletes it.
 async function migrateLegacyLibrary(email) {
   try {
     await syncPendingChanges(email);
@@ -541,7 +540,7 @@ async function finishLegacyMigration() {
 
 export async function openDriveLibrary() {
   const email = currentAccount.email;
-  // Po opätovnom pripojení ostáva knižnica z pamäte (môže v nej bežať synchronizácia).
+  // After a reconnect the library stays in memory (a sync may be running in it).
   if (!localLibrary || localLibrary.email !== email) localLibrary = { ...(await readLocalLibrary(email) || emptyLocalLibrary()), email };
   if (!localLibrary.migrated && !localLibrary.legacyCleanup) await migrateLegacyLibrary(email);
   const repaired = uniqueBookIds(localLibrary.books);
@@ -555,10 +554,10 @@ export async function openDriveLibrary() {
   setCustomShelves(localLibrary.shelves);
   setShelvesLoaded(true);
   render();
-  // Nové zariadenie: počká na knižnicu z Drive. Inak sa zobrazí hneď a synchronizuje sa na pozadí.
+  // New device: wait for the library from Drive. Otherwise show it at once and sync in the background.
   const syncing = driveSync();
   if (!localLibrary.books.length || !localLibrary.driveVersion) await syncing;
-  // Po synchronizácii raz skontroluje, či pri starších chybách nezmizli knihy (záloha na serveri, história na Drive).
+  // After the sync, check once whether books went missing through older bugs (backup on the server, history on Drive).
   Promise.resolve(syncing).then(() => recoverLostBooks()).then(() => mergeDuplicateBooks()).then(() => repairCompletionDates())
     .catch((error) => console.warn("Kontrola chýbajúcich alebo duplicitných kníh zlyhala.", error));
 }
@@ -573,21 +572,6 @@ function requestDriveAccess() {
   }
   window.location.href = "/auth/google?consent=1";
 }
-
-$("#sync-drive-auth").addEventListener("click", requestDriveAccess);
-
-$("#drive-allow").addEventListener("click", requestDriveAccess);
-
-$("#drive-sync-now").addEventListener("click", async () => {
-  driveStatus = "";
-  driveLastSyncAt = 0;
-  await driveSync();
-  if (driveStatus === "") showToast("Knižnica je synchronizovaná s Google Drive.");
-});
-
-$("#drive-recover").addEventListener("click", () => { void recoverLostBooks(true).then(() => repairCompletionDates(true)); });
-
-window.addEventListener("online", () => { if (driveMode) scheduleDriveSync(500); });
 
 // An imported variable is read-only: other files change these through the functions below.
 export function setDriveStatus(value) {
@@ -604,4 +588,22 @@ export function setLocalLibrary(value) {
 
 export function setDriveToken(value) {
   driveToken = value;
+}
+
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupDriveSync() {
+  $("#sync-drive-auth").addEventListener("click", requestDriveAccess);
+
+  $("#drive-allow").addEventListener("click", requestDriveAccess);
+
+  $("#drive-sync-now").addEventListener("click", async () => {
+    driveStatus = "";
+    driveLastSyncAt = 0;
+    await driveSync();
+    if (driveStatus === "") showToast("Knižnica je synchronizovaná s Google Drive.");
+  });
+
+  $("#drive-recover").addEventListener("click", () => { void recoverLostBooks(true).then(() => repairCompletionDates(true)); });
+
+  window.addEventListener("online", () => { if (driveMode) scheduleDriveSync(500); });
 }

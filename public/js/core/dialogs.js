@@ -1,12 +1,11 @@
 // Confirmation dialog (askConfirm).
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./toast.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "./dom.js";
 import { translateUi } from "./i18n.js";
 import { confirmDialog } from "./elements.js";
 
-// choices: voliteľné možnosti [{ value, label, hint }], prvá je predvolená; zvolenú vráti confirmChoice().
+// choices: optional choices [{ value, label, hint }], the first is the default; confirmChoice() returns the chosen one.
 export function askConfirm({ title, message, confirmLabel = "Potvrdiť", cancelLabel = "Zrušiť", tone = "danger", choices = null }) {
   const choiceBox = $("#confirm-choices");
   choiceBox.hidden = !choices;
@@ -29,12 +28,15 @@ export function confirmChoice() {
   return picked ? picked.value : "";
 }
 
-$("#confirm-accept").addEventListener("click", () => confirmDialog.close("yes"));
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupDialogs() {
+  $("#confirm-accept").addEventListener("click", () => confirmDialog.close("yes"));
 
-$("#confirm-cancel").addEventListener("click", () => confirmDialog.close("no"));
+  $("#confirm-cancel").addEventListener("click", () => confirmDialog.close("no"));
 
-$("#confirm-close").addEventListener("click", () => confirmDialog.close("no"));
+  $("#confirm-close").addEventListener("click", () => confirmDialog.close("no"));
 
-confirmDialog.addEventListener("click", (event) => {
-  if (event.target === confirmDialog) confirmDialog.close("no");
-});
+  confirmDialog.addEventListener("click", (event) => {
+    if (event.target === confirmDialog) confirmDialog.close("no");
+  });
+}

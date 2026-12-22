@@ -1,7 +1,6 @@
 // Full-screen celebration of a streak or a finished book.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./dnf.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import { uiLocale } from "../core/i18n.js";
 import { books } from "../core/state.js";
@@ -93,6 +92,9 @@ export function celebrateFinishedBook(book, streakDays) {
   });
 }
 
-$("#celebrate-close").addEventListener("click", () => $("#celebrate-dialog").close());
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupCelebration() {
+  $("#celebrate-close").addEventListener("click", () => $("#celebrate-dialog").close());
 
-$("#celebrate-dialog").addEventListener("close", () => { $("#celebrate-confetti").innerHTML = ""; });
+  $("#celebrate-dialog").addEventListener("close", () => { $("#celebrate-confetti").innerHTML = ""; });
+}

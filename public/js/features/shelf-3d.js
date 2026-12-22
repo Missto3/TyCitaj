@@ -1,7 +1,6 @@
 // 3D shelf with spines, its look (wood, wall, lights, figures, order) and the look sheet.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./shelves.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import { shelfKey } from "../core/state.js";
 import { showToast } from "../core/toast.js";
@@ -9,9 +8,10 @@ import { hexToHsl, hslToHex } from "../core/appearance.js";
 import { syncSystemBars } from "../core/android-bridge.js";
 import { coverColorKey, coverColors, loadCoverColor } from "./cover-color.js";
 import { COVER_PALETTE, coverTone } from "./reading-screen.js";
+import { FIGURE_ALIASES, SHELF_FIGURES } from "./shelf-figures.js";
 import { render } from "../app/render.js";
 
-// ---- 3D polička: knihy ako chrbty na drevených policiach ----
+// ---- 3D shelf: books as spines on wooden shelves ----
 export function shelfSpineView() {
   return localStorage.getItem("tycitaj-shelf-view") === "spines";
 }
@@ -27,10 +27,10 @@ export function spineCoverStyle(book) {
   const hash = spineHash(`${book.id}${book.title}`);
   const key = cover ? coverColorKey(cover) : "";
   const color = key ? coverColors[key] : null;
-  // Podklad pod obálkou (a farba knihy bez obálky): tón z palety, inak stály tón podľa názvu.
+  // Base under the cover (and the colour of a book without a cover): a tone from the palette, otherwise a fixed tone by title.
   if (cover && !(color && color.e)) loadCoverColor(cover);
-  // Chrbát má farbu ľavého okraja obálky (ako skutočná kniha); jas sa len drží v čitateľnom pásme.
-  // Bez zistenej farby: tón z palety, pri knihe bez obálky stály tón podľa názvu.
+  // The spine has the colour of the left edge of the cover (like a real book); only the lightness is kept in a readable range.
+  // No colour known: a tone from the palette, for a book without a cover a fixed tone by title.
   let hue = 0;
   let saturation = 0;
   let lightness = 0;
@@ -53,19 +53,22 @@ export function spineCoverStyle(book) {
   return { hash, base, dark, hue: saturation < 0.12 ? 380 : hue, css: `--spine-base:${base};--spine-dark:${dark};--spine-accent:${accent};--spine-ink:${ink}${url}` };
 }
 
-// Chrbát: ľavý okraj prednej obálky natiahnutý na šírku chrbta (skutočné knihy majú chrbát vo farbe okraja obálky).
+// Spine: the left edge of the front cover stretched to the spine width (real books have the spine in the colour of the cover edge).
 export function spineLabel(book, width) {
   return `<span class="spine-strip" style="--strip:${(width / 4).toFixed(2)}" aria-hidden="true"></span><span class="spine-face"><span class="spine-title">${escapeHtml(book.title)}</span><span class="spine-author">${escapeHtml((book.author || "").split(/[,;]/)[0])}</span></span>`;
 }
 
-// Vzhľad 3D poličky si každý nastaví sám (drevo, svetielka, figúrky a ich miesta); ukladá sa v zariadení.
+// Everyone sets the look of the 3D shelf for themselves (wood, lights, figures and their places); it is stored in the device.
 const SHELF_WOODS = [["oak", "Dub", "#c09468"], ["walnut", "Orech", "#7c5236"], ["pine", "Borovica", "#dcb876"], ["cherry", "Čerešňa", "#a4553a"], ["white", "Biela", "#f1ebde"], ["grey", "Sivé drevo", "#98938a"], ["black", "Čierna", "#3c3c40"], ["sage", "Šalviová", "#8ea58a"], ["navy", "Námornícka", "#3f5374"], ["rose", "Púdrová", "#d6a39c"]];
 
 const SHELF_WALLS = [["plain", "Hladká"], ["boards", "Dosky"], ["bricks", "Tehly"], ["dots", "Bodky"], ["stripes", "Pásiky"], ["diamonds", "Mriežka"]];
 
+// How the boards are made; the colour comes from the wood.
+const SHELF_GRAINS = [["classic", "Klasická"], ["flat", "Moderná"], ["grain", "S kresbou"], ["rustic", "Rustikálna"]];
+
 const SHELF_LIGHTS = [["off", "Bez svetielok"], ["warm", "Teplé"], ["xmas", "Vianočné"], ["ice", "Ľadové"], ["candy", "Farebné"], ["sunset", "Západ slnka"], ["forest", "Lesné"], ["violet", "Fialové"]];
 
-// Farby žiaroviek do náhľadu v paneli (rovnaké ako v CSS poličky).
+// Bulb colours for the preview in the panel (same as in the shelf CSS).
 const SHELF_LIGHT_COLORS = { off: ["#6b6259", "#6b6259", "#6b6259", "#6b6259"], warm: ["#ffc86e", "#ffc86e", "#ffc86e", "#ffc86e"], xmas: ["#ff5a4f", "#4fd46b", "#ffd24a", "#58a6ff"], ice: ["#cfe9ff", "#9fd0ff", "#e8f4ff", "#9fd0ff"],
   candy: ["#ff8fc7", "#b79bff", "#6fe0d0", "#ffd98a"], sunset: ["#ff9a5a", "#ff6f91", "#ffc75f", "#ff8066"], forest: ["#9be564", "#ffd166", "#6fcf97", "#e9f5a1"], violet: ["#c9a7ff", "#9d7bff", "#f0c6ff", "#7fb0ff"] };
 
@@ -73,9 +76,7 @@ export const SHELF_ROOM_COLORS = { oak: "#3a2a1c", walnut: "#241710", white: "#e
 
 export const SHELF_LIGHT_ROOMS = ["white"];
 
-const SHELF_FIGURES = [["plant","🪴","Kvet v kvetináči"],["cactus","🌵","Kaktus"],["tulip","🌷","Tulipán"],["candle","🕯️","Sviečka"],["cat","🐈","Mačka"],["blackcat","🐈‍⬛","Čierna mačka"],["owl","🦉","Sova"],["dragon","🐉","Drak"],["fox","🦊","Líška"],["bunny","🐇","Zajačik"],["teddy","🧸","Medvedík"],["hedgehog","🦔","Ježko"],["mushroom","🍄","Hríbik"],["crystal","🔮","Krištáľová guľa"],["wizard","🧙","Čarodejník"],["fairy","🧚","Víla"],["castle","🏰","Zámok"],["globe","🌍","Glóbus"],["hourglass","⏳","Presýpacie hodiny"],["teapot","🫖","Čajník"],["coffee","☕","Šálka kávy"],["books","📚","Kôpka kníh"],["lantern","🏮","Lampáš"],["moon","🌙","Mesiac"],["star","⭐","Hviezda"],["key","🗝️","Starý kľúč"],["trophy","🏆","Pohár"],["tree","🎄","Vianočný stromček"],["gift","🎁","Darček"],["snowman","⛄","Snehuliak"],["pumpkin","🎃","Tekvica"],["rocket","🚀","Raketa"]];
-
-const SHELF_ORDERS = [["activity", "Posledná aktivita"], ["title", "Názov"], ["author", "Autor"], ["color", "Farba"], ["thickness", "Hrúbka"], ["rating", "Hodnotenie"], ["series", "Séria"], ["manual", "Vlastné"]];
+const SHELF_ORDERS = [["activity", "Posledná aktivita"], ["title", "Názov"], ["author", "Autor"], ["color", "Farba"], ["thickness", "Hrúbka"], ["height", "Výška"], ["rating", "Hodnotenie"], ["series", "Séria"], ["manual", "Vlastné"]];
 
 export let shelfSheetTab = "decor";
 
@@ -87,7 +88,12 @@ let shelfRenderedIds = [];
 
 let shelfStyleBackup = null;
 
-// Poradie kníh na 3D poličke: podľa zvoleného kľúča, alebo vlastné (uložené pre každú poličku zvlášť).
+// Height of a spine in px: every book has its own (from its title), or all the same with "Rovnaká výška kníh".
+function spineHeight(book, style) {
+  return style.even ? 176 : 154 + (spineHash(`${book.id}${book.title}`) % 38);
+}
+
+// Order of books on the 3D shelf: by the chosen key, or manual (stored for each shelf separately).
 function sortShelfBooks(list, style) {
   const text = (key) => (left, right) => String(left[key] || "").localeCompare(String(right[key] || ""), "sk");
   if (style.order === "manual") {
@@ -100,6 +106,8 @@ function sortShelfBooks(list, style) {
     author: (left, right) => text("author")(left, right) || text("title")(left, right),
     color: (left, right) => spineCoverStyle(left).hue - spineCoverStyle(right).hue || text("title")(left, right),
     thickness: (left, right) => (Number(right.totalPages) || 0) - (Number(left.totalPages) || 0),
+    // The height a book has on the shelf, tallest first; books of the same height go by title.
+    height: (left, right) => spineHeight(right, style) - spineHeight(left, style) || text("title")(left, right),
     rating: (left, right) => (Number(right.rating) || 0) - (Number(left.rating) || 0),
     series: (left, right) => (left.series ? 0 : 1) - (right.series ? 0 : 1) || text("series")(left, right) ||
       (Number(left.seriesNumber) || 1e6) - (Number(right.seriesNumber) || 1e6) || text("title")(left, right)
@@ -107,7 +115,7 @@ function sortShelfBooks(list, style) {
   return sorters[style.order] ? [...list].sort(sorters[style.order]) : list;
 }
 
-// Vlastné poradie: kniha sa presunie na miesto knihy, na ktorú sa ťuklo ako na druhú (susedné knihy sa tak vymenia).
+// Manual order: the book moves to the place of the book tapped second (neighbouring books swap this way).
 export function moveShelfBook(id, target) {
   const order = [...shelfRenderedIds];
   const from = order.indexOf(id);
@@ -130,6 +138,7 @@ function shelfStyle() {
     wood: SHELF_WOODS.some(([id]) => id === saved.wood) ? saved.wood : "oak",
     lights: SHELF_LIGHTS.some(([id]) => id === saved.lights) ? saved.lights : saved.lights === true ? "warm" : "off",
     wall: SHELF_WALLS.some(([id]) => id === saved.wall) ? saved.wall : "plain",
+    grain: SHELF_GRAINS.some(([id]) => id === saved.grain) ? saved.grain : "classic",
     faceout: saved.faceout === true,
     even: saved.even === true,
     decor: saved.decor && typeof saved.decor === "object" && !Array.isArray(saved.decor) ? saved.decor : {},
@@ -145,10 +154,12 @@ function saveShelfStyle(change) {
   render();
 }
 
-// Figúrky patria konkrétnej poličke; každá je ukotvená za knihou (alebo na začiatku), takže ostane pri nej aj po pridaní kníh.
+// Figures belong to one shelf; each is anchored behind a book (or at the start), so it stays with it when books are added.
 export function shelfDecorList(style = shelfStyle()) {
   const list = style.decor[shelfKey];
-  return Array.isArray(list) ? list.filter((item) => item && typeof item.after === "string" && SHELF_FIGURES.some(([id]) => id === item.type)) : [];
+  return Array.isArray(list) ? list.filter((item) => item && typeof item.after === "string")
+    .map((item) => ({ ...item, type: FIGURE_ALIASES[item.type] || item.type }))
+    .filter((item) => SHELF_FIGURES.some(([id]) => id === item.type)) : [];
 }
 
 export function setShelfDecor(list) {
@@ -161,16 +172,17 @@ export function renderShelfSheet() {
   $("#shelf-sheet-tabs").innerHTML = tabs.map(([id, name]) =>
     `<button type="button" role="tab" data-sheet-tab="${id}" aria-selected="${id === shelfSheetTab}">${escapeHtml(name)}</button>`).join("");
   const chip = (attribute, id, name, pressed) => `<button class="bulk-chip" type="button" ${attribute}="${id}" aria-pressed="${pressed}">${escapeHtml(name)}</button>`;
-  // Dlaždica s náhľadom: výber je vidieť, nielen pomenovaný.
+  // A tile with a preview: the choice is seen, not just named.
   const tile = (attribute, id, name, pressed, swatch) => `<button class="look-tile" type="button" ${attribute}="${id}" aria-pressed="${pressed}">${swatch}<span>${escapeHtml(name)}</span></button>`;
   const hint = (text) => `<p class="shelf-sheet-hint">${escapeHtml(text)}</p>`;
   const toggle = (key, title, note, picture) => `<button class="look-switch" type="button" role="switch" data-shelf-toggle="${key}" aria-checked="${style[key]}"><span class="look-switch-picture look-picture-${picture}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="look-switch-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(note)}</small></span><span class="look-switch-knob" aria-hidden="true"></span></button>`;
   let html = "";
   if (shelfSheetTab === "decor") {
     html = `${hint(shelfFigure ? "Ťukni na knihu a figúrka sa postaví hneď za ňu. Môžeš ich postaviť viac." : "Vyber figúrku a ťukni na knihu, za ktorou má stáť. Ťuknutím na figúrku na poličke ju odstrániš.")}<div class="decor-grid">${SHELF_FIGURES.map(([id, emoji, name]) =>
-          `<button type="button" data-figure="${id}" aria-pressed="${id === shelfFigure}" aria-label="${escapeHtml(name)}" title="${escapeHtml(name)}"><span aria-hidden="true">${emoji}</span></button>`).join("")}</div>${shelfDecorList(style).length ? `<p class="shelf-sheet-hint" style="margin-top:12px"><button class="bulk-chip" type="button" data-decor-clear>Odstrániť všetky z tejto poličky</button></p>` : ""}`;
+          `<button type="button" data-figure="${id}" aria-pressed="${id === shelfFigure}" aria-label="${escapeHtml(name)}" title="${escapeHtml(name)}">${emoji}</button>`).join("")}</div>${shelfDecorList(style).length ? `<p class="shelf-sheet-hint" style="margin-top:12px"><button class="bulk-chip" type="button" data-decor-clear>Odstrániť všetky z tejto poličky</button></p>` : ""}`;
   } else if (shelfSheetTab === "wood") {
-    html = `<h3 class="look-title">Drevo</h3><div class="look-tiles">${SHELF_WOODS.map(([id, name, color]) => tile("data-shelf-wood", id, name, id === style.wood, `<i class="look-swatch is-wood" style="--c:${color}"></i>`)).join("")}</div>
+    html = `<h3 class="look-title">Farba</h3><div class="look-tiles">${SHELF_WOODS.map(([id, name, color]) => tile("data-shelf-wood", id, name, id === style.wood, `<i class="look-swatch is-wood" style="--c:${color}"></i>`)).join("")}</div>
+          <h3 class="look-title">Štýl</h3><div class="look-tiles">${SHELF_GRAINS.map(([id, name]) => tile("data-shelf-grain", id, name, id === style.grain, `<i class="look-swatch is-grain" data-grain="${id}" style="--c:${SHELF_WOODS.find(([wood]) => wood === style.wood)[2]}"></i>`)).join("")}</div>
           <h3 class="look-title">Zadná stena</h3><div class="look-tiles">${SHELF_WALLS.map(([id, name]) => tile("data-shelf-wall", id, name, id === style.wall, `<i class="look-swatch is-wall" data-wall="${id}"></i>`)).join("")}</div>`;
   } else if (shelfSheetTab === "order") {
     html = `${hint(shelfMoveBook ? "Teraz ťukni na knihu, na ktorej miesto ju chceš dať." : "Zoraď knihy podľa niečoho, alebo ťukni na knihu na poličke a potom na druhú: prvá sa presunie na jej miesto.")}<div class="sheet-options">${SHELF_ORDERS.map(([id, name]) => chip("data-shelf-order", id, name, id === style.order)).join("")}</div>`;
@@ -184,7 +196,7 @@ export function renderShelfSheet() {
   $("#shelf-sheet-undo").disabled = localStorage.getItem("tycitaj-shelf-style") === shelfStyleBackup;
 }
 
-// Režim úprav sa na poličke len označí triedou; celá polička sa kvôli tomu neprekresľuje (sekalo to vysúvanie panela).
+// Edit mode is only marked on the shelf with a class; the whole shelf is not redrawn for it (that made the panel slide stutter).
 function setShelfEditing(editing) {
   document.querySelectorAll(".spine-shelf").forEach((shelf) => shelf.classList.toggle("is-editing", editing));
   if (!editing) markShelfMoveBook();
@@ -218,7 +230,7 @@ function closeShelfSheet() {
   setTimeout(() => { if (!document.body.classList.contains("shelf-editing")) sheet.hidden = true; }, 330);
 }
 
-// Vráti vzhľad poličky do stavu, v akom bol pri otvorení panela.
+// Puts the shelf look back to what it was when the panel opened.
 function revertShelfStyle() {
   if (shelfStyleBackup === null) localStorage.removeItem("tycitaj-shelf-style");
   else localStorage.setItem("tycitaj-shelf-style", shelfStyleBackup);
@@ -247,14 +259,14 @@ export function renderSpineShelf(list) {
   const decorList = shelfDecorList(style).map((item, index) => ({ item, index }));
   const spot = (after) => decorList.filter(({ item }) => item.after === after).map(({ item, index }) => {
     const [, emoji, name] = SHELF_FIGURES.find(([id]) => id === item.type);
-    return `<button class="shelf-decor" type="button" data-decor="${index}" aria-label="${escapeHtml(name)}"${editing ? "" : ' tabindex="-1"'}><span aria-hidden="true">${emoji}</span></button>`;
+    return `<button class="shelf-decor" type="button" data-decor="${index}" aria-label="${escapeHtml(name)}"${editing ? "" : ' tabindex="-1"'}>${emoji}</button>`;
   }).join("");
-  return `<div class="spine-shelf${editing ? " is-editing" : ""}" role="list" data-wood="${style.wood}" data-wall="${style.wall}"${style.lights !== "off" ? ` data-lights="${style.lights}"` : ""}>${spot("")}${list.map((book) => {
+  return `<div class="spine-shelf${editing ? " is-editing" : ""}" role="list" data-wood="${style.wood}" data-grain="${style.grain}" data-wall="${style.wall}"${style.lights !== "off" ? ` data-lights="${style.lights}"` : ""}>${spot("")}${list.map((book) => {
         const look = spineCoverStyle(book);
         const pages = Number(book.totalPages) || 280;
         const spineWidth = Math.round(Math.min(54, Math.max(26, 16 + pages / 20)));
-        const height = style.even ? 176 : 154 + (look.hash % 38);
-        // Obľúbená kniha (5 hviezdičiek) stojí obálkou dopredu.
+        const height = spineHeight(book, style);
+        // A favourite book (5 stars) stands cover forward.
         const faceout = Boolean(style.faceout && book.cover && Number(book.rating) >= 5);
         const width = faceout ? Math.round(height * 0.66) : spineWidth;
         const state = (book.status === "Čítam" ? " is-reading" : "") + (faceout ? " is-faceout" : "") + (moving && book.id === shelfMoveBook ? " is-moving" : "");
@@ -262,7 +274,7 @@ export function renderSpineShelf(list) {
       }).join("")}</div>`;
 }
 
-// Prepínač ukazuje pohľad, na ktorý sa prepne.
+// The switch shows the view it will switch to.
 function syncShelfViewToggle() {
   const spines = shelfSpineView();
   $("#shelf-view-toggle").setAttribute("aria-pressed", String(spines));
@@ -271,61 +283,66 @@ function syncShelfViewToggle() {
   updateShelfRoom();
 }
 
-syncShelfViewToggle();
-
-$("#shelf-style-button").addEventListener("click", () => {
-  if (document.body.classList.contains("shelf-editing")) closeShelfSheet();
-  else openShelfSheet();
-});
-
-$("#shelf-sheet-done").addEventListener("click", closeShelfSheet);
-
-$("#shelf-sheet-undo").addEventListener("click", revertShelfStyle);
-
-$("#shelf-sheet").addEventListener("click", (event) => {
-  // Len prvky vnútri panela: <body> má tiež data-shelf-wood (farba miestnosti) a closest() by ho našiel.
-  const pick = (selector) => {
-    const element = event.target.closest(selector);
-    return element && $("#shelf-sheet").contains(element) ? element : null;
-  };
-  if (pick("[data-sheet-tab]")) {
-    shelfSheetTab = pick("[data-sheet-tab]").dataset.sheetTab;
-    shelfFigure = "";
-    shelfMoveBook = "";
-    markShelfMoveBook();
-    renderShelfSheet();
-    $("#shelf-sheet-body").scrollTop = 0;
-  } else if (pick("[data-figure]")) {
-    shelfFigure = shelfFigure === pick("[data-figure]").dataset.figure ? "" : pick("[data-figure]").dataset.figure;
-    const scroll = $("#shelf-sheet-body").scrollTop;
-    renderShelfSheet();
-    $("#shelf-sheet-body").scrollTop = scroll;
-  } else if (pick("[data-decor-clear]")) {
-    setShelfDecor([]);
-  } else if (pick("[data-shelf-wood]")) {
-    saveShelfStyle({ wood: pick("[data-shelf-wood]").dataset.shelfWood });
-  } else if (pick("[data-shelf-wall]")) {
-    saveShelfStyle({ wall: pick("[data-shelf-wall]").dataset.shelfWall });
-  } else if (pick("[data-shelf-order]")) {
-    shelfMoveBook = "";
-    saveShelfStyle({ order: pick("[data-shelf-order]").dataset.shelfOrder });
-  } else if (pick("[data-shelf-lights]")) {
-    saveShelfStyle({ lights: pick("[data-shelf-lights]").dataset.shelfLights });
-  } else if (pick("[data-shelf-toggle]")) {
-    const key = pick("[data-shelf-toggle]").dataset.shelfToggle;
-    saveShelfStyle({ [key]: !shelfStyle()[key] });
-  }
-});
-
-new MutationObserver(updateShelfRoom).observe($("#shelf-view"), { attributes: true, attributeFilter: ["class"] });
-
-$("#shelf-view-toggle").addEventListener("click", () => {
-  localStorage.setItem("tycitaj-shelf-view", shelfSpineView() ? "covers" : "spines");
-  syncShelfViewToggle();
-  render();
-});
-
 // An imported variable is read-only: other files change these through the functions below.
 export function setShelfMoveBook(value) {
   shelfMoveBook = value;
+}
+
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupShelf3d() {
+  syncShelfViewToggle();
+
+  $("#shelf-style-button").addEventListener("click", () => {
+    if (document.body.classList.contains("shelf-editing")) closeShelfSheet();
+    else openShelfSheet();
+  });
+
+  $("#shelf-sheet-done").addEventListener("click", closeShelfSheet);
+
+  $("#shelf-sheet-undo").addEventListener("click", revertShelfStyle);
+
+  $("#shelf-sheet").addEventListener("click", (event) => {
+    // Only elements inside the panel: <body> also has data-shelf-wood (room colour) and closest() would find it.
+    const pick = (selector) => {
+      const element = event.target.closest(selector);
+      return element && $("#shelf-sheet").contains(element) ? element : null;
+    };
+    if (pick("[data-sheet-tab]")) {
+      shelfSheetTab = pick("[data-sheet-tab]").dataset.sheetTab;
+      shelfFigure = "";
+      shelfMoveBook = "";
+      markShelfMoveBook();
+      renderShelfSheet();
+      $("#shelf-sheet-body").scrollTop = 0;
+    } else if (pick("[data-figure]")) {
+      shelfFigure = shelfFigure === pick("[data-figure]").dataset.figure ? "" : pick("[data-figure]").dataset.figure;
+      const scroll = $("#shelf-sheet-body").scrollTop;
+      renderShelfSheet();
+      $("#shelf-sheet-body").scrollTop = scroll;
+    } else if (pick("[data-decor-clear]")) {
+      setShelfDecor([]);
+    } else if (pick("[data-shelf-wood]")) {
+      saveShelfStyle({ wood: pick("[data-shelf-wood]").dataset.shelfWood });
+    } else if (pick("[data-shelf-grain]")) {
+      saveShelfStyle({ grain: pick("[data-shelf-grain]").dataset.shelfGrain });
+    } else if (pick("[data-shelf-wall]")) {
+      saveShelfStyle({ wall: pick("[data-shelf-wall]").dataset.shelfWall });
+    } else if (pick("[data-shelf-order]")) {
+      shelfMoveBook = "";
+      saveShelfStyle({ order: pick("[data-shelf-order]").dataset.shelfOrder });
+    } else if (pick("[data-shelf-lights]")) {
+      saveShelfStyle({ lights: pick("[data-shelf-lights]").dataset.shelfLights });
+    } else if (pick("[data-shelf-toggle]")) {
+      const key = pick("[data-shelf-toggle]").dataset.shelfToggle;
+      saveShelfStyle({ [key]: !shelfStyle()[key] });
+    }
+  });
+
+  new MutationObserver(updateShelfRoom).observe($("#shelf-view"), { attributes: true, attributeFilter: ["class"] });
+
+  $("#shelf-view-toggle").addEventListener("click", () => {
+    localStorage.setItem("tycitaj-shelf-view", shelfSpineView() ? "covers" : "spines");
+    syncShelfViewToggle();
+    render();
+  });
 }

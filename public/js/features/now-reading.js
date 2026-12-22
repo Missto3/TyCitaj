@@ -1,7 +1,6 @@
 // Reading tab: current book hero, today, next reads.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./timer-book-picker.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import { uiLanguage } from "../core/i18n.js";
 import { books, timer } from "../core/state.js";
@@ -19,7 +18,7 @@ import { openBook } from "./book-form.js";
 
 export let featuredBookId = "";
 
-// Tempo v stranách za hodinu: najprv z tejto knihy, inak z celej knižnice.
+// Pace in pages per hour: from this book first, otherwise from the whole library.
 export function readingPace(book) {
   const collect = (list) => {
     let pages = 0;
@@ -144,7 +143,7 @@ export function renderNowReading() {
   }
 }
 
-// Záložka Čítanie: séria dní, dnešný čas a knihy, ktoré chce čitateľ čítať.
+// Reading tab: streak, today's time and the books the reader wants to read.
 function renderReadingToday(week, weekHtml = "") {
   const streaks = getReadingStreaks();
   const today = week.days[week.todayIndex] || 0;
@@ -172,37 +171,40 @@ function renderNextReads(coverOf) {
   }
 }
 
-$("#now-reading-row").addEventListener("click", (event) => {
-  if (event.target.closest("[data-add-book]")) return openBook();
-  const readNow = event.target.closest("[data-read-now]");
-  if (readNow) return startReadingBook(readNow.dataset.readNow);
-  const logSession = event.target.closest("[data-log-session]");
-  if (logSession) return openReadingSession(logSession.dataset.logSession);
-  const details = event.target.closest("[data-book-details]");
-  if (details) openBookDetails(books.find((book) => book.id === details.dataset.bookDetails));
-});
-
-$("#now-reading-row").addEventListener("click", (event) => {
-  const feature = event.target.closest("[data-feature-book]");
-  if (feature) {
-    featuredBookId = feature.dataset.featureBook;
-    renderNowReading();
-    return;
-  }
-  if (event.target.closest("[data-pick-book]")) {
-    if (!timerBooksForSelection().length) return showToast("Najprv pridaj knihu alebo nastav knihe stav „Chcem čítať“.");
-    $("#timer-book-trigger").click();
-  }
-});
-
-$("#now-reading-row").addEventListener("click", (event) => {
-  if (!event.target.closest("[data-live-toggle]")) return;
-  setSkipReadingScreenOnStart(true);
-  $("#timer-start").click();
-  setSkipReadingScreenOnStart(false);
-});
-
 // An imported variable is read-only: other files change these through the functions below.
 export function setFeaturedBookId(value) {
   featuredBookId = value;
+}
+
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupNowReading() {
+  $("#now-reading-row").addEventListener("click", (event) => {
+    if (event.target.closest("[data-add-book]")) return openBook();
+    const readNow = event.target.closest("[data-read-now]");
+    if (readNow) return startReadingBook(readNow.dataset.readNow);
+    const logSession = event.target.closest("[data-log-session]");
+    if (logSession) return openReadingSession(logSession.dataset.logSession);
+    const details = event.target.closest("[data-book-details]");
+    if (details) openBookDetails(books.find((book) => book.id === details.dataset.bookDetails));
+  });
+
+  $("#now-reading-row").addEventListener("click", (event) => {
+    const feature = event.target.closest("[data-feature-book]");
+    if (feature) {
+      featuredBookId = feature.dataset.featureBook;
+      renderNowReading();
+      return;
+    }
+    if (event.target.closest("[data-pick-book]")) {
+      if (!timerBooksForSelection().length) return showToast("Najprv pridaj knihu alebo nastav knihe stav „Chcem čítať“.");
+      $("#timer-book-trigger").click();
+    }
+  });
+
+  $("#now-reading-row").addEventListener("click", (event) => {
+    if (!event.target.closest("[data-live-toggle]")) return;
+    setSkipReadingScreenOnStart(true);
+    $("#timer-start").click();
+    setSkipReadingScreenOnStart(false);
+  });
 }

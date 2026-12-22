@@ -18,7 +18,7 @@
 .scanner-panel { padding: 16px 20px 20px; }
 .scanner-view { position: relative; overflow: hidden; border-radius: 12px; background: var(--b-242822); }
 #barcode-video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; opacity: 0; transition: opacity .2s ease; }
-/* Kým kamera nebeží, video sa neukazuje (WebView by kreslil sivú ikonu prehrávania); namiesto neho je ikona fotoaparátu. */
+/* While the camera is not running the video is not shown (the WebView would draw a grey play icon); a camera icon is there instead. */
 .scanner-view[data-state="live"] #barcode-video { opacity: 1; }
 .scanner-idle { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--t-d6d0c1); pointer-events: none; }
 .scanner-view[data-state="live"] .scanner-idle { display: none; }

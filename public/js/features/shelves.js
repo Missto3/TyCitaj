@@ -1,7 +1,6 @@
 // Shelves and tags: selection, shelf dialog, book picker.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./ratings.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import {
   books, currentAccount, customShelves, demoMode, editingShelfId, setCustomShelves, setEditingShelfId, setShelfKey,
@@ -35,8 +34,8 @@ import { startShelfScan } from "./isbn-scanner.js";
 import { loadBooks, render } from "../app/render.js";
 import { showView } from "../app/navigation.js";
 
-// Len poličky, ktoré si používateľ sám vytvoril. Štítky kníh samy poličku nevytvárajú
-// (filtrovať podľa nich sa dá vo Všetkých knihách).
+// Only shelves the user created. Book tags alone do not create a shelf
+// (filtering by them is possible in All books).
 export function allCustomShelves() {
   return customShelves.map((shelf) => ({ ...shelf, key: `shelf:${shelf.id}` }));
 }
@@ -55,12 +54,12 @@ const PRESET_SHELVES = ["Čítam", "Chcem čítať", "Prečítané"];
 
 const MORE_STATUSES = ["Pozastavené", "Nedočítané", "Čaká na vydanie"];
 
-// Systémová polička: požičané knihy (napr. z knižnice), ktoré už sú vrátené. Ich štatistiky ostávajú.
+// System shelf: borrowed books (for example from a library) that are already returned. Their statistics stay.
 const RETURNED_SHELF = "Vrátené do knižnice";
 
 const isReturnedBook = (book) => Boolean(returnedLoan(book));
 
-// Aktuálna polička: názov, test knihy a uložená polička (pri vlastnej).
+// Current shelf: name, book test and the saved shelf (for a custom one).
 export function currentShelf() {
   const [kind, ...rest] = shelfKey.split(":");
   const value = rest.join(":");
@@ -115,7 +114,7 @@ export function updateShelfFilterControls() {
   }
   const actionIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
   const shareAction = demoMode ? "" : `<button class="button quiet" type="button" data-shelf-share>${actionIcon("M12 15V4M8 8l4-4 4 4M5 13v6h14v-6")}Zdieľať</button>`;
-  // Chcem čítať: kníhkupectvo, kniha v ruke. Skener ISBN rovno odtiaľ, aj viac kníh po sebe.
+  // Chcem čítať: bookshop, book in hand. ISBN scanner straight from there, several books in a row too.
   const scanAction = current.key === "status:Chcem čítať" ? `<button class="button quiet" type="button" data-shelf-scan>${actionIcon("M4 8V5h4M16 5h4v3M20 16v3h-4M8 19H4v-3M7 9v6m3-6v6m3-6v6m3-6v6")}Načítať ISBN</button>` : "";
   const actions = scanAction + (current.shelf ? `${current.shelf.kind === "tag" ? `<button class="button primary" type="button" data-shelf-pick>${actionIcon("M12 5v14M5 12h14")}Pridať knihy</button>` : ""}<button class="button quiet" type="button" data-shelf-edit>${actionIcon("M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z")}Upraviť</button>` : "") + shareAction;
   if ($("#shelf-heading-actions").renderedHtml !== actions) {
@@ -140,7 +139,7 @@ export async function loadShelves() {
   render();
 }
 
-// Staršie poličky (prenesené na Drive) nemuseli mať id ani typ: bez nich sa nedali upraviť ani plniť.
+// Older shelves (moved to Drive) may have had no id or kind: without them they could not be edited or filled.
 function cleanShelves(list) {
   const seen = new Set();
   return (Array.isArray(list) ? list : []).flatMap((item) => {
@@ -167,7 +166,7 @@ export async function saveShelves(next) {
   localStorage.setItem(`tycitaj-shelves:${currentAccount ? currentAccount.email : "demo"}`, JSON.stringify(customShelves));
 }
 
-// Zmena štítkov pri viacerých knihách (premenovanie, vymazanie poličky, výber kníh).
+// Tag change on several books (rename, shelf deletion, book picking).
 export async function updateBookTags(changes) {
   for (const { book, tags } of changes) {
     await api(`/api/books/${encodeURIComponent(book.id)}`, {
@@ -190,7 +189,7 @@ function fillShelfFilterOptions(filter) {
   }
 }
 
-// Typ poličky sa dá zmeniť aj pri úprave; pri prechode z filtra na ručnú ostanú zaškrtnuté knihy, ktoré filter ukazoval.
+// The shelf kind can be changed when editing too; going from filter to hand-picked keeps ticked the books the filter was showing.
 function setShelfKind(kind) {
   document.querySelectorAll("[data-shelf-kind]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.shelfKind === kind));
@@ -204,7 +203,7 @@ function setShelfKind(kind) {
   applyShelfFollowLock();
 }
 
-// Polička, ktorá odoberá zmeny od autora, sa ručne nemení: knihy riadi autor. Po vypnutí odoberania sa odomkne.
+// A shelf that follows changes from its author is not changed by hand: the author manages the books. Turning following off unlocks it.
 function applyShelfFollowLock() {
   const locked = !$("#shelf-follow-row").hidden && $("#shelf-follow").checked;
   const kind = (document.querySelector('[data-shelf-kind][aria-pressed="true"]') || {}).dataset;
@@ -248,7 +247,7 @@ async function saveShelfDialog(event) {
   showToast(`Polička „${shelf.name}“ je uložená.`, "ok");
 }
 
-// Uloží poličku aj výber kníh. Vráti uloženú poličku, pri chybe null (s hláškou).
+// Saves the shelf and the picked books. Returns the saved shelf, or null on an error (with a message).
 async function commitShelfDialog() {
   const name = $("#shelf-name").value.replace(/\s+/g, " ").trim().slice(0, 40);
   if (!name) {
@@ -258,7 +257,7 @@ async function commitShelfDialog() {
   const kind = document.querySelector('[data-shelf-kind][aria-pressed="true"]').dataset.shelfKind;
   const original = allCustomShelves().find((shelf) => (shelf.id || shelf.key) === editingShelfId);
   const reserved = [...PRESET_SHELVES, ...MORE_STATUSES, "Požičané", RETURNED_SHELF].some((preset) => sameName(preset, name));
-  // allCustomShelves() vytvára nové objekty, preto sa porovnáva id (inak úprava poličky bez premenovania hlásila „už existuje“).
+  // allCustomShelves() creates new objects, so the id is compared (otherwise editing a shelf without renaming reported "už existuje").
   const taken = allCustomShelves().some((shelf) => (!original || shelf.id !== original.id) && sameName(shelf.name, name));
   if (reserved || taken) {
     showToast(`Polička „${name}“ už existuje.`);
@@ -276,7 +275,7 @@ async function commitShelfDialog() {
     }
   }
   const shelf = { id: original && original.id ? original.id : createLocalId(), name, kind, ...(kind === "filter" ? { filter } : {}) };
-  // Prevzatá zdieľaná polička si pamätá odkaz na zdroj; odoberanie zmien sa dá vypnúť (ostane kópia).
+  // A shelf taken from a share remembers the link to its source; following changes can be turned off (a copy stays).
   const stored = original && customShelves.find((item) => item.id === original.id);
   if (kind === "tag" && stored && stored.shareId) {
     shelf.shareId = stored.shareId;
@@ -288,7 +287,7 @@ async function commitShelfDialog() {
   submit.disabled = true;
   try {
     await saveShelves(next);
-    // Ručná polička: zaškrtnuté knihy dostanú štítok poličky, odškrtnuté ho stratia (aj pri premenovaní).
+    // Hand-picked shelf: ticked books get the shelf tag, unticked ones lose it (also on rename).
     if (kind === "tag") {
       const oldName = original && original.kind === "tag" ? original.name : "";
       const changes = books.flatMap((book) => {
@@ -307,7 +306,7 @@ async function commitShelfDialog() {
     }
     setEditingShelfId(shelf.id);
     shelfDialog.dataset.originalName = name;
-    // Znova zapnuté odoberanie: polička sa hneď zosúladí so zdrojom.
+    // Following turned on again: the shelf is aligned with the source at once.
     if (shelf.follow && !(stored && stored.follow)) {
       setFollowSyncAt(0);
       void syncFollowedShelves();
@@ -325,7 +324,7 @@ async function deleteShelf() {
   const original = allCustomShelves().find((shelf) => (shelf.id || shelf.key) === editingShelfId);
   if (!original) return;
   const tagged = original.kind === "tag" ? books.filter((book) => bookTags(book).some((tag) => sameName(tag, original.name))) : [];
-  // Zdieľaná polička: používateľ rozhodne, či má zdieľaný odkaz po vymazaní ďalej fungovať.
+  // Shared shelf: the user decides whether the shared link should keep working after the deletion.
   let shared = null;
   if (original.id && !demoMode && currentAccount && navigator.onLine) {
     try {
@@ -377,14 +376,14 @@ function renderShelfPicker() {
   const list = books.filter((book) => !search || foldText(`${book.title} ${book.author || ""}`).includes(search))
     .sort((left, right) => Number(checked.has(right.id)) - Number(checked.has(left.id)) || left.title.localeCompare(right.title, "sk"));
   $("#shelf-picker-list").innerHTML = list.length ? list.map((book) => {
-    const cover = book.cover ? `<img src="${escapeHtml(book.cover)}" alt="">` : escapeHtml(book.title.trim().slice(0, 1).toLocaleUpperCase("sk") || "✦");
+    const cover = book.cover ? `<img src="${escapeHtml(book.cover)}" alt="" loading="lazy" decoding="async">` : escapeHtml(book.title.trim().slice(0, 1).toLocaleUpperCase("sk") || "✦");
     return `<label class="shelf-pick"><input type="checkbox" data-pick-book="${escapeHtml(book.id)}"${checked.has(book.id) ? " checked" : ""}><span class="shelf-pick-cover" aria-hidden="true">${cover}</span><span class="shelf-pick-copy"><strong>${escapeHtml(book.title)}</strong><small>${escapeHtml(book.author || "Neznámy autor")}</small></span></label>`;
   }).join("") : `<p class="book-details-empty">${books.length ? "Nenašla sa žiadna kniha." : "V knižnici zatiaľ nemáš knihy. Pridaj ich cez odkaz alebo ISBN nižšie."}</p>`;
   updateShelfBooksCount();
 }
 
-// Kniha, ktorá ešte nie je v knižnici: formulár knihy so štítkom poličky, stavom Chcem čítať
-// a rovno spustené hľadanie podľa toho, čo používateľ vložil (odkaz, ISBN alebo názov).
+// A book that is not in the library yet: the book form with the shelf tag, status Chcem čítať
+// and a search started right away from what the user entered (link, ISBN or title).
 export function addNewBookToShelf(name, value) {
   const query = String(value || "").trim();
   openBook(null);
@@ -409,13 +408,13 @@ export function addNewBookToShelf(name, value) {
   }
 }
 
-// „Pridať knihy“: to isté okno poličky, rovno pri zozname kníh.
+// "Pridať knihy": the same shelf dialog, straight at the list of books.
 function openShelfPicker(name) {
   const shelf = allCustomShelves().find((item) => sameName(item.name, name));
   openShelfDialog(shelf || null, { focusBooks: true });
 }
 
-// Návrhy štítkov vo formulári knihy: existujúce poličky, ktoré kniha ešte nemá.
+// Tag suggestions in the book form: existing shelves the book does not have yet.
 export function renderTagSuggestions() {
   const current = String($("#tags").value || "").split(",").map((tag) => tag.trim()).filter(Boolean);
   const names = allCustomShelves().filter((shelf) => shelf.kind === "tag").map((shelf) => shelf.name)
@@ -428,7 +427,7 @@ export function closeShelfFilterPanels() {
   $("#shelf-more").setAttribute("aria-expanded", "false");
 }
 
-// Názov pre prevzatú poličku, ak je rovnaký názov už obsadený (stav, filter): doplní meno autora alebo číslo.
+// Name for a shelf taken from a share when the same name is already used (status, filter): adds the author's name or a number.
 export function uniqueShelfName(title, ownerName) {
   const base = String(title || "Zdieľaná polička").replace(/\s+/g, " ").trim().slice(0, 40) || "Zdieľaná polička";
   const taken = (name) => [...PRESET_SHELVES, ...MORE_STATUSES, "Požičané", RETURNED_SHELF].some((preset) => sameName(preset, name)) ||
@@ -460,177 +459,180 @@ export async function searchShelfByIsbn(isbn) {
   if (add) openAddBookWithIsbn(isbn);
 }
 
-$("#book-grid").addEventListener("click", (event) => {
-  // Úprava poličky: kniha sa neotvára. Dekorácie: figúrka sa postaví za knihu, na ktorú sa ťukne; ťuknutie na figúrku ju odstráni.
-  // Poradie: prvé ťuknutie knihu vyberie, druhé (na inú knihu) ju presunie na jej miesto.
-  const editing = document.body.classList.contains("shelf-editing");
-  const decor = event.target.closest("[data-decor]");
-  if (decor && editing) return setShelfDecor(shelfDecorList().filter((item, index) => index !== Number(decor.dataset.decor)));
-  const spine = event.target.closest("[data-book3d]");
-  if (spine && editing) {
-    const id = spine.dataset.book3d;
-    if (shelfSheetTab === "decor") {
-      if (!shelfFigure) return showToast("Najprv vyber figúrku dole v paneli.");
-      return setShelfDecor([...shelfDecorList(), { after: id, type: shelfFigure }]);
-    }
-    if (shelfSheetTab !== "order") return;
-    if (shelfMoveBook && shelfMoveBook !== id) return moveShelfBook(shelfMoveBook, id);
-    setShelfMoveBook(shelfMoveBook === id ? "" : id);
-    markShelfMoveBook();
-    renderShelfSheet();
-    return;
-  }
-  if (spine) return openBook3d(books.find((book) => book.id === spine.dataset.book3d));
-  const details = event.target.closest("[data-book-details]");
-  if (details) {
-    openBookDetails(books.find((book) => book.id === details.dataset.bookDetails));
-    return;
-  }
-  const edit = event.target.closest("[data-edit]");
-  if (edit) openBook(books.find((book) => book.id === edit.dataset.edit));
-  const martinus = event.target.closest("[data-martinus]");
-  if (martinus) {
-    const book = books.find((item) => item.id === martinus.dataset.martinus);
-    if (book) window.open(externalRating(book, readMartinusInfoCache()).url, "_blank", "noopener,noreferrer");
-  }
-});
-
-$("#shelf-add").addEventListener("click", () => $("#add-button").click());
-
-$("#shelf-heading-actions").addEventListener("click", (event) => {
-  const current = currentShelf();
-  if (event.target.closest("[data-shelf-share]")) return void openShareDialog();
-  if (event.target.closest("[data-shelf-scan]")) return void startShelfScan("");
-  if (!current.shelf) return;
-  if (event.target.closest("[data-shelf-pick]")) openShelfPicker(current.shelf.name);
-  if (event.target.closest("[data-shelf-edit]")) openShelfDialog(current.shelf);
-});
-
 const shelfDialog = $("#shelf-dialog");
 
-$("#shelf-form").addEventListener("submit", saveShelfDialog);
-
-$("#shelf-delete").addEventListener("click", deleteShelf);
-
-$("#shelf-dialog-close").addEventListener("click", () => shelfDialog.close());
-
-$("#shelf-follow").addEventListener("change", applyShelfFollowLock);
-
-$("#shelf-cancel").addEventListener("click", () => shelfDialog.close());
-
-document.querySelectorAll("[data-shelf-kind]").forEach((button) => button.addEventListener("click", () => {
-  const kind = button.dataset.shelfKind;
-  // Z filtra na ručnú: zaškrtnú sa knihy, ktoré filter práve ukazuje.
-  if (kind === "tag" && !$("#shelf-filter-fields").hidden) {
-    const filter = {};
-    for (const key of ["status", "ownership", "format", "genre", "tag"]) {
-      const value = $(`#shelf-filter-${key}`).value;
-      if (value) filter[key] = value;
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupShelves() {
+  $("#book-grid").addEventListener("click", (event) => {
+    // Shelf editing: a book does not open. Decorations: a figure is put behind the tapped book; a tap on a figure removes it.
+    // Order: the first tap picks a book, the second (on another book) moves it to that book's place.
+    const editing = document.body.classList.contains("shelf-editing");
+    const decor = event.target.closest("[data-decor]");
+    if (decor && editing) return setShelfDecor(shelfDecorList().filter((item, index) => index !== Number(decor.dataset.decor)));
+    const spine = event.target.closest("[data-book3d]");
+    if (spine && editing) {
+      const id = spine.dataset.book3d;
+      if (shelfSheetTab === "decor") {
+        if (!shelfFigure) return showToast("Najprv vyber figúrku dole v paneli.");
+        return setShelfDecor([...shelfDecorList(), { after: id, type: shelfFigure }]);
+      }
+      if (shelfSheetTab !== "order") return;
+      if (shelfMoveBook && shelfMoveBook !== id) return moveShelfBook(shelfMoveBook, id);
+      setShelfMoveBook(shelfMoveBook === id ? "" : id);
+      markShelfMoveBook();
+      renderShelfSheet();
+      return;
     }
-    if (Object.keys(filter).length) {
-      books.filter(shelfMatcher({ kind: "filter", filter })).forEach((book) => shelfSelection.add(book.id));
-      renderShelfPicker();
+    if (spine) return openBook3d(books.find((book) => book.id === spine.dataset.book3d));
+    const details = event.target.closest("[data-book-details]");
+    if (details) {
+      openBookDetails(books.find((book) => book.id === details.dataset.bookDetails));
+      return;
     }
-  }
-  setShelfKind(kind);
-}));
+    const edit = event.target.closest("[data-edit]");
+    if (edit) openBook(books.find((book) => book.id === edit.dataset.edit));
+    const martinus = event.target.closest("[data-martinus]");
+    if (martinus) {
+      const book = books.find((item) => item.id === martinus.dataset.martinus);
+      if (book) window.open(externalRating(book, readMartinusInfoCache()).url, "_blank", "noopener,noreferrer");
+    }
+  });
 
-$("#shelf-picker-search").addEventListener("input", renderShelfPicker);
+  $("#shelf-add").addEventListener("click", () => $("#add-button").click());
 
-$("#shelf-picker-list").addEventListener("change", (event) => {
-  const box = event.target.closest("[data-pick-book]");
-  if (!box) return;
-  if (box.checked) shelfSelection.add(box.dataset.pickBook);
-  else shelfSelection.delete(box.dataset.pickBook);
-  updateShelfBooksCount();
-});
+  $("#shelf-heading-actions").addEventListener("click", (event) => {
+    const current = currentShelf();
+    if (event.target.closest("[data-shelf-share]")) return void openShareDialog();
+    if (event.target.closest("[data-shelf-scan]")) return void startShelfScan("");
+    if (!current.shelf) return;
+    if (event.target.closest("[data-shelf-pick]")) openShelfPicker(current.shelf.name);
+    if (event.target.closest("[data-shelf-edit]")) openShelfDialog(current.shelf);
+  });
 
-// Kniha, ktorá ešte nie je v knižnici: polička (aj so zaškrtnutými knihami) sa uloží
-// a otvorí sa formulár knihy so štítkom tejto poličky.
-$("#shelf-picker-new").addEventListener("click", async () => {
-  const value = $("#shelf-picker-link").value;
-  setShelfKind("tag");
-  const shelf = await commitShelfDialog();
-  if (!shelf) return;
-  shelfDialog.close();
-  setShelfKey(`shelf:${shelf.id}`);
-  localStorage.setItem("tycitaj-shelf", shelfKey);
-  showView("shelf");
-  render();
-  addNewBookToShelf(shelf.name, value);
-});
+  $("#shelf-form").addEventListener("submit", saveShelfDialog);
 
-$("#shelf-picker-scan").addEventListener("click", async () => {
-  setShelfKind("tag");
-  const shelf = await commitShelfDialog();
-  if (!shelf) return;
-  shelfDialog.close();
-  setShelfKey(`shelf:${shelf.id}`);
-  localStorage.setItem("tycitaj-shelf", shelfKey);
-  showView("shelf");
-  render();
-  startShelfScan(shelf.name);
-});
+  $("#shelf-delete").addEventListener("click", deleteShelf);
 
-$("#shelf-picker-link").addEventListener("keydown", (event) => {
-  if (event.key !== "Enter") return;
-  event.preventDefault();
-  $("#shelf-picker-new").click();
-});
+  $("#shelf-dialog-close").addEventListener("click", () => shelfDialog.close());
 
-$("#book-grid").addEventListener("click", (event) => {
-  const current = currentShelf();
-  if (!current.shelf || current.shelf.kind !== "tag") return;
-  if (event.target.closest("[data-empty-pick]")) openShelfPicker(current.shelf.name);
-  if (event.target.closest("[data-empty-link]")) {
-    openShelfPicker(current.shelf.name);
-    $("#shelf-picker-link").scrollIntoView({ block: "center" });
-    $("#shelf-picker-link").focus();
-  }
-});
+  $("#shelf-follow").addEventListener("change", applyShelfFollowLock);
 
-$("#tags").addEventListener("input", renderTagSuggestions);
+  $("#shelf-cancel").addEventListener("click", () => shelfDialog.close());
 
-$("#tag-suggest").addEventListener("click", (event) => {
-  const add = event.target.closest("[data-add-tag]");
-  if (!add) return;
-  const current = String($("#tags").value || "").split(",").map((tag) => tag.trim()).filter(Boolean);
-  $("#tags").value = [...current, add.dataset.addTag].join(", ");
-  renderTagSuggestions();
-});
+  document.querySelectorAll("[data-shelf-kind]").forEach((button) => button.addEventListener("click", () => {
+    const kind = button.dataset.shelfKind;
+    // From filter to hand-picked: the books the filter is showing now get ticked.
+    if (kind === "tag" && !$("#shelf-filter-fields").hidden) {
+      const filter = {};
+      for (const key of ["status", "ownership", "format", "genre", "tag"]) {
+        const value = $(`#shelf-filter-${key}`).value;
+        if (value) filter[key] = value;
+      }
+      if (Object.keys(filter).length) {
+        books.filter(shelfMatcher({ kind: "filter", filter })).forEach((book) => shelfSelection.add(book.id));
+        renderShelfPicker();
+      }
+    }
+    setShelfKind(kind);
+  }));
 
-updateShelfFilterControls();
+  $("#shelf-picker-search").addEventListener("input", renderShelfPicker);
 
-$("#shelf-chips").addEventListener("click", (event) => {
-  if (event.target.closest("#shelf-more")) {
-    const open = $("#shelf-more-panel").hidden;
-    $("#shelf-more-panel").hidden = !open;
-    $("#shelf-more").setAttribute("aria-expanded", String(open));
-    return;
-  }
-  const chip = event.target.closest("[data-shelf-key]");
-  if (chip) selectShelf(chip.dataset.shelfKey);
-});
+  $("#shelf-picker-list").addEventListener("change", (event) => {
+    const box = event.target.closest("[data-pick-book]");
+    if (!box) return;
+    if (box.checked) shelfSelection.add(box.dataset.pickBook);
+    else shelfSelection.delete(box.dataset.pickBook);
+    updateShelfBooksCount();
+  });
 
-$("#shelf-more-panel").addEventListener("click", (event) => {
-  if (event.target.closest("[data-shelf-new]")) {
-    closeShelfFilterPanels();
-    openShelfDialog();
-    return;
-  }
-  const option = event.target.closest("[data-shelf-key]");
-  if (option) selectShelf(option.dataset.shelfKey);
-});
+  // A book that is not in the library yet: the shelf (with the ticked books) is saved
+  // and the book form opens with the tag of this shelf.
+  $("#shelf-picker-new").addEventListener("click", async () => {
+    const value = $("#shelf-picker-link").value;
+    setShelfKind("tag");
+    const shelf = await commitShelfDialog();
+    if (!shelf) return;
+    shelfDialog.close();
+    setShelfKey(`shelf:${shelf.id}`);
+    localStorage.setItem("tycitaj-shelf", shelfKey);
+    showView("shelf");
+    render();
+    addNewBookToShelf(shelf.name, value);
+  });
 
-$("#next-reads-all").addEventListener("click", () => {
-  selectShelf("status:Chcem čítať");
-  showView("shelf");
-});
+  $("#shelf-picker-scan").addEventListener("click", async () => {
+    setShelfKind("tag");
+    const shelf = await commitShelfDialog();
+    if (!shelf) return;
+    shelfDialog.close();
+    setShelfKey(`shelf:${shelf.id}`);
+    localStorage.setItem("tycitaj-shelf", shelfKey);
+    showView("shelf");
+    render();
+    startShelfScan(shelf.name);
+  });
 
-$("#next-reads-row").addEventListener("click", (event) => {
-  const pick = event.target.closest("[data-feature-book]");
-  if (!pick) return;
-  setFeaturedBookId(pick.dataset.featureBook);
-  renderNowReading();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-});
+  $("#shelf-picker-link").addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    $("#shelf-picker-new").click();
+  });
+
+  $("#book-grid").addEventListener("click", (event) => {
+    const current = currentShelf();
+    if (!current.shelf || current.shelf.kind !== "tag") return;
+    if (event.target.closest("[data-empty-pick]")) openShelfPicker(current.shelf.name);
+    if (event.target.closest("[data-empty-link]")) {
+      openShelfPicker(current.shelf.name);
+      $("#shelf-picker-link").scrollIntoView({ block: "center" });
+      $("#shelf-picker-link").focus();
+    }
+  });
+
+  $("#tags").addEventListener("input", renderTagSuggestions);
+
+  $("#tag-suggest").addEventListener("click", (event) => {
+    const add = event.target.closest("[data-add-tag]");
+    if (!add) return;
+    const current = String($("#tags").value || "").split(",").map((tag) => tag.trim()).filter(Boolean);
+    $("#tags").value = [...current, add.dataset.addTag].join(", ");
+    renderTagSuggestions();
+  });
+
+  updateShelfFilterControls();
+
+  $("#shelf-chips").addEventListener("click", (event) => {
+    if (event.target.closest("#shelf-more")) {
+      const open = $("#shelf-more-panel").hidden;
+      $("#shelf-more-panel").hidden = !open;
+      $("#shelf-more").setAttribute("aria-expanded", String(open));
+      return;
+    }
+    const chip = event.target.closest("[data-shelf-key]");
+    if (chip) selectShelf(chip.dataset.shelfKey);
+  });
+
+  $("#shelf-more-panel").addEventListener("click", (event) => {
+    if (event.target.closest("[data-shelf-new]")) {
+      closeShelfFilterPanels();
+      openShelfDialog();
+      return;
+    }
+    const option = event.target.closest("[data-shelf-key]");
+    if (option) selectShelf(option.dataset.shelfKey);
+  });
+
+  $("#next-reads-all").addEventListener("click", () => {
+    selectShelf("status:Chcem čítať");
+    showView("shelf");
+  });
+
+  $("#next-reads-row").addEventListener("click", (event) => {
+    const pick = event.target.closest("[data-feature-book]");
+    if (!pick) return;
+    setFeaturedBookId(pick.dataset.featureBook);
+    renderNowReading();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+}

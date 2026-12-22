@@ -60,15 +60,12 @@ test("every import names something the other module exports", () => {
   assert.deepEqual(problems, []);
 });
 
-test("modules keep the load order of index.html", () => {
-  // Files still run code when they load (listeners, start-up work), so each one first imports the file before it.
-  // Without that line a file that imports a later file would run after it.
-  moduleFiles.forEach((file, position) => {
-    if (!position) return;
-    const first = importsOf(moduleSource.get(file))[0];
-    assert.ok(first && first.names === null, `${file}: the first import must be the load order import`);
-    assert.equal(path.posix.join(path.posix.dirname(file), first.path), moduleFiles[position - 1], file);
-  });
+test("main.js calls the setup function of every module", () => {
+  // A module does nothing when it loads; its listeners and first values are set by its setup function.
+  const main = moduleSource.get(entry);
+  const order = [...main.matchAll(/^  (setup[A-Z]\w*),?$/gm)].map((match) => match[1]);
+  const defined = modules.flatMap((file) => [...moduleSource.get(file).matchAll(/^export function (setup[A-Z]\w*)\(\)/gm)].map((match) => match[1]));
+  assert.deepEqual(order, defined, "one call per setup function, in the order of the module list in index.html");
 });
 
 test("no patch markers are left in the served files", () => {

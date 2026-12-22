@@ -1,7 +1,6 @@
 // Dialog for conflicts between the device and the server.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./library-repair.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import { syncConflictDialog } from "../core/elements.js";
 import { books, currentAccount, offlineStorageAvailable, offlineStore } from "../core/state.js";
@@ -85,19 +84,22 @@ async function resolveSyncConflict(bookId, choice) {
   await loadBooks();
 }
 
-$("#sync-conflicts").addEventListener("click", () => {
-  openSyncConflicts().catch((error) => showToast(`Konflikty sa nepodarilo načítať: ${error.message}`));
-});
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupSyncConflicts() {
+  $("#sync-conflicts").addEventListener("click", () => {
+    openSyncConflicts().catch((error) => showToast(`Konflikty sa nepodarilo načítať: ${error.message}`));
+  });
 
-$("#sync-conflict-close").addEventListener("click", () => syncConflictDialog.close());
+  $("#sync-conflict-close").addEventListener("click", () => syncConflictDialog.close());
 
-syncConflictDialog.addEventListener("click", (event) => {
-  if (event.target === syncConflictDialog) syncConflictDialog.close();
-});
+  syncConflictDialog.addEventListener("click", (event) => {
+    if (event.target === syncConflictDialog) syncConflictDialog.close();
+  });
 
-$("#sync-conflict-list").addEventListener("click", (event) => {
-  const choice = event.target.closest("[data-conflict-choice]");
-  if (!choice) return;
-  resolveSyncConflict(choice.dataset.conflictBook, choice.dataset.conflictChoice)
-    .catch((error) => showToast(`Konflikt sa nepodarilo vyriešiť: ${error.message}`));
-});
+  $("#sync-conflict-list").addEventListener("click", (event) => {
+    const choice = event.target.closest("[data-conflict-choice]");
+    if (!choice) return;
+    resolveSyncConflict(choice.dataset.conflictBook, choice.dataset.conflictChoice)
+      .catch((error) => showToast(`Konflikt sa nepodarilo vyriešiť: ${error.message}`));
+  });
+}

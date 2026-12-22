@@ -61,11 +61,11 @@
 @media (max-width: 600px) {
   .actions .add-book-button { display: none; }
 }
-/* Pridať knihu: plus */
+/* Add a book: plus */
 .add-plus { display: grid; width: 52px; height: 52px; flex: 0 0 52px; order: 2; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--b-49624d); color: var(--t-ffffff); box-shadow: 0 8px 18px var(--s-30483440); font: 300 32px/1 Arial, sans-serif; transition: transform .12s, background .15s; }
 .add-plus:hover { background: var(--b-3c5440); transform: rotate(90deg); }
 .add-plus:active { transform: scale(.94); }
-/* Formulár knihy */
+/* Book form */
 .form { gap: 15px 14px; padding: 18px 22px 0; }
 .inline-search { gap: 8px; }
 .inline-search button { min-height: 46px; padding: 0 14px; border-radius: 12px; font-size: 13px; }
@@ -122,7 +122,7 @@
 .title-result-copy { min-width: 0; }
 .title-result-source { padding: 4px 9px; border-radius: 999px; background: var(--b-f0eee7); color: var(--t-5d6257); font-size: 11px; font-style: normal; white-space: nowrap; }
 .title-result-source[data-source="Martinus"] { background: var(--b-e2ebdd); color: var(--t-405d44); font-weight: 700; }
-/* Úprava knihy vyzerá ako podrobnosti knihy */
+/* Editing a book looks like the book details */
 .form-hero { display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: start; gap: 18px; padding: 16px; border: 1px solid var(--l-e3dccb); border-radius: 20px; background: radial-gradient(ellipse at 100% 0, var(--b-e2ebdd) 0, transparent 50%), radial-gradient(ellipse at 0 100%, var(--b-f6e3d2) 0, transparent 46%), var(--b-fffdf8); }
 .form-hero-cover { display: grid; width: 124px; height: 182px; place-items: center; overflow: hidden; padding: 0; border: 0; border-radius: 9px; background: var(--b-ece7dc); color: var(--t-49624d); box-shadow: 0 10px 22px var(--s-2428222e); font-size: 13px; font-weight: 600; }
 .form-hero-cover img { width: 100%; height: 100%; object-fit: cover; }
@@ -137,7 +137,7 @@
   .form-hero-cover { width: 96px; height: 142px; }
   .form[data-stage="find"] .form-hero-fields { grid-template-columns: 1fr; }
 }
-/* Úprava knihy: obálka v úvode, poznámky na svojom mieste */
+/* Editing a book: cover in the intro, notes in their place */
 .form-hero-media { display: grid; justify-items: center; gap: 6px; }
 #cover-preview { display: none !important; }
 .form-hero-cover { position: relative; }
@@ -151,7 +151,7 @@
 @media (max-width: 600px) {
   .form[data-stage="details"] > [data-find="isbn"], .form[data-stage="details"] > [data-find="link"] { order: 8; }
 }
-/* ---- Požičané knihy ---- */
+/* ---- Loans ---- */
 .loan-fields { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--l-e7dfcf); border-radius: 16px; background: var(--b-fbf5eb); }
 .loan-fields-title { margin: 0; color: var(--t-5d6257); font-size: 13px; font-weight: 700; }
 .loan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }

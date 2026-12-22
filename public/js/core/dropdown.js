@@ -1,12 +1,11 @@
 // Custom dropdown over native selects and the hours/minutes duration input.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./dialogs.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "./dom.js";
 import { CHEVRON_DOWN } from "./icons.js";
 import { foldText } from "./book-model.js";
 
-// Vlastný rozbaľovací zoznam nad natívnym <select>, aby filtre vyzerali ako zvyšok aplikácie.
+// Custom dropdown over a native <select>, so that filters look like the rest of the app.
 export function closeDropdowns(except = null) {
   document.querySelectorAll(".dd.is-open").forEach((dropdown) => {
     if (dropdown === except) return;
@@ -33,7 +32,7 @@ export function syncDropdown(select) {
     const list = menu.querySelector(".dd-options");
     dropdown.menuElement = menu;
     const visibleOptions = () => [...list.querySelectorAll("[data-value]")].filter((option) => !option.hidden);
-    // Ponuka sa kreslí nad všetkým a drží sa vnútri obrazovky, aby dlhý názov nevytŕčal mimo.
+    // The menu is drawn above everything and stays inside the screen, so a long name does not stick out.
     const place = () => {
       const rect = trigger.getBoundingClientRect();
       const viewWidth = document.documentElement.clientWidth;
@@ -123,7 +122,7 @@ export function syncDropdown(select) {
   dropdown.classList.toggle("is-active", select.classList.contains("is-active"));
 }
 
-// Čas sa zadáva v hodinách a minútach; skryté pole drží súčet v minútach.
+// Time is entered in hours and minutes; a hidden field holds the total in minutes.
 export function setDuration(prefix, minutes) {
   const total = Math.max(0, Math.round(Number(minutes) || 0));
   $(`#${prefix}-hours`).value = total >= 60 ? String(Math.floor(total / 60)) : "";
@@ -139,12 +138,15 @@ export function readDuration(prefix) {
   return total;
 }
 
-document.addEventListener("click", (event) => { if (!event.target.closest(".dd, .dd-menu")) closeDropdowns(); });
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupDropdown() {
+  document.addEventListener("click", (event) => { if (!event.target.closest(".dd, .dd-menu")) closeDropdowns(); });
 
-window.addEventListener("resize", () => closeDropdowns());
+  window.addEventListener("resize", () => closeDropdowns());
 
-document.addEventListener("scroll", (event) => {
-  if (!(event.target instanceof Element) || !event.target.closest(".dd-menu")) closeDropdowns();
-}, true);
+  document.addEventListener("scroll", (event) => {
+    if (!(event.target instanceof Element) || !event.target.closest(".dd-menu")) closeDropdowns();
+  }, true);
 
-document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeDropdowns(); });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeDropdowns(); });
+}

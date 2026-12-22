@@ -1,6 +1,6 @@
 /* Reading tab: current book hero, today, next reads. See docs/ARCHITECTURE.md. */
 
-/* Práve čítam */
+/* Now reading */
 .now-reading { margin-bottom: 26px; }
 .today-stat { display: inline-flex; align-items: center; gap: 7px; color: var(--t-81847b); font-size: 13px; }
 .today-stat svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
@@ -10,11 +10,11 @@
 .today-week .now-week-day i { width: 10px; height: 26px; }
 .next-reads { margin-bottom: 26px; }
 .next-reads-all { padding: 0; border: 0; background: transparent; color: var(--t-49624d); font-size: 12px; font-weight: 700; }
-/* Riadok sa posúva do strany, takže orezáva aj zvislo: miesto na zdvihnutie a tieň dáva vnútorný okraj, záporný okraj drží zarovnanie. */
+/* The row scrolls sideways, so it clips vertically too: the inner padding gives room for the lift and the shadow, the negative margin keeps the alignment. */
 .next-reads-row { display: flex; gap: 14px; margin: -10px -8px -4px; padding: 10px 8px 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: 8px; }
 .next-read { display: grid; width: 120px; flex: 0 0 120px; gap: 3px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
 .next-read-cover { position: relative; display: grid; width: 120px; height: 178px; margin-bottom: 6px; place-items: center; overflow: hidden; border-radius: 9px; background: var(--b-e8e1d5); box-shadow: 0 6px 14px var(--s-24282222); transition: transform .2s ease, box-shadow .2s ease; }
-/* Výber: rámik je vnútri obálky (nič ho neoreže) a v rohu je značka. */
+/* Selection: the frame is inside the cover (nothing clips it) and there is a mark in the corner. */
 .next-read-cover::after, .now-mini-cover::after { content: ""; position: absolute; inset: 0; border: 3px solid transparent; border-radius: inherit; box-shadow: inset 0 0 0 2px transparent; pointer-events: none; transition: border-color .15s, box-shadow .15s; }
 .next-read-cover::before, .now-mini-cover::before { content: "✓"; position: absolute; z-index: 1; top: 7px; right: 7px; display: grid; width: 24px; height: 24px; place-items: center; border: 2px solid var(--l-fffefa); border-radius: 50%; background: var(--b-49624d); color: var(--t-ffffff); font: 700 13px/1 system-ui, sans-serif; box-shadow: 0 2px 6px var(--s-24282233); opacity: 0; transform: scale(.6); transition: opacity .15s, transform .15s; }
 .next-read[aria-pressed="true"] .next-read-cover::after, .now-mini[aria-pressed="true"] .now-mini-cover::after { border-color: var(--l-49624d); box-shadow: inset 0 0 0 2px var(--l-fffefa); }
@@ -26,7 +26,7 @@
 .next-read:hover .next-read-cover { transform: translateY(-3px); }
 .next-read strong { display: -webkit-box; overflow: hidden; font-size: 13px; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .next-read small { overflow: hidden; color: var(--t-81847b); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-/* Bežiace stopky: celá karta vedie do režimu čítania. */
+/* Timer running: the whole card leads to reading mode. */
 .now-hero:has(.now-live) { cursor: pointer; }
 @media (max-width: 600px) {
   .next-read { width: 106px; flex-basis: 106px; }
@@ -52,7 +52,7 @@
 .now-hero-meter-copy { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-top: 9px; font-size: 13px; }
 .now-hero-meter-copy strong { font-size: 15px; }
 .now-hero-meter-copy span { color: var(--t-81847b); }
-/* Údaje o knihe v jednom tichom riadku namiesto štyroch bublín (séria je v karte Séria čítania nižšie). */
+/* Book data in one quiet row instead of four bubbles (the streak is in the Reading streak card below). */
 .now-hero-facts { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 3px; margin-top: 10px; color: var(--t-5d6257); font-size: 12.5px; line-height: 1.4; }
 .now-hero-facts span { white-space: nowrap; }
 .now-hero-facts span + span::before { content: "·"; margin: 0 7px; color: var(--t-81847b); }
@@ -64,7 +64,7 @@
 .now-hero-actions .button.is-live { border-color: var(--l-b98a2c); background: var(--b-c99a3a); }
 .now-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px 20px; margin-top: 13px; }
 .now-shelf { display: flex; min-width: 0; align-items: flex-start; gap: 10px; margin: -8px -8px -4px; padding: 8px 8px 10px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
-/* Pevná výška (obálka 100 + medzera 7 + pásik 4 px): na Androide sa riadok nesmie zvisle naťahovať ani skrolovať. */
+/* Fixed height (cover 100 + gap 7 + strip 4 px): on Android the row must not stretch or scroll vertically. */
 .now-mini { position: relative; display: block; width: 68px; min-height: 0; height: 111px; max-height: 111px; flex: 0 0 68px; overflow: visible; padding: 0; border: 0; background: transparent; text-align: center; }
 .now-mini-cover { position: relative; display: grid; width: 68px; height: 100px; flex: none; place-items: center; overflow: hidden; border-radius: 7px; background: var(--b-e8e1d5); box-shadow: 0 3px 8px var(--s-24282222); transition: transform .15s; }
 .now-mini-cover::before { top: 4px; right: 4px; width: 18px; height: 18px; font-size: 10px; }
@@ -102,10 +102,10 @@
   .now-side { grid-template-columns: 1fr; }
   .now-week { justify-content: space-between; }
 }
-/* Živý panel stopiek */
+/* Live timer panel */
 .now-hero.is-paused { border-color: var(--l-d9b46a); box-shadow: 0 0 0 3px var(--s-d9b46a2e), 0 10px 26px var(--s-35472f10); }
-/* Karta „Práve čítam“ vo farbe obálky. Plocha je vždy tmavá, preto tu sú zámerne pevné svetlé farby (rgba),
-   nie tokeny témy: tie sa v tmavom režime prevracajú. Bez farby z obálky sa použije tmavá farba témy. */
+/* The "Práve čítam" card in the cover colour. The surface is always dark, so the light colours here are fixed on purpose (rgba),
+   not theme tokens: those flip in dark mode. Without a cover colour the dark theme colour is used. */
 .now-hero.is-cover { isolation: isolate; border-color: transparent; background: linear-gradient(155deg, var(--cover-mid, var(--b-49624d)) 0%, var(--cover-deep, var(--b-2f4434)) 78%); color: #fffaf2; box-shadow: 0 16px 34px var(--s-24282230); }
 .now-hero.is-cover::before { content: ""; position: absolute; z-index: -1; inset: -60px; background: var(--cover-url, none) center / cover no-repeat; filter: blur(46px) saturate(1.5); opacity: .32; pointer-events: none; }
 .now-hero.is-cover::after { content: ""; position: absolute; z-index: -1; inset: 0; background: radial-gradient(ellipse at 100% 0, rgba(255, 255, 255, .1), transparent 55%), linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, .28)); pointer-events: none; }
@@ -123,7 +123,7 @@
 .now-hero.is-cover .now-hero-actions .button:hover { background: rgba(255, 255, 255, .18); }
 .now-hero.is-cover .now-hero-actions .button.primary { border-color: #fffaf2; background: #fffaf2; color: var(--cover-deep, var(--b-2f4434)); box-shadow: 0 8px 18px rgba(0, 0, 0, .28); }
 .now-hero.is-cover .now-hero-actions .button.primary:hover { background: #fff; }
-/* Stopky v karte: len farby z palety obálky a pevné svetlé tóny, nič z témy (tie sa v tmavom režime prevracajú). */
+/* Timer in the card: only colours from the cover palette and fixed light tones, nothing from the theme (those flip in dark mode). */
 .now-hero.is-cover .now-live, .now-hero.is-cover .now-live.is-paused { background: rgba(0, 0, 0, .26); color: #fffaf2; box-shadow: none; }
 .now-hero.is-cover .now-live-dot { background: #fffaf2; }
 .now-hero.is-cover .now-live.is-paused .now-live-dot { background: rgba(255, 226, 170, .9); }

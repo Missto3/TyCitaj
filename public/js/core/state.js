@@ -1,20 +1,17 @@
 // Shared application state: books, account, timer, filters, scanner.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./elements.js"; // load order, see docs/ARCHITECTURE.md
-
-export const offlineStore = window.TyCitajOffline;
+export let offlineStore;
 
 const offlineStoreMethods = [
   "getCache", "putCache", "deleteCache", "getOutbox", "getOutboxItem",
   "putOutbox", "deleteOutbox", "saveMutation", "completeMutation", "clearAccount"
 ];
 
-const offlineStoreCompatible = Boolean(offlineStore &&
-  offlineStoreMethods.every((method) => typeof offlineStore[method] === "function"));
+let offlineStoreCompatible;
 
-// V ukážke sa nič neukladá do offline úložiska, aby nezmiešala dáta s ozajstným účtom.
-export let offlineStorageAvailable = Boolean(window.indexedDB && offlineStoreCompatible);
+// The demo stores nothing in the offline store, so that it does not mix data with a real account.
+export let offlineStorageAvailable;
 
 export let demoMode = false;
 
@@ -24,7 +21,7 @@ export let currentAccount = null;
 
 export let syncRunning = false;
 
-export let syncCompletion = Promise.resolve();
+export let syncCompletion;
 
 export let syncConnectionError = false;
 
@@ -52,17 +49,17 @@ export let editingSession = null;
 
 export let statsPeriod = "month";
 
-export let statsAnchor = { year: new Date().getFullYear(), month: new Date().getMonth() };
+export let statsAnchor;
 
-export let calendarMonth = { ...statsAnchor };
+export let calendarMonth;
 
 export let readingHistoryVisible = 5;
 
 export let selectedBookId = "";
 
-// Polička ukazuje vždy jednu poličku: stav ("status:Čítam"), požičané ("loan"), vlastnú ("shelf:<id>")
-// alebo štítok bez uloženej poličky ("tag:<názov>").
-export let shelfKey = localStorage.getItem("tycitaj-shelf") || "status:Čítam";
+// The shelf tab always shows one shelf: a status ("status:Čítam"), borrowed ("loan"), a custom one ("shelf:<id>")
+// or a tag without a saved shelf ("tag:<name>").
+export let shelfKey;
 
 export let customShelves = [];
 
@@ -70,7 +67,7 @@ export let shelvesLoaded = false;
 
 export let editingShelfId = "";
 
-// Knihy zaškrtnuté v okne poličky (ručná polička); uložia sa spolu s poličkou.
+// Books ticked in the shelf dialog (hand-picked shelf); they are saved together with the shelf.
 export let shelfSelection = new Set();
 
 export let recoveringBooks = false;
@@ -232,4 +229,16 @@ export function setDemoMode(value) {
 
 export function setOfflineStorageAvailable(value) {
   offlineStorageAvailable = value;
+}
+
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupState() {
+  offlineStore = window.TyCitajOffline;
+  offlineStoreCompatible = Boolean(offlineStore &&
+    offlineStoreMethods.every((method) => typeof offlineStore[method] === "function"));
+  offlineStorageAvailable = Boolean(window.indexedDB && offlineStoreCompatible);
+  syncCompletion = Promise.resolve();
+  statsAnchor = { year: new Date().getFullYear(), month: new Date().getMonth() };
+  calendarMonth = { ...statsAnchor };
+  shelfKey = localStorage.getItem("tycitaj-shelf") || "status:Čítam";
 }

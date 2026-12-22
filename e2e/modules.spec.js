@@ -1,20 +1,23 @@
 const { test, expect } = require("@playwright/test");
-const { openDemo } = require("./helpers");
+const { openDemo, openView } = require("./helpers");
 
-test("modules run in the order index.html lists them", async ({ page }) => {
-  // Each module reports itself when it has finished running.
-  await page.route(/\/js\/(core|features|app)\/.*\.js/, async (route) => {
+test("the app starts whatever order the modules load in", async ({ page }) => {
+  // A module only declares things when it loads; the work is done by the setup functions main.js calls.
+  // So loading every module in reverse order before main.js must change nothing.
+  await page.route((url) => url.pathname === "/", async (route) => {
     const response = await route.fetch();
-    const file = new URL(route.request().url()).pathname;
-    await route.fulfill({ response, body: `${await response.text()}\n;(globalThis.__loadOrder ||= []).push(${JSON.stringify(file)});` });
+    const html = await response.text();
+    const files = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((match) => match[1]).reverse();
+    expect(files.length).toBeGreaterThan(40);
+    const early = `<script type="module">${files.map((file) => `import "${file}";`).join("")}window.__reversed = true;</script>`;
+    await route.fulfill({ response, body: html.replace('<script type="module" src=', `${early}<script type="module" src=`) });
   });
   const errors = await openDemo(page);
-  const listed = await page.evaluate(() => [
-    ...[...document.querySelectorAll('link[rel="modulepreload"]')].map((link) => new URL(link.href).pathname),
-    new URL(document.querySelector('script[type="module"]').src).pathname
-  ]);
-  expect(listed.length).toBeGreaterThan(40);
-  expect(await page.evaluate(() => globalThis.__loadOrder)).toEqual(listed);
+  expect(await page.evaluate(() => window.__reversed)).toBe(true);
+  await openView(page, "shelf");
+  await openView(page, "stats");
+  await page.locator("#reader-level").click();
+  await expect(page.locator("#level-dialog")).toBeVisible();
   expect(errors).toEqual([]);
 });
 

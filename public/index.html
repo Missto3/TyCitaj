@@ -42,7 +42,7 @@
   <link rel="stylesheet" href="/css/features/sharing.css?v=__ASSET_VERSION__">
   <script src="/js/boot/theme-preload.js?v=__ASSET_VERSION__"></script>
   <!-- App modules. The server turns this list into the import map, so every import gets the same version address.
-       The order is the load order: each file imports the one before it (see docs/ARCHITECTURE.md). -->
+       The order is the order in which app/main.js calls the setup functions (see docs/ARCHITECTURE.md). -->
   <script type="importmap">"__IMPORT_MAP__"</script>
   <link rel="modulepreload" href="/js/core/dom.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/i18n.js?v=__ASSET_VERSION__">
@@ -54,6 +54,7 @@
   <link rel="modulepreload" href="/js/core/dialogs.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/dropdown.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/ruler.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/core/rest.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/appearance.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/book-model.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/offline-queue.js?v=__ASSET_VERSION__">
@@ -68,6 +69,7 @@
   <link rel="modulepreload" href="/js/features/loans.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/ratings.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/shelves.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/shelf-figures.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/shelf-3d.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/book-3d.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/shelf-sharing.js?v=__ASSET_VERSION__">
@@ -919,6 +921,7 @@
         </div>
         <div class="reading-screen-time" id="reading-screen-time" role="timer">00:00:00</div>
         <div class="reading-screen-state" id="reading-screen-state" role="status" aria-live="polite">Čítaš…</div>
+        <div class="rs-author" id="reading-screen-author"></div>
         <div class="rs-goal" id="reading-screen-goals" role="group" aria-label="Cieľ tohto čítania">
           <div class="rs-goal-head">
             <span>Cieľ čítania</span>
@@ -930,7 +933,6 @@
         </div>
       </div>
       <div class="rs-panel">
-        <div class="rs-author" id="reading-screen-author"></div>
         <div class="rs-actions">
           <button class="rs-toggle" id="reading-screen-toggle" type="button" aria-label="Pozastaviť stopky"></button>
           <button class="rs-save" id="reading-screen-save" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Uložiť čítanie</span></button>

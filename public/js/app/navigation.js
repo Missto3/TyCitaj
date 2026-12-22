@@ -1,50 +1,21 @@
 // Tabs, back button history and overlays.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./render.js"; // load order, see docs/ARCHITECTURE.md
 import { $ } from "../core/dom.js";
 import { readingScreen } from "../core/elements.js";
 import { statsPeriod } from "../core/state.js";
 import { showToast } from "../core/toast.js";
 import { scrollHeatmapToNow } from "../features/stats.js";
 import { closeReadingScreen } from "../features/reading-screen.js";
-
-// Logo vľavo hore vráti na hlavnú stránku (Čítanie).
-{
-  const brand = document.querySelector(".brand[role=button]");
-  const goHome = () => document.querySelector('.nav button[data-view="reading"]').click();
-  brand.addEventListener("click", goHome);
-  brand.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      goHome();
-    }
-  });
-}
+import { renderPendingView } from "./render.js";
 
 export function showView(view) {
   const button = document.querySelector(`.nav button[data-view="${view}"]`);
   if (button) button.click();
 }
 
-document.querySelectorAll(".nav button").forEach((button) => button.addEventListener("click", () => {
-  // Smer prechodu medzi záložkami podľa poradia v menu.
-  const navOrder = [...document.querySelectorAll(".nav button")];
-  document.body.dataset.navDir = navOrder.indexOf(button) < navOrder.findIndex((item) => item.classList.contains("active")) ? "prev" : "next";
-  // Štatistiky sa vždy otvoria na roku (kalendár celého roka); mesiac a celé obdobie sú na preklik.
-  if (button.dataset.view === "stats" && !button.classList.contains("active") && statsPeriod !== "year") document.querySelector('[data-stats-period="year"]').click();
-  document.querySelectorAll(".nav button").forEach((item) => item.classList.toggle("active", item === button));
-  document.querySelectorAll(".view-panel").forEach((panel) => panel.classList.toggle("active", panel.id === `${button.dataset.view}-view`));
-  $("#app-shell").classList.toggle("reading-view-active", button.dataset.view === "reading");
-  $("#app-shell").classList.toggle("shelf-view-active", button.dataset.view === "shelf");
-  $("#app-shell").classList.toggle("list-view-active", button.dataset.view === "list");
-  $("#app-shell").classList.toggle("stats-view-active", button.dataset.view === "stats");
-  if (button.dataset.view === "stats") requestAnimationFrame(scrollHeatmapToNow);
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}));
-
-// Gesto alebo tlačidlo späť zatvorí najvrchnejšie okno (dialóg alebo režim čítania).
-// Kým je nejaké okno otvorené, v histórii je jeden záznam navyše; späť ho spotrebuje namiesto opustenia appky.
+// The back gesture or button closes the topmost dialog or reading mode.
+// While a dialog is open there is one extra history entry; back uses it up instead of leaving the app.
 const backStack = [];
 
 let ignoredPops = 0;
@@ -55,9 +26,9 @@ function isOverlayOpen(element) {
   return element === readingScreen ? !element.hidden : element.open;
 }
 
-// Mimo okien: späť z inej záložky vráti na domovskú záložku Čítanie. V Android appke na Čítaní
-// prvé späť len upozorní a až druhé do 2 sekúnd appku zavrie (neodhlási).
-const backExitsApp = Boolean(window.TycitajAndroid);
+// Outside dialogs: back from another tab returns to the home tab Reading. In the Android app, on Reading,
+// the first back only warns and a second one within 2 seconds closes the app (without signing out).
+let backExitsApp;
 
 let exitGuard = true;
 
@@ -97,45 +68,81 @@ function trackOverlay(element) {
   queueBackSync();
 }
 
-const overlayObserver = new MutationObserver((records) => {
-  records.forEach((record) => trackOverlay(record.target));
-});
+let overlayObserver;
 
-document.querySelectorAll("dialog").forEach((dialog) => overlayObserver.observe(dialog, { attributes: true, attributeFilter: ["open"] }));
-
-overlayObserver.observe(readingScreen, { attributes: true, attributeFilter: ["hidden"] });
-
-// Prepnutie záložky alebo prihlásenie mení, či má späť čo vrátiť.
-new MutationObserver(queueBackSync).observe($("#app-shell"), { attributes: true, attributeFilter: ["class", "hidden"] });
-
-window.addEventListener("popstate", () => {
-  if (ignoredPops) {
-    ignoredPops -= 1;
-    return;
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupNavigation() {
+  // The logo at the top left returns to the main page (Reading).
+  {
+    const brand = document.querySelector(".brand[role=button]");
+    const goHome = () => document.querySelector('.nav button[data-view="reading"]').click();
+    brand.addEventListener("click", goHome);
+    brand.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        goHome();
+      }
+    });
   }
-  backSyncQueued = false;
-  const top = backStack[backStack.length - 1];
-  if (!top) {
-    if ($("#app-shell").hidden) return;
-    if (activeView() !== "reading") {
-      document.querySelector('.nav button[data-view="reading"]').click();
-    } else if (backExitsApp && exitGuard) {
-      exitGuard = false;
-      showToast("Pre ukončenie stlač Späť ešte raz.", "ok");
-      setTimeout(() => {
-        exitGuard = true;
-        queueBackSync();
-      }, 2000);
+
+  document.querySelectorAll(".nav button").forEach((button) => button.addEventListener("click", () => {
+    // Direction of the transition between tabs by their order in the menu.
+    const navOrder = [...document.querySelectorAll(".nav button")];
+    document.body.dataset.navDir = navOrder.indexOf(button) < navOrder.findIndex((item) => item.classList.contains("active")) ? "prev" : "next";
+    // Statistics always open on the year (calendar of the whole year); month and whole period are one tap away.
+    if (button.dataset.view === "stats" && !button.classList.contains("active") && statsPeriod !== "year") document.querySelector('[data-stats-period="year"]').click();
+    document.querySelectorAll(".nav button").forEach((item) => item.classList.toggle("active", item === button));
+    document.querySelectorAll(".view-panel").forEach((panel) => panel.classList.toggle("active", panel.id === `${button.dataset.view}-view`));
+    // A tab that changed while it was hidden is drawn now.
+    renderPendingView(button.dataset.view);
+    $("#app-shell").classList.toggle("reading-view-active", button.dataset.view === "reading");
+    $("#app-shell").classList.toggle("shelf-view-active", button.dataset.view === "shelf");
+    $("#app-shell").classList.toggle("list-view-active", button.dataset.view === "list");
+    $("#app-shell").classList.toggle("stats-view-active", button.dataset.view === "stats");
+    if (button.dataset.view === "stats") requestAnimationFrame(scrollHeatmapToNow);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }));
+  backExitsApp = Boolean(window.TycitajAndroid);
+  overlayObserver = new MutationObserver((records) => {
+    records.forEach((record) => trackOverlay(record.target));
+  });
+
+  document.querySelectorAll("dialog").forEach((dialog) => overlayObserver.observe(dialog, { attributes: true, attributeFilter: ["open"] }));
+
+  overlayObserver.observe(readingScreen, { attributes: true, attributeFilter: ["hidden"] });
+
+  // Switching the tab or signing in changes whether back has anything to return to.
+  new MutationObserver(queueBackSync).observe($("#app-shell"), { attributes: true, attributeFilter: ["class", "hidden"] });
+
+  window.addEventListener("popstate", () => {
+    if (ignoredPops) {
+      ignoredPops -= 1;
+      return;
     }
+    backSyncQueued = false;
+    const top = backStack[backStack.length - 1];
+    if (!top) {
+      if ($("#app-shell").hidden) return;
+      if (activeView() !== "reading") {
+        document.querySelector('.nav button[data-view="reading"]').click();
+      } else if (backExitsApp && exitGuard) {
+        exitGuard = false;
+        showToast("Pre ukončenie stlač Späť ešte raz.", "ok");
+        setTimeout(() => {
+          exitGuard = true;
+          queueBackSync();
+        }, 2000);
+      }
+      queueBackSync();
+      return;
+    }
+    if (top === readingScreen) {
+      closeReadingScreen();
+    } else {
+      const cancel = new Event("cancel", { cancelable: true });
+      if (top.dispatchEvent(cancel) && top.open) top.close();
+    }
+    // If a dialog stayed open (for example waiting for an answer), the history entry is put back.
     queueBackSync();
-    return;
-  }
-  if (top === readingScreen) {
-    closeReadingScreen();
-  } else {
-    const cancel = new Event("cancel", { cancelable: true });
-    if (top.dispatchEvent(cancel) && top.open) top.close();
-  }
-  // Ak okno ostalo otvorené (napr. čaká na odpoveď), záznam v histórii sa vráti.
-  queueBackSync();
-});
+  });
+}

@@ -1,7 +1,6 @@
 // Manual reading entries: add, edit, delete.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./now-reading.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import { readingSessionDialog, readingSessionForm } from "../core/elements.js";
 import {
@@ -115,7 +114,7 @@ async function saveReadingSession(event) {
 
   const selectedDate = new Date(`${$("#reading-session-date").value}T12:00:00`);
   if (!Number.isFinite(selectedDate.getTime())) return showToast("Zadaj platný dátum čítania.");
-  // Bez koncovej strany alebo s rovnakou stranou sa pokrok neposunie: strana alebo dočítaná kniha sú povinné.
+  // Without an end page, or with the same page, progress does not move: a page or a finished book is required.
   if (!editingSession && (!endValue || (hasPageRange && endPage === startPage))) {
     const start = startValue === "" ? getRecordedReadingPage(book) : Number.parseInt(startValue, 10) || 0;
     const answer = await askEndPage({ book, start });
@@ -143,10 +142,10 @@ async function saveReadingSession(event) {
   }
   const currentPage = hasPageRange ? Math.max(Number(book.currentPage) || 0, endPage) : Number(book.currentPage) || 0;
   const isEditing = Boolean(editingSession);
-  // Posledná strana knihy znamená dočítané: stav sa prepne sám.
+  // The last page of the book means finished: the status switches by itself.
   const finished = (wholeBook || hasPageRange && Number(book.totalPages) > 0 && endPage >= Number(book.totalPages)) && book.status !== "Prečítané";
-  // Zapísaná časť knihy znamená, že sa kniha číta. Pozastavenú alebo nedočítanú knihu prepne len nový záznam,
-  // úprava starého záznamu ju nechá tak.
+  // A recorded part of a book means the book is being read. A paused or unfinished book is switched only by a new entry;
+  // editing an old entry leaves it alone.
   const startsReading = !finished && currentPage > 0 && (
     ["Chcem čítať", "Čaká na vydanie"].includes(book.status) ||
     !isEditing && ["Pozastavené", "Nedočítané"].includes(book.status));
@@ -167,7 +166,7 @@ async function saveReadingSession(event) {
     const savedText = finished ? `Dočítané! „${book.title}“ je medzi prečítanými.` :
       startsReading ? `Záznam bol uložený. „${book.title}“ je teraz medzi rozčítanými.` :
       isEditing ? "Záznam bol upravený." : "Záznam bol pridaný.";
-    // Odmena: dočítaná kniha alebo predĺžená séria dní čítania sa oslávi na celej obrazovke.
+    // Reward: a finished book or a longer reading streak is celebrated on the full screen.
     const streakAfter = isEditing ? { current: 0, longest: 0 } : getReadingStreaks();
     const streakGrew = !isEditing && streakAfter.current >= 2 && streakAfter.current > streakBefore.current &&
       localStorage.getItem("tycitaj-streak-celebrated") !== todayKey();
@@ -188,7 +187,7 @@ async function saveReadingSession(event) {
   }
 }
 
-// Vymazanie omylom zadaného záznamu: strana a stav knihy sa vrátia podľa zostávajúcich záznamov.
+// Deleting an entry made by mistake: the page and the status of the book go back by the remaining entries.
 async function deleteReadingSession() {
   if (!editingSession) return;
   const book = books.find((item) => item.id === editingSession.bookId);
@@ -207,7 +206,7 @@ async function deleteReadingSession() {
   };
   const remainingPage = sessions.reduce((highest, session) => Math.max(highest, pageOf(session)), 0);
   let currentPage = Number(book.currentPage) || 0;
-  // Strana sa vráti len vtedy, keď ju určil práve vymazaný záznam.
+  // The page goes back only when the deleted entry was the one that set it.
   if (pageOf(removed) >= currentPage) currentPage = remainingPage;
   const total = Number(book.totalPages) || 0;
   const changes = { sessions, currentPage };
@@ -236,56 +235,59 @@ async function deleteReadingSession() {
   }
 }
 
-document.querySelectorAll("[data-open-reading-session]").forEach((button) => button.addEventListener("click", () => {
-  if (!books.length) return showToast("Najprv pridaj knihu do knižnice.");
-  openReadingSession(timer.bookId || selectedBookId);
-}));
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupReadingSessions() {
+  document.querySelectorAll("[data-open-reading-session]").forEach((button) => button.addEventListener("click", () => {
+    if (!books.length) return showToast("Najprv pridaj knihu do knižnice.");
+    openReadingSession(timer.bookId || selectedBookId);
+  }));
 
-$("#reading-session-close").addEventListener("click", () => readingSessionDialog.close());
+  $("#reading-session-close").addEventListener("click", () => readingSessionDialog.close());
 
-$("#reading-session-cancel").addEventListener("click", () => readingSessionDialog.close());
+  $("#reading-session-cancel").addEventListener("click", () => readingSessionDialog.close());
 
-$("#reading-session-delete").addEventListener("click", deleteReadingSession);
+  $("#reading-session-delete").addEventListener("click", deleteReadingSession);
 
-readingSessionDialog.addEventListener("close", () => {
-  closeDropdowns();
-  setEditingSession(null);
-  $("#reading-session-book").disabled = false;
-});
+  readingSessionDialog.addEventListener("close", () => {
+    closeDropdowns();
+    setEditingSession(null);
+    $("#reading-session-book").disabled = false;
+  });
 
-$("#reading-session-book").addEventListener("change", updateReadingSessionPageLimit);
+  $("#reading-session-book").addEventListener("change", updateReadingSessionPageLimit);
 
-readingSessionForm.addEventListener("submit", saveReadingSession);
+  readingSessionForm.addEventListener("submit", saveReadingSession);
 
-$("#reading-history").addEventListener("click", (event) => {
-  if (event.target.closest("#toggle-reading-history")) {
-    setReadingHistoryVisible(readingHistoryVisible + (10));
-    renderReadingStats();
-    return;
-  }
-  const edit = event.target.closest("[data-edit-reading-session]");
-  if (!edit) return;
-  openReadingSession(edit.dataset.editReadingSession, Number.parseInt(edit.dataset.sessionIndex, 10));
-});
+  $("#reading-history").addEventListener("click", (event) => {
+    if (event.target.closest("#toggle-reading-history")) {
+      setReadingHistoryVisible(readingHistoryVisible + (10));
+      renderReadingStats();
+      return;
+    }
+    const edit = event.target.closest("[data-edit-reading-session]");
+    if (!edit) return;
+    openReadingSession(edit.dataset.editReadingSession, Number.parseInt(edit.dataset.sessionIndex, 10));
+  });
 
-document.querySelectorAll("[data-session-minutes]").forEach((chip) => chip.addEventListener("click", () => {
-  setDuration("reading-session", Number(chip.dataset.sessionMinutes));
-}));
+  document.querySelectorAll("[data-session-minutes]").forEach((chip) => chip.addEventListener("click", () => {
+    setDuration("reading-session", Number(chip.dataset.sessionMinutes));
+  }));
 
-$("#reading-session-slider").addEventListener("input", () => { $("#reading-session-end-page").value = $("#reading-session-slider").value; });
+  $("#reading-session-slider").addEventListener("input", () => { $("#reading-session-end-page").value = $("#reading-session-slider").value; });
 
-$("#reading-session-end-page").addEventListener("input", () => {
-  const slider = $("#reading-session-slider");
-  const value = Number.parseInt($("#reading-session-end-page").value, 10);
-  if (Number.isInteger(value)) slider.value = String(Math.max(Number(slider.min), Math.min(Number(slider.max), value)));
-});
+  $("#reading-session-end-page").addEventListener("input", () => {
+    const slider = $("#reading-session-slider");
+    const value = Number.parseInt($("#reading-session-end-page").value, 10);
+    if (Number.isInteger(value)) slider.value = String(Math.max(Number(slider.min), Math.min(Number(slider.max), value)));
+  });
 
-$("#reading-history-toggle").addEventListener("click", () => {
-  const list = $("#reading-history");
-  list.hidden = !list.hidden;
-  $("#reading-history-toggle").setAttribute("aria-expanded", String(!list.hidden));
-  if (list.hidden && readingHistoryVisible !== 5) {
-    setReadingHistoryVisible(5);
-    renderReadingStats();
-  }
-});
+  $("#reading-history-toggle").addEventListener("click", () => {
+    const list = $("#reading-history");
+    list.hidden = !list.hidden;
+    $("#reading-history-toggle").setAttribute("aria-expanded", String(!list.hidden));
+    if (list.hidden && readingHistoryVisible !== 5) {
+      setReadingHistoryVisible(5);
+      renderReadingStats();
+    }
+  });
+}

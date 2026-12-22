@@ -1,7 +1,6 @@
 // Star rating: display, drag input, external rating sources.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./loans.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import { uiLocale } from "../core/i18n.js";
 import { bookDetailsDialog } from "../core/elements.js";
@@ -23,20 +22,20 @@ function bookRatingInfo(book, cache) {
   return hit && hit.info && hit.info.rating && Number(hit.info.rating.value) > 0 ? { value: Number(hit.info.rating.value), own: false } : null;
 }
 
-// Na kartičke sú hviezdičky vždy hodnotením čitateľa; hodnotenie z Martinusu je pri tlačidle M.
+// On the card the stars are always the reader's rating; the Martinus rating is next to the M button.
 export function cardRatingMarkup(book) {
   const value = Math.max(0, Math.min(5, Number(book.rating) || 0));
   const label = value ? value.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : "";
   return `<div class="card-rating is-own${value ? "" : " is-empty"}" title="${value ? "Moje hodnotenie" : "Zatiaľ bez môjho hodnotenia"}"><span class="rating-stars" aria-hidden="true">${starRow(value)}</span>${label ? `<strong>${escapeHtml(label)}</strong>` : ""}</div>`;
 }
 
-// Hviezdička ako SVG. Zafarbená časť zodpovedá ploche hviezdičky, nie šírke rámčeka,
-// takže 0,25, 0,5 a 0,75 sa dajú rozlíšiť (pri znaku ★ padla štvrtina takmer do prázdna).
+// A star as SVG. The filled part matches the area of the star, not the width of its box,
+// so 0.25, 0.5 and 0.75 can be told apart (with the ★ character a quarter fell almost into empty space).
 function starSvg(kind) {
   return `<svg class="star-${kind}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.7 15 8.77 22.65 9.44 16.85 14.48 18.58 21.96 12 18 5.42 21.96 7.15 14.48 1.35 9.44 9 8.77Z"></path></svg>`;
 }
 
-// Šírka výplne (v % hviezdičky) pre podiel plochy 0 až 1; tabuľka je po 0,05 pre tvar zo starSvg.
+// Fill width (in % of the star) for an area share of 0 to 1; the table goes by 0.05 for the shape in starSvg.
 function starFillWidth(fraction) {
   const table = [0, 23, 27.9, 31, 34, 37.1, 40.2, 42.9, 45.4, 47.8, 50, 52.2, 54.5, 57.1, 59.8, 62.8, 65.9, 69, 72, 76.9, 100];
   const value = Math.max(0, Math.min(1, Number(fraction) || 0)) * 20;
@@ -53,15 +52,15 @@ export function starRow(value) {
   return [1, 2, 3, 4, 5].map((star) => starIcon(value - star + 1)).join("");
 }
 
-// Hodnotenie od čitateľov inde: zdroj si používateľ volí v profile (Martinus, Google Books, Open Library).
-// Číslo hodnotenia vieme načítať len tam, kde je verejný zdroj údajov (Martinus, Google Books, Open Library).
-// V ponuke sú len stránky, z ktorých sa hodnotenie a odkaz dajú načítať.
+// Rating by readers elsewhere: the user picks the source in the profile (Martinus, Google Books, Open Library).
+// The rating number can be loaded only where there is a public data source (Martinus, Google Books, Open Library).
+// The menu offers only sites from which the rating and the link can be loaded.
 const textMark = (text) => `<span class="source-mark" aria-hidden="true">${text}</span>`;
 
-// Martinus, Goodreads, Databáze knih a načítanie z odkazu len pre účty povolené na serveri (BRAND_SOURCES_EMAIL).
-export let brandSources = localStorage.getItem("tycitaj-brand-sources") === "1";
+// Martinus, Goodreads, Databáze knih and loading from a link only for accounts allowed on the server (BRAND_SOURCES_EMAIL).
+export let brandSources;
 
-// Vyhľadávanie v kníhkupectve majú všetky účty; názov zdroja a odkaz naň vidia len účty so značkovými zdrojmi.
+// All accounts have the bookshop search; only accounts with brand sources see the source name and the link to it.
 export let shopLookup = false;
 
 const BRAND_RATING_SOURCES = ["martinus", "databazeknih", "goodreads"];
@@ -69,7 +68,7 @@ const BRAND_RATING_SOURCES = ["martinus", "databazeknih", "goodreads"];
 export function setBrandSources(enabled) {
   brandSources = Boolean(enabled);
   localStorage.setItem("tycitaj-brand-sources", brandSources ? "1" : "0");
-  // Bez značkových zdrojov sa dá načítať len odkaz z Google Books.
+  // Without brand sources only a Google Books link can be loaded.
   const linkHint = document.querySelector('[data-add-method="link"] small');
   if (linkHint) linkHint.textContent = brandSources ? "Adresa stránky knihy v e‑shope či katalógu" : "Adresa knihy v Google Books";
   $("#martinusUrl").placeholder = brandSources ? "https://…" : "https://books.google.com/…";
@@ -80,16 +79,9 @@ function availableRatingSources() {
   return Object.keys(RATING_SOURCES).filter((id) => brandSources || !BRAND_RATING_SOURCES.includes(id));
 }
 
-export const RATING_SOURCES = {
-  martinus: { name: "Martinus (SK)", mark: '<img src="/images/martinus-mark.png" alt="" aria-hidden="true">', search: "https://www.martinus.sk/search?q=", isbn: true },
-  databazeknih: { name: "Databáze knih (CZ/SK)", mark: textMark("DK"), search: "https://www.databazeknih.cz/search?q=" },
-  goodreads: { name: "Goodreads", mark: textMark("GR"), search: "https://www.goodreads.com/search?q=", isbn: true },
+export let RATING_SOURCES;
 
-  google: { name: "Google", mark: textMark("G"), search: "https://www.google.com/search?q=", byTitle: true },
-  openlibrary: { name: "Open Library", mark: textMark("OL"), search: "https://openlibrary.org/search?q=", isbn: true }
-};
-
-// Predvolený zdroj podľa jazyka zariadenia; používateľ si ho môže zmeniť v profile.
+// Default source by device language; the user can change it in the profile.
 export function ratingSource() {
   const saved = localStorage.getItem("tycitaj-rating-source");
   if (availableRatingSources().includes(saved)) return saved;
@@ -102,7 +94,7 @@ export function externalRating(book, cache) {
   const id = ratingSource();
   const source = RATING_SOURCES[id];
   const isbn = source.isbn ? martinusIsbn(book) : "";
-  // Google pri samotnom ISBN vracia nerelevantné výsledky, preto hľadá "názov" a autora.
+  // Google returns irrelevant results for a bare ISBN, so it searches for the "title" and the author.
   const titleQuery = source.byTitle && book.title
     ? [`"${book.title}"`, String(book.author || "").split(/\s*[,;&]\s*|\s+a\s+/)[0]].filter(Boolean).join(" ")
     : [book.title, book.author].filter(Boolean).join(" ");
@@ -146,7 +138,7 @@ export function myRatingMarkup(book) {
   return `<div class="bd-my-rating"><span class="bd-my-rating-title">Moje hodnotenie</span><div class="bd-rating-row"><div class="rating-slider" id="my-rating" role="slider" tabindex="0" aria-label="Moje hodnotenie knihy" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${rating}" aria-valuetext="${escapeHtml(ratingText(rating))}" data-rating="${rating}">${stars}</div><button class="bd-rating-clear" type="button" data-rating-clear${rating ? "" : " hidden"}>Zrušiť hodnotenie</button></div><span class="bd-rating-note" id="book-details-my-rating-label">${escapeHtml(ratingText(rating))}</span></div>`;
 }
 
-// Náhľad hodnotenia počas ťahania (bez ukladania).
+// Rating preview while dragging (without saving).
 function previewMyRating(slider, value) {
   ratingFillWidths(value).forEach((width, index) => {
     slider.children[index].querySelector(".star-fill").style.width = width;
@@ -157,7 +149,7 @@ function previewMyRating(slider, value) {
   if (label) label.textContent = ratingText(value);
 }
 
-// Pozícia prsta na hodnotenie: hviezdičky sa vyplnia po prst, zaokrúhlené na štvrtiny, najmenej 0,25.
+// Finger position to rating: stars fill up to the finger, rounded to quarters, at least 0.25.
 function ratingFromPointer(slider, clientX) {
   const box = slider.getBoundingClientRect();
   const ratio = (clientX - box.left) / (box.width || 1);
@@ -193,29 +185,11 @@ export function ratingMarkup(rating) {
   return `<span class="bd-my-rating-title">Čitatelia na Martinuse</span><span class="bd-rating-line"><span class="rating-stars" aria-hidden="true">${starRow(value)}</span><strong>${escapeHtml(label)}</strong></span><span class="bd-rating-note">z 5${escapeHtml(count)}</span>`;
 }
 
-// Hodnotenie: prst položený na hviezdičky a posúvaný doľava/doprava mení hodnotu po 0,25,
-// uloží sa po zdvihnutí prsta. Klávesy šípok menia hodnotu tiež.
+// Rating: a finger put on the stars and moved left or right changes the value by 0.25;
+// it is saved when the finger lifts. Arrow keys change the value too.
 let ratingDrag = null;
 
 let ratingKeyTimer = 0;
-
-$("#book-details-content").addEventListener("pointerdown", (event) => {
-  const slider = event.target.closest(".rating-slider");
-  if (!slider || (event.pointerType === "mouse" && event.button !== 0)) return;
-  ratingDrag = { slider, pointerId: event.pointerId, value: ratingFromPointer(slider, event.clientX), bookId: $("#book-details-content").dataset.bookId };
-  slider.classList.add("is-dragging");
-  try { slider.setPointerCapture(event.pointerId); } catch { /* starší prehliadač */ }
-  previewMyRating(slider, ratingDrag.value);
-});
-
-$("#book-details-content").addEventListener("pointermove", (event) => {
-  if (!ratingDrag || event.pointerId !== ratingDrag.pointerId) return;
-  const value = ratingFromPointer(ratingDrag.slider, event.clientX);
-  if (value === ratingDrag.value) return;
-  ratingDrag.value = value;
-  previewMyRating(ratingDrag.slider, value);
-  if (navigator.vibrate) navigator.vibrate(4);
-});
 
 const finishRatingDrag = (event, save) => {
   if (!ratingDrag || event.pointerId !== ratingDrag.pointerId) return;
@@ -226,34 +200,65 @@ const finishRatingDrag = (event, save) => {
   else previewMyRating(slider, Number(slider.dataset.rating) || 0);
 };
 
-$("#book-details-content").addEventListener("pointerup", (event) => finishRatingDrag(event, true));
-
-// Zvislé posúvanie okna (pan-y) ťahanie zruší; hodnotenie sa vráti na pôvodné.
-$("#book-details-content").addEventListener("pointercancel", (event) => finishRatingDrag(event, false));
-
-$("#book-details-content").addEventListener("keydown", (event) => {
-  const slider = event.target.closest(".rating-slider");
-  if (!slider) return;
-  const step = { ArrowRight: 0.25, ArrowUp: 0.25, ArrowLeft: -0.25, ArrowDown: -0.25 }[event.key];
-  if (!step) return;
-  event.preventDefault();
-  const current = Number(slider.getAttribute("aria-valuenow")) || 0;
-  const value = Math.max(0, Math.min(5, current + step));
-  previewMyRating(slider, value);
-  clearTimeout(ratingKeyTimer);
-  const bookId = $("#book-details-content").dataset.bookId;
-  ratingKeyTimer = setTimeout(() => { void saveMyRating(bookId, value); }, 700);
-});
-
-setBrandSources(brandSources);
-
-$("#rating-source").addEventListener("change", () => {
-  localStorage.setItem("tycitaj-rating-source", $("#rating-source").value);
-  syncRatingSource();
-  render();
-});
-
 // An imported variable is read-only: other files change these through the functions below.
 export function setShopLookup(value) {
   shopLookup = value;
+}
+
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupRatings() {
+  brandSources = localStorage.getItem("tycitaj-brand-sources") === "1";
+  RATING_SOURCES = {
+    martinus: { name: "Martinus (SK)", mark: '<img src="/images/martinus-mark.png" alt="" aria-hidden="true">', search: "https://www.martinus.sk/search?q=", isbn: true },
+    databazeknih: { name: "Databáze knih (CZ/SK)", mark: textMark("DK"), search: "https://www.databazeknih.cz/search?q=" },
+    goodreads: { name: "Goodreads", mark: textMark("GR"), search: "https://www.goodreads.com/search?q=", isbn: true },
+
+    google: { name: "Google", mark: textMark("G"), search: "https://www.google.com/search?q=", byTitle: true },
+    openlibrary: { name: "Open Library", mark: textMark("OL"), search: "https://openlibrary.org/search?q=", isbn: true }
+  };
+
+  $("#book-details-content").addEventListener("pointerdown", (event) => {
+    const slider = event.target.closest(".rating-slider");
+    if (!slider || (event.pointerType === "mouse" && event.button !== 0)) return;
+    ratingDrag = { slider, pointerId: event.pointerId, value: ratingFromPointer(slider, event.clientX), bookId: $("#book-details-content").dataset.bookId };
+    slider.classList.add("is-dragging");
+    try { slider.setPointerCapture(event.pointerId); } catch { /* older browser */ }
+    previewMyRating(slider, ratingDrag.value);
+  });
+
+  $("#book-details-content").addEventListener("pointermove", (event) => {
+    if (!ratingDrag || event.pointerId !== ratingDrag.pointerId) return;
+    const value = ratingFromPointer(ratingDrag.slider, event.clientX);
+    if (value === ratingDrag.value) return;
+    ratingDrag.value = value;
+    previewMyRating(ratingDrag.slider, value);
+    if (navigator.vibrate) navigator.vibrate(4);
+  });
+
+  $("#book-details-content").addEventListener("pointerup", (event) => finishRatingDrag(event, true));
+
+  // Vertical scrolling of the window (pan-y) cancels the drag; the rating goes back to what it was.
+  $("#book-details-content").addEventListener("pointercancel", (event) => finishRatingDrag(event, false));
+
+  $("#book-details-content").addEventListener("keydown", (event) => {
+    const slider = event.target.closest(".rating-slider");
+    if (!slider) return;
+    const step = { ArrowRight: 0.25, ArrowUp: 0.25, ArrowLeft: -0.25, ArrowDown: -0.25 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const current = Number(slider.getAttribute("aria-valuenow")) || 0;
+    const value = Math.max(0, Math.min(5, current + step));
+    previewMyRating(slider, value);
+    clearTimeout(ratingKeyTimer);
+    const bookId = $("#book-details-content").dataset.bookId;
+    ratingKeyTimer = setTimeout(() => { void saveMyRating(bookId, value); }, 700);
+  });
+
+  setBrandSources(brandSources);
+
+  $("#rating-source").addEventListener("change", () => {
+    localStorage.setItem("tycitaj-rating-source", $("#rating-source").value);
+    syncRatingSource();
+    render();
+  });
 }

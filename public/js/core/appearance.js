@@ -1,15 +1,14 @@
 // Light and dark mode and colour themes computed from the design tokens.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./ruler.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "./dom.js";
 import { uiLanguage } from "./i18n.js";
 import { syncSystemBars } from "./android-bridge.js";
 
-// ---- Vzhľad: tmavý režim aj farebné témy sa počítajú z jednej základnej palety ----
-// Farby v CSS sú premenné s rolou v názve: --b-* pozadie, --t-* text, --l-* linka, --s-* tieň.
+// ---- Appearance: dark mode and the colour themes are computed from one base palette ----
+// Colours in CSS are variables with the role in the name: --b-* background, --t-* text, --l-* line, --s-* shadow.
 const THEMES = [
-  // darkHue: odtieň tmavého „papiera“ (pozadie, karty, sivé texty a linky), aby v tmavom režime nebol vo všetkých témach hnedý.
+  // darkHue: hue of the dark "paper" (background, cards, grey texts and lines), so that dark mode is not brown in every theme.
   { id: "forest", name: "Les", hue: null, sat: 1, darkHue: 140 },
   { id: "ocean", name: "Oceán", hue: 212, sat: 1.9, darkHue: 214 },
   { id: "rose", name: "Ruža", hue: 342, sat: 2.5, darkHue: 336 },
@@ -17,12 +16,12 @@ const THEMES = [
   { id: "terracotta", name: "Terakota", hue: 16, sat: 2.6, darkHue: 18 }
 ];
 
-// Farby nočného režimu čítania; prechádzajú tou istou zmenou odtieňa ako zvyšok témy.
+// Colours of the night reading mode; they go through the same hue change as the rest of the theme.
 const DIM_COLORS = ["9dbb98", "1d211c", "353b32", "262b24", "3b4137", "a5a99b"];
 
 // The design tokens are the custom properties of :root in css/tokens.css.
-const tokenSheet = [...document.styleSheets].find((sheet) => sheet.href && new URL(sheet.href).pathname === "/css/tokens.css");
-const themeTokens = tokenSheet ? [...tokenSheet.cssRules[0].style].filter((name) => /^--[btlsg]-[0-9a-f]{6,8}$/.test(name)) : [];
+let tokenSheet;
+let themeTokens;
 
 export function hexToHsl(hex) {
   const red = Number.parseInt(hex.slice(0, 2), 16) / 255;
@@ -52,12 +51,12 @@ function themeColor(token, dark, theme) {
   const role = token[2];
   const hex = token.slice(4);
   let [hue, saturation, lightness, chroma] = hexToHsl(hex);
-  // Téma mení len zelenú rodinu farieb; krémové, zlaté a červené tóny ostávajú.
+  // A theme changes only the green family of colours; cream, gold and red tones stay.
   if (theme.hue !== null && chroma > 0.015 && hue >= 70 && hue <= 175) {
     hue = (theme.hue + (hue - 128) * 0.4 + 360) % 360;
     saturation = Math.min(1, saturation * theme.sat);
   } else if (dark && chroma > 0.015 && chroma < 0.1 && hue >= 25 && hue < 70) {
-    // V tmavom režime dostanú teplé neutrálne tóny (papier, karty, sivé texty) nádych témy; zlaté a výstražné tóny ostávajú.
+    // In dark mode the warm neutral tones (paper, cards, grey texts) get a tint of the theme; gold and warning tones stay.
     hue = theme.darkHue;
   }
   if (dark) {
@@ -100,8 +99,8 @@ export function applyAppearance() {
   document.documentElement.dataset.mode = dark ? "dark" : "light";
   try {
     localStorage.setItem("tycitaj-theme-css", JSON.stringify({ key: `${theme.id}|${dark ? "dark" : "light"}|`, css }));
-  } catch { /* plné úložisko: vzhľad sa pri štarte dopočíta znova */ }
-  // Android: pás pod systémovou lištou hore dostane farbu pozadia témy (staršie APK túto funkciu nemá).
+  } catch { /* storage is full: the appearance is computed again at the next start */ }
+  // Android: the strip under the system bar at the top gets the theme background colour (older APKs do not have this).
   window.tycitajThemeBars = { color: themeColor("--b-f5f2eb", dark, theme), dark };
   syncSystemBars();
   document.querySelectorAll("[data-mode-choice]").forEach((button) => {
@@ -118,21 +117,27 @@ export function applyAppearance() {
   if (screen && !screen.hidden && dark) screen.classList.add("is-dim");
 }
 
-document.addEventListener("click", (event) => {
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupAppearance() {
+  tokenSheet = [...document.styleSheets].find((sheet) => sheet.href && new URL(sheet.href).pathname === "/css/tokens.css");
+  themeTokens = tokenSheet ? [...tokenSheet.cssRules[0].style].filter((name) => /^--[btlsg]-[0-9a-f]{6,8}$/.test(name)) : [];
 
-  const modeChoice = event.target.closest("[data-mode-choice]");
-  const themeChoice = event.target.closest("[data-theme-choice]");
-  const langChoice = event.target.closest("[data-lang]");
-  if (modeChoice) {
-    localStorage.setItem("tycitaj-mode", modeChoice.dataset.modeChoice);
-    applyAppearance();
-  } else if (themeChoice) {
-    localStorage.setItem("tycitaj-theme", themeChoice.dataset.themeChoice);
-    applyAppearance();
-  } else if (langChoice && langChoice.dataset.lang !== uiLanguage) {
-    localStorage.setItem("tycitaj-lang", langChoice.dataset.lang);
-    window.location.reload();
-  }
-});
+  document.addEventListener("click", (event) => {
 
-window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyAppearance);
+    const modeChoice = event.target.closest("[data-mode-choice]");
+    const themeChoice = event.target.closest("[data-theme-choice]");
+    const langChoice = event.target.closest("[data-lang]");
+    if (modeChoice) {
+      localStorage.setItem("tycitaj-mode", modeChoice.dataset.modeChoice);
+      applyAppearance();
+    } else if (themeChoice) {
+      localStorage.setItem("tycitaj-theme", themeChoice.dataset.themeChoice);
+      applyAppearance();
+    } else if (langChoice && langChoice.dataset.lang !== uiLanguage) {
+      localStorage.setItem("tycitaj-lang", langChoice.dataset.lang);
+      window.location.reload();
+    }
+  });
+
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyAppearance);
+}

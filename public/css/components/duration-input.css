@@ -1,6 +1,6 @@
 /* Hours and minutes input. See docs/ARCHITECTURE.md. */
 
-/* ---- Čas v hodinách a minútach ---- */
+/* ---- Time in hours and minutes ---- */
 .duration-label { display: block; margin-bottom: 6px; color: var(--t-5d6257); font-size: 13px; font-weight: 600; }
 .duration-input { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .duration-part { display: flex; align-items: center; gap: 8px; padding: 0 14px 0 0; border: 1px solid var(--l-e7dfcf); border-radius: 14px; background: var(--b-fffefa); color: var(--t-81847b); font-size: 14px; font-weight: 600; }

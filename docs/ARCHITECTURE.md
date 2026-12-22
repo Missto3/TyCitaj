@@ -40,7 +40,7 @@ another file only after importing it, and others can use only what it exports. `
 they run first and publish what they offer on `window`.
 
 - **Imports are plain relative paths** (`import { $ } from "../core/dom.js";`), with no version. `index.html` lists every module in a `<link rel="modulepreload">`; from that list `server.js` builds the import map that sends each import to the versioned address. So every module is fetched once, in parallel, and the offline cache holds the same addresses.
-- **Load order.** The files still run code while they load (listener registration, start-up work), and that code was written for the order of the list in `index.html`. A browser runs a module only after the modules it imports, so a file that imports a later file would otherwise run after it. To keep the order, the first import of every file is the file before it in the list: `import "./dom.js"; // load order`. `npm test` checks these lines against the list and a UI test checks the real order in the browser. The line can go once a file does nothing at load time except declare things.
+- **A module does nothing when it loads.** It only declares functions, constants and variables. Listener registration, start-up calls and first values that are computed (a call, `localStorage`, the date) are in the file's `setup<File>()` function at the end of the file; a variable set there is declared with `let` at the top. `app/main.js` calls every setup function once, in the order of the module list in `index.html`, each in its own `try` so that one failing file does not stop the rest. Because of this the order in which the browser loads the modules does not matter, and files may import each other in a circle (30 of them do). Lint enforces it, and a UI test loads all modules in reverse order.
 - **An imported variable is read-only.** A `let` that other files change has a setter next to it (`setBooks(value)` in `core/state.js`); inside its own file it is assigned directly. Changing the contents of an object or array (`books.push`, `timer.elapsed = 0`) needs no setter.
 - A name that is used but not imported fails only when that line runs. `npm test` runs ESLint (`no-undef`, unused imports) to catch it before that.
 - Start-up calls belong in `app/main.js`, which runs last.
@@ -57,6 +57,7 @@ they run first and publish what they offer on `window`.
 | `js/core/dialogs.js` | Confirmation dialog (askConfirm). |
 | `js/core/dropdown.js` | Custom dropdown over native selects and the hours/minutes duration input. |
 | `js/core/ruler.js` | Finger-dragged ruler input (reading goal, end page). |
+| `js/core/rest.js` | Resting state: no touch for a while stops decorative motion and slows background checks. |
 | `js/core/appearance.js` | Light and dark mode and colour themes computed from the design tokens. |
 | `js/core/book-model.js` | Pure helpers over a book record: status, progress, ownership, tags, activity times. |
 | `js/core/offline-queue.js` | Offline cache, queued changes, sync status and service worker registration. |
@@ -71,6 +72,8 @@ they run first and publish what they offer on `window`.
 | `js/features/loans.js` | Borrowed and lent books: labels, due banner, reminders, return. |
 | `js/features/ratings.js` | Star rating: display, drag input, external rating sources. |
 | `js/features/shelves.js` | Shelves and tags: selection, shelf dialog, book picker. |
+| `js/features/shelf-figures.js` | Drawn figures for the 3D shelf (SVG pictures, mostly things from books). |
+| `js/features/shelf-figures.js` | Drawn figures for the 3D shelf (SVG pictures, mostly things from books). |
 | `js/features/shelf-3d.js` | 3D shelf with spines, its look (wood, wall, lights, figures, order) and the look sheet. |
 | `js/features/book-3d.js` | 3D book dialog. |
 | `js/features/shelf-sharing.js` | Sharing a shelf by link, followed shelves, import of a shared list. |
@@ -100,14 +103,25 @@ they run first and publish what they offer on `window`.
 Also: `js/boot/theme-preload.js` (mode and cached theme before the first paint), `js/platform/offline-store.js`,
 `js/platform/native-android.js`, `js/i18n/en.js`: classic scripts, loaded by their own `<script>` tags before the app module.
 
+### Speed and battery
+
+Measured on 2026-12-22 with a 211-book library and a slowed-down processor; these rules came out of it.
+
+- **A tab that is not on screen is not redrawn.** `render()` draws the shared parts and the tab that is open; the others are marked and drawn by `renderPendingView(view)` when they open (the statistics also when the profile dialog opens). New per-tab drawing goes into `renderShelfView`, `renderListView` or `renderStatsView` in `app/render.js`.
+- **Once a second only the clock.** `tickTimer()` updates the time, the ring and the goal; the full `updateTimerDisplay()` (today's minutes over the whole library, Android notification) runs on a state change and once a minute.
+- **Nothing moves when the app rests.** `core/rest.js` puts `is-resting` on `<body>` after 20 seconds without a touch; every endless animation must be listed in the pause rule at the end of `css/base.css`. `e2e/battery.spec.js` fails if one keeps running. Endless motion over a large area (the shelf lights) goes in steps, not as a smooth fade.
+- **No transition restarted on a timer.** A transition restarted every second is an animation that never ends (the timer ring did that).
+- Cards and rows in long lists have `content-visibility: auto`; cover pictures in lists are `loading="lazy"`.
+- While the app rests, the check for changes from other devices runs every 2 minutes instead of every 15 seconds.
+
 ### Rules for scripts
 
-1. **A feature owns its file.** Functions, feature state and the feature's `addEventListener` calls go into `js/features/<feature>.js`. Look in the table first; add a new file only for a new feature: add its `<link rel="modulepreload">` line to `index.html` in the right group, start the file with the load order import of the file above it, and point the load order import of the file below it to the new file.
+1. **A feature owns its file.** Functions, feature state and the feature's `addEventListener` calls go into `js/features/<feature>.js`. Look in the table first; add a new file only for a new feature: add its `<link rel="modulepreload">` line to `index.html` in the right group and, if it has a setup function, add that to the list in `app/main.js` at the same place.
 2. **Shared state** (books, account, timer, filters) is declared in `core/state.js`. State used by one feature stays in that feature's file. Other files change a variable through its setter.
 3. **Reuse before writing.** Dialog confirmation is `askConfirm`, messages are `showToast`, a finger slider is `createRuler`, dropdowns are `syncDropdown`, formatting is in `core/format.js`, book facts (progress, status, ownership) are in `core/book-model.js`.
 4. **Timer changes** go through `persistTimer()`; never write the timer to localStorage directly.
 5. **Texts** are written in Slovak in the code and translated at render time; every new visible text needs an entry in `js/i18n/en.js`.
-6. **Naming:** files `kebab-case.js` named after the feature; functions `verbNoun` in camelCase (`renderShelfSheet`, `openBookDetails`); constants `UPPER_SNAKE`; DOM ids and CSS classes `kebab-case` with the feature prefix (`shelf-sheet-done`). New names, comments and documents are in English; existing Slovak comments stay until the code around them is touched.
+6. **Naming:** files `kebab-case.js` named after the feature; functions `verbNoun` in camelCase (`renderShelfSheet`, `openBookDetails`); constants `UPPER_SNAKE`; DOM ids and CSS classes `kebab-case` with the feature prefix (`shelf-sheet-done`). Names, comments and documents are in English (the comments in `public/js` modules and `public/css` were translated on 2026-12-22; `server.js` and the classic scripts still have Slovak ones). Slovak stays only where it is the text the user sees.
 
 ## Styles
 
@@ -154,8 +168,8 @@ A later file wins over an earlier one at equal specificity, so generic rules go 
 
 ## Checks before reporting a change as done
 
-- `npm test`: Bookmory, native sign-in, the structure checks (every file linked once, no inline style or script, every import matches an export, load order imports match `index.html`) and lint of the modules.
-- `npm run test:ui`: Playwright clicks through the demo mode in the installed Chrome: views in light and dark, English, reading mode (goal ruler, night switch, reset, save with the end page), the shelf look sheet, dialogs, module load order and the offline start. It starts its own server on port 3100 with made-up settings and an empty data folder. The tests use only what a person sees; they never read the app's variables.
+- `npm test`: Bookmory, native sign-in, the structure checks (every file linked once, no inline style or script, every import matches an export, `main.js` calls every setup function in order) and lint of the modules (missing and unused imports, no code that runs at load).
+- `npm run test:ui`: Playwright clicks through the demo mode in the installed Chrome: views in light and dark, English, reading mode (goal ruler, night switch, reset, save with the end page), the shelf look sheet, dialogs, modules loaded in reverse order and the offline start. `e2e/signed-in.js` plays a signed-in session (server answers and Google Drive are played by the test), so the real sign-in, Drive sync and offline code runs: library from Drive, saved reading on a second device, first book of a new reader, edit and delete, new shelf, offline change sent after reconnecting, repair of wrong completion dates. It starts its own server on port 3100 with made-up settings and an empty data folder. The tests use only what a person sees; they never read the app's variables.
 - Look at the change in a browser. The demo mode (button on the sign-in screen) needs no Google sign-in.
 - Java and XML in `android/` compile only in GitHub Actions.
 
@@ -163,11 +177,16 @@ A later file wins over an earlier one at equal specificity, so generic rules go 
 
 Done on 2026-12-22: the split into files (behaviour unchanged: statement order checked by a script, computed styles compared
 with the old version in 29 app states) and the move to ES modules (done by a script from a scope analysis of every file;
-the load order is the same as before, checked in the browser).
+then the code that ran at load was moved into setup functions, so the start-up order is the same as before while the module load order no longer matters).
 
 What is left, each step with its own test round:
 
-1. Load order imports: move the code that runs at load time into start functions called from `app/main.js`, file by file, and drop the load order line of that file. 27 files import a later file (mostly `render`, `loadBooks`, `openBookDetails`); those links are the places to untangle.
-2. A bundler (Vite) for production: one hashed script and stylesheet instead of about 80 requests on the first load. The modules are ready for it.
-3. CSS cascade layers (`@layer tokens, base, layout, components, features`) once the remaining order-dependent overrides are merged into their components.
-4. The classic scripts in `platform/` and `i18n/` as modules; large files (`stats.js`, `book-form.js`, `reading-timer.js`) split by concern; Slovak comments translated when the code around them is touched.
+1. Import circles: 30 files import each other in one circle (mostly through `render`, `loadBooks`, `openBookDetails`). It works, but it hides which feature depends on which; events or callbacks for "data changed, redraw" would untangle it.
+2. CSS cascade layers (`@layer tokens, base, layout, components, features`). Not a mechanical step: today a rule in an earlier file can win by specificity over a later file, and layers would reverse that (and the 12 `!important` declarations). Do it component by component when a component is restyled, with a look at hover, focus and disabled states.
+3. Large files (`stats.js`, `book-form.js`, `reading-timer.js`, about 700 lines each) split by concern when they are next reworked.
+4. Import, export and shelf sharing have no UI test: they need the real server with a session.
+
+Decided against for now:
+
+- A bundler (Vite). Production sits behind Cloudflare (HTTP/2 or 3, Brotli), versioned files are served as immutable, and the service worker caches the shell, so about 80 small requests cost little and only on the first visit. A build step would add a deploy stage and a second way of serving the app. Measure the first load on a phone before reopening this.
+- The classic scripts in `boot/`, `platform/` and `i18n/` stay classic: they must run before the app (theme before the first paint, Android sign-in redirects) and publish one object each on `window`.

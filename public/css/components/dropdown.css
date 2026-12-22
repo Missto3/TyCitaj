@@ -1,7 +1,7 @@
 /* Custom dropdown over native selects. See docs/ARCHITECTURE.md. */
 
-/* ---- Vlastný rozbaľovací zoznam ---- */
-/* Natívny select ostáva len ako zdroj hodnoty; !important prebíja pravidlá typu „select { width: 100% }“, ktoré by ho roztiahli mimo obrazovku. */
+/* ---- Custom dropdown ---- */
+/* The native select stays only as the source of the value; !important beats rules like "select { width: 100% }" that would stretch it off the screen. */
 .dd-native { position: absolute !important; width: 1px !important; min-width: 0 !important; height: 1px !important; min-height: 0 !important; flex: 0 0 auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: hidden; clip-path: inset(50%); opacity: 0; pointer-events: none; }
 .dd { position: relative; display: block; min-width: 0; }
 .dd-trigger { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px 0 13px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-fffefa); color: var(--t-242822); font-size: 13px; font-weight: 500; text-align: left; transition: border-color .15s, background .15s; }

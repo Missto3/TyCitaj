@@ -1,14 +1,13 @@
 // Demo mode without sign-in.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./app-update.js"; // load order, see docs/ARCHITECTURE.md
 import { $ } from "../core/dom.js";
 import { translateUi } from "../core/i18n.js";
 import { setDemoMode, setOfflineStorageAvailable } from "../core/state.js";
 import { createLocalId } from "../core/offline-queue.js";
 import { initializeAuth } from "./account.js";
 
-// ---- Ukážka bez prihlásenia: vymyslená knižnica a server simulovaný v prehliadači ----
+// ---- Demo without sign-in: a made-up library and a server simulated in the browser ----
 function demoLibrary() {
   const day = 86400000;
   const now = Date.now();
@@ -21,7 +20,7 @@ function demoLibrary() {
     const date = new Date(now + days * day);
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   };
-  // Postupné čítanie: každých pár dní niekoľko strán, aby štatistiky a séria mali čo ukázať.
+  // Reading over time: a few pages every few days, so that statistics and the streak have something to show.
   const sessions = (fromDay, toDay, pagesPerSession, startPage = 0) => {
     const list = [];
     let page = startPage;
@@ -38,7 +37,7 @@ function demoLibrary() {
   const reading = sessions(13, 0, 18);
   const finished = sessions(40, 22, 16);
   const trip = sessions(20, 16, 16);
-  // Knihy z knižnice TyCitaj (len bibliografické údaje); čítanie a výpožičky sú vymyslené.
+  // Books from the TyCitaj library (bibliographic data only); reading and loans are made up.
   return [
     book("duna", { title: "Duna", author: "Frank Herbert", isbn: "9788026917434", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1633968969i/59317367.jpg", status: "Čítam", totalPages: 640, currentPage: reading[reading.length - 1].page, sessions: reading, genres: ["Beletria", "Sci-fi a fantasy"], format: "Pevná väzba" }),
     book("do-polnoci-doma", { title: "Do polnoci doma", author: "T.M. Logan", isbn: "9788022213844", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1675426312i/96269617.jpg", status: "Čítam", totalPages: 416, currentPage: trip[trip.length - 1].page, sessions: trip, genres: ["Beletria", "Detektívky, trilery a horory"], format: "Pevná väzba", ownership: "Požičané", loanFrom: "Zuzka", loanDate: dueIn(-21), loanDue: dueIn(2) }),
@@ -106,7 +105,7 @@ export function startDemo() {
       return reply(200, { version: 1, books: library, shelves: demoShelves, exportedAt: new Date().toISOString() });
     }
     if (path === "/api/lookup/google-books") {
-      // Bez prihlásenia ide dopyt priamo do verejného Google Books.
+      // Without sign-in the request goes straight to the public Google Books.
       return realFetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(url.searchParams.get("q") || "")}&maxResults=5`);
     }
     if (path === "/api/lookup/complete") return reply(200, {});

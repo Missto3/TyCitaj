@@ -1,13 +1,12 @@
 // Photo of a passage into notes.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./isbn-scanner.js"; // load order, see docs/ARCHITECTURE.md
 import { $ } from "../core/dom.js";
 import { showToast } from "../core/toast.js";
 import { nativeOcrAvailable } from "./isbn-scanner.js";
 
-// ---- Úryvok zo stránky do poznámok (Android: rozpoznanie textu ML Kit priamo v telefóne) ----
-// Fotka sa nikam neposiela: text sa rozpozná v zariadení a používateľ ho pred vložením upraví.
+// ---- Passage from a page into notes (Android: ML Kit text recognition on the phone) ----
+// The photo is sent nowhere: the text is recognised in the device and the user edits it before inserting.
 function cleanRecognizedText(text) {
   return String(text || "")
     .replace(/\r/g, "")
@@ -22,7 +21,7 @@ function photoToJpegBase64(file) {
     const url = URL.createObjectURL(file);
     const image = new Image();
     image.onload = () => {
-      // Celá strana potrebuje viac bodov než ISBN; 2000 px na dlhšej strane stačí a ML Kit je rýchly.
+      // A whole page needs more pixels than an ISBN; 2000 px on the longer side is enough and ML Kit is fast.
       const scale = Math.min(1, 2000 / Math.max(image.naturalWidth, image.naturalHeight));
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(image.naturalWidth * scale);
@@ -70,8 +69,8 @@ async function recognizeNotesPhoto(file) {
   }
 }
 
-// ---- Odfotenie úryvku: kamera priamo v appke (výber súboru v Androide ponúkal len galériu),
-// potom používateľ prstom vyberie len riadky, ktoré chce rozpoznať ----
+// ---- Photo of a passage: camera inside the app (the Android file picker offered only the gallery),
+// then the user picks with a finger just the lines to recognise ----
 let passageStream = null;
 
 let passageImage = null;
@@ -125,7 +124,7 @@ async function startPassageCamera() {
   try {
     await video.play();
   } catch {
-    // Video sa spustí samo (autoplay).
+    // The video starts by itself (autoplay).
   }
   $("#passage-shoot").disabled = false;
   setPassageStep("camera", "Namier na stranu knihy a odfoť ju. Potom vyberieš, ktorú časť chceš.");
@@ -178,7 +177,7 @@ function loadPassageFile(file) {
   $("#passage-file").value = "";
 }
 
-// Výber je v bodoch fotky; obdĺžnik nad náhľadom sa kreslí v percentách, takže sedí pri každej šírke.
+// The selection is in photo pixels; the rectangle over the preview is drawn in percent, so it fits at any width.
 function updatePassageSelection() {
   const box = $("#passage-selection");
   box.hidden = !passageSelection || !passageImage;
@@ -199,8 +198,8 @@ function passagePoint(event) {
   };
 }
 
-// Čo sa ťahá: roh alebo okraj existujúceho výberu (zmena veľkosti), jeho vnútro (posun),
-// alebo miesto mimo neho (nový výber). Okraj sa dá chytiť s rezervou na šírku prsta.
+// What is dragged: a corner or an edge of the existing selection (resize), its inside (move),
+// or a place outside it (new selection). An edge can be grabbed with a finger-wide margin.
 function passageDragMode(event, point) {
   if (!passageSelection) return "new";
   const rect = $("#passage-canvas").getBoundingClientRect();
@@ -253,7 +252,7 @@ function endPassageSelection(event) {
   if (!passageDrag) return;
   movePassageSelection(event);
   passageDrag = null;
-  // Ťuknutie bez potiahnutia zruší výber (rozpozná sa celá fotka).
+  // A tap without a drag clears the selection (the whole photo is recognised).
   if (passageSelection && (passageSelection.w < passageImage.width * 0.04 || passageSelection.h < passageImage.height * 0.02)) passageSelection = null;
   updatePassageSelection();
   $("#passage-status").textContent = passageSelection
@@ -272,7 +271,7 @@ function showRecognizedPassage(text) {
 async function readPassage() {
   if (!passageImage) return;
   const area = passageSelection || { x: 0, y: 0, w: passageImage.width, h: passageImage.height };
-  // Malý výber (pár riadkov) sa zväčší, ML Kit potom číta spoľahlivejšie.
+  // A small selection (a few lines) is enlarged; ML Kit then reads more reliably.
   const zoom = Math.min(3, Math.max(1, 1400 / Math.max(area.w, area.h)));
   const crop = document.createElement("canvas");
   crop.width = Math.max(1, Math.round(area.w * zoom));
@@ -314,53 +313,56 @@ function addOcrTextToNotes() {
   showToast("Úryvok je v poznámkach. Nezabudni knihu uložiť.", "ok");
 }
 
-$("#notes-scan").addEventListener("click", openPassageDialog);
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupPassageOcr() {
+  $("#notes-scan").addEventListener("click", openPassageDialog);
 
-$("#notes-scan-file").addEventListener("change", (event) => { void recognizeNotesPhoto(event.target.files && event.target.files[0]); });
+  $("#notes-scan-file").addEventListener("change", (event) => { void recognizeNotesPhoto(event.target.files && event.target.files[0]); });
 
-$("#ocr-retake").addEventListener("click", () => {
-  $("#ocr-dialog").close();
-  openPassageDialog();
-});
+  $("#ocr-retake").addEventListener("click", () => {
+    $("#ocr-dialog").close();
+    openPassageDialog();
+  });
 
-$("#passage-close").addEventListener("click", () => $("#passage-dialog").close());
+  $("#passage-close").addEventListener("click", () => $("#passage-dialog").close());
 
-$("#passage-dialog").addEventListener("close", () => {
-  stopPassageCamera();
-  passageDrag = null;
-});
+  $("#passage-dialog").addEventListener("close", () => {
+    stopPassageCamera();
+    passageDrag = null;
+  });
 
-$("#passage-shoot").addEventListener("click", shootPassage);
+  $("#passage-shoot").addEventListener("click", shootPassage);
 
-$("#passage-gallery").addEventListener("click", () => $("#passage-file").click());
+  $("#passage-gallery").addEventListener("click", () => $("#passage-file").click());
 
-$("#passage-file").addEventListener("change", (event) => loadPassageFile(event.target.files && event.target.files[0]));
+  $("#passage-file").addEventListener("change", (event) => loadPassageFile(event.target.files && event.target.files[0]));
 
-$("#passage-again").addEventListener("click", () => { void startPassageCamera(); });
+  $("#passage-again").addEventListener("click", () => { void startPassageCamera(); });
 
-$("#passage-read").addEventListener("click", () => { void readPassage(); });
+  $("#passage-read").addEventListener("click", () => { void readPassage(); });
 
-$("#passage-crop").addEventListener("pointerdown", (event) => {
-  if (!passageImage) return;
-  event.preventDefault();
-  const point = passagePoint(event);
-  const mode = passageDragMode(event, point);
-  passageDrag = { mode, start: point, original: passageSelection ? { ...passageSelection } : null };
-  if (mode === "new") passageSelection = null;
-  $("#passage-crop").setPointerCapture(event.pointerId);
-});
+  $("#passage-crop").addEventListener("pointerdown", (event) => {
+    if (!passageImage) return;
+    event.preventDefault();
+    const point = passagePoint(event);
+    const mode = passageDragMode(event, point);
+    passageDrag = { mode, start: point, original: passageSelection ? { ...passageSelection } : null };
+    if (mode === "new") passageSelection = null;
+    $("#passage-crop").setPointerCapture(event.pointerId);
+  });
 
-$("#passage-crop").addEventListener("pointermove", movePassageSelection);
+  $("#passage-crop").addEventListener("pointermove", movePassageSelection);
 
-$("#passage-crop").addEventListener("pointerup", endPassageSelection);
+  $("#passage-crop").addEventListener("pointerup", endPassageSelection);
 
-$("#passage-crop").addEventListener("pointercancel", endPassageSelection);
+  $("#passage-crop").addEventListener("pointercancel", endPassageSelection);
 
-$("#ocr-dialog-close").addEventListener("click", () => $("#ocr-dialog").close());
+  $("#ocr-dialog-close").addEventListener("click", () => $("#ocr-dialog").close());
 
-$("#ocr-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  addOcrTextToNotes();
-});
+  $("#ocr-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    addOcrTextToNotes();
+  });
 
-updateNotesScanAvailability();
+  updateNotesScanAvailability();
+}

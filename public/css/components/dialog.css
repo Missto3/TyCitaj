@@ -35,7 +35,7 @@ dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
 .modal-head { flex: 0 0 auto; }
 .modal-head h2 { margin: 0; font: 600 21px "Playfair Display", serif; }
 .modal-close { width: 32px; height: 32px; border: 0; border-radius: 8px; background: var(--b-f3f1eb); color: var(--t-777777); font-size: 18px; }
-/* Oslava na celú obrazovku (séria, dočítaná kniha) */
+/* Full-screen celebration (streak, finished book) */
 dialog.celebrate-dialog { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; background: radial-gradient(circle at 50% 30%, var(--b-49624d), var(--b-2f4434) 70%); color: var(--t-fffefa); box-shadow: none; }
 dialog.celebrate-dialog[open] { display: grid; place-items: center; overflow: hidden; animation: celebrate-in .35s ease-out; }
 .import-confirm-actions .button.primary { order: 3; }
@@ -57,7 +57,7 @@ dialog.book-details-dialog { width: min(660px, calc(100vw - 24px)); }
   .import-confirm-actions { flex-direction: column-reverse; padding: 8px 17px 17px; }
   .import-confirm-actions .button { width: 100%; min-height: 44px; }
 }
-/* Potvrdzovacie okná s hĺbkou: okno vyskočí, pozadie sa rozmaže, ikona má prstenec a tieň, krížik je výrazný. */
+/* Confirmation dialogs with depth: the dialog pops up, the background dims, the icon has a ring and a shadow, the close button stands out. */
 dialog.confirm-dialog { border-radius: 26px; box-shadow: 0 30px 80px var(--s-24282230), 0 4px 14px var(--s-24282216); }
 dialog.confirm-dialog[open] { animation: confirm-pop .3s cubic-bezier(.2, .9, .3, 1.25); }
 dialog.confirm-dialog::backdrop { background: rgba(20, 22, 18, .58); }
@@ -71,20 +71,20 @@ dialog.confirm-dialog::backdrop { background: rgba(20, 22, 18, .58); }
 .modal-close { border: 1px solid var(--l-e3dccb); background: var(--b-fffefa); color: var(--t-242822); font-weight: 600; box-shadow: 0 3px 9px var(--s-24282216); transition: background .15s, transform .1s; }
 .modal-close:hover { background: var(--b-f4f2ec); }
 .modal-close:active { transform: scale(.94); }
-/* Jemné prechody: okná vyskočia namiesto náhleho zjavenia, záložky sa vymenia v smere spodného menu. */
+/* Soft transitions: dialogs pop up instead of appearing abruptly, tabs change in the direction of the bottom menu. */
 @keyframes dialog-in { from { opacity: 0; transform: translateY(18px) scale(.96); } }
 @keyframes backdrop-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   dialog[open]:not(#celebrate-dialog):not(#book3d-dialog):not(#barcode-dialog):not(#passage-dialog):not(.confirm-dialog) { animation: dialog-in .3s cubic-bezier(.2, .9, .3, 1.12); }
   dialog[open]::backdrop { animation: backdrop-in .25s ease; }
 }
-/* Okná sa zatvárajú rovnako jemne, ako sa otvárajú (prechod cez display a overlay; starší prehliadač okno zavrie hneď). */
+/* Dialogs close as softly as they open (transition over display and overlay; an older browser closes the dialog at once). */
 @media (prefers-reduced-motion: no-preference) {
   dialog:not(#celebrate-dialog):not(#book3d-dialog):not(#barcode-dialog):not(#passage-dialog) { opacity: 0; transform: translateY(14px) scale(.96); transition: opacity .2s ease, transform .2s ease, overlay .2s allow-discrete, display .2s allow-discrete; }
   dialog[open]:not(#celebrate-dialog):not(#book3d-dialog):not(#barcode-dialog):not(#passage-dialog) { opacity: 1; transform: none; }
   dialog::backdrop { opacity: 0; transition: opacity .2s ease, overlay .2s allow-discrete, display .2s allow-discrete; }
   dialog[open]::backdrop { opacity: 1; }
-  /* Zatvárané okno už nemá atribút open ani stav modal, preto si rozloženie a miesto v strede drží odtiaľto. */
+  /* A closing dialog no longer has the open attribute or the modal state, so it keeps its layout and centred place from here. */
   dialog:not([open]) { position: fixed; inset: 0; flex-direction: column; overflow: hidden; margin: auto; pointer-events: none; }
 }
 dialog { border-radius: 22px; }
@@ -97,7 +97,7 @@ dialog { border-radius: 22px; }
 .timer-change-actions .button, .import-confirm-actions .button { min-height: 48px; }
 .timer-change-actions .button.danger, .import-confirm-actions .button.danger { border-color: var(--l-b5594b); background: var(--b-b5594b); color: var(--t-ffffff); }
 .timer-change-actions .button.danger:hover, .import-confirm-actions .button.danger:hover { border-color: var(--l-a04c3f); background: var(--b-a04c3f); }
-/* Potvrdzovacie okno */
+/* Confirmation dialog */
 dialog.confirm-dialog { width: min(420px, calc(100vw - 28px)); border: 1px solid var(--l-e3dccb); background: radial-gradient(ellipse at 100% 0, var(--b-e2ebdd) 0, transparent 52%), radial-gradient(ellipse at 0 100%, var(--b-f6e3d2) 0, transparent 48%), var(--b-fffefa); }
 .confirm-body { position: relative; padding: 30px 26px 8px; text-align: center; }
 .confirm-close { position: absolute; top: 12px; right: 12px; }
@@ -122,7 +122,7 @@ dialog.confirm-dialog { width: min(420px, calc(100vw - 28px)); border: 1px solid
   .confirm-actions { grid-template-columns: 1fr; }
   .confirm-actions .button:last-child { order: -1; }
 }
-/* Záznam čítania v rovnakom duchu ako režim čítania */
+/* Reading entry in the same spirit as reading mode */
 dialog.cozy-dialog { border: 1px solid var(--l-e3dccb); background: radial-gradient(ellipse at 0 100%, var(--b-f4dfd1) 0, transparent 42%), radial-gradient(ellipse at 100% 0, var(--b-dfe9da) 0, transparent 46%), var(--b-f5f2eb); }
 dialog.cozy-dialog .modal-head { border-bottom: 0; }
 dialog.reading-session-dialog { width: min(520px, calc(100vw - 24px)); }

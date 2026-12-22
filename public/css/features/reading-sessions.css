@@ -52,7 +52,7 @@
 #reading-session-slider { width: 100%; height: 30px; margin: 10px 0 0; accent-color: var(--t-49624d); }
 .session-pages-head label { margin-bottom: 0; }
 .session-pages .session-page { margin-top: 6px; }
-/* ---- Nedočítaná kniha: dôvody ---- */
+/* ---- Did not finish: reasons ---- */
 .dnf-lead, .dnf-hint { margin: 0; color: var(--t-5d6257); font-size: 13px; line-height: 1.5; }
 .dnf-reasons { display: flex; flex-wrap: wrap; gap: 8px; }
 .dnf-reasons button { min-height: 44px; padding: 0 14px; border: 1px solid var(--l-e7dfcf); border-radius: 999px; background: var(--b-fffefa); color: var(--t-242822); font-size: 13px; font-weight: 600; }

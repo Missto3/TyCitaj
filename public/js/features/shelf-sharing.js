@@ -1,7 +1,6 @@
 // Sharing a shelf by link, followed shelves, import of a shared list.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./book-3d.js"; // load order, see docs/ARCHITECTURE.md
 import { $ } from "../core/dom.js";
 import { translateUi, uiLocale } from "../core/i18n.js";
 import { books, currentAccount, customShelves, demoMode, setShelfKey, shelfKey, shelvesLoaded } from "../core/state.js";
@@ -18,7 +17,7 @@ import { openLibraryCoverByIsbn } from "./book-form.js";
 import { loadBooks, render } from "../app/render.js";
 import { showView } from "../app/navigation.js";
 
-// ---- Zdieľanie poličky odkazom a pridanie kníh zo zdieľaného zoznamu ----
+// ---- Sharing a shelf by link and adding books from a shared list ----
 let ownShares = null;
 
 let shareDialogShelf = null;
@@ -114,24 +113,17 @@ async function stopShare() {
   }
 }
 
-// Odkaz /?share=<id> zo zdieľanej stránky: po prihlásení ponúkne pridať zdieľanú poličku.
-const pendingShareParam = new URLSearchParams(window.location.search).get("share");
+// The link /?share=<id> from the shared page: after sign-in it offers to add the shared shelf.
+let pendingShareParam;
 
-if (pendingShareParam && /^[A-Za-z0-9_-]{6,120}$/.test(pendingShareParam)) {
-  localStorage.setItem("tycitaj-pending-share", pendingShareParam);
-  const cleanUrl = new URL(window.location.href);
-  cleanUrl.searchParams.delete("share");
-  history.replaceState(history.state, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
-}
-
-// Poličky sa pri prihlásení načítavajú popri knihách; zdieľanie s nimi pracuje až po načítaní.
+// At sign-in the shelves load alongside the books; sharing works with them only after they are loaded.
 async function waitForShelves() {
   for (let attempt = 0; attempt < 40 && !shelvesLoaded && !driveMode; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
 }
 
-// Kľúč knihy na porovnanie zdieľaných zoznamov medzi knižnicami: ISBN, inak názov a prvý autor.
+// Book key for comparing shared lists between libraries: ISBN, otherwise title and first author.
 function shareBookKey(book) {
   const isbn = String(book && book.isbn || "").toUpperCase().replace(/[^0-9X]/g, "");
   if (isbn.length === 10 || isbn.length === 13) return `isbn:${isbn}`;
@@ -139,8 +131,8 @@ function shareBookKey(book) {
   return `t:${foldText(String(book && book.title || "")).trim()}|${foldText(author).trim()}`.slice(0, 200);
 }
 
-// U autora: keď sa zmení zdieľaná polička (knihy, názov), zdieľaný zoznam sa sám obnoví,
-// aby ho príjemcovia, ktorí odoberajú zmeny, dostali. Posiela sa len pri skutočnej zmene.
+// At the author: when a shared shelf changes (books, name) the shared list refreshes by itself,
+// so that recipients who follow changes get it. It is sent only on a real change.
 let shareRefreshTimer = 0;
 
 export let ownSharesCache = null;
@@ -167,10 +159,10 @@ async function refreshOwnShares() {
     if (!shelf) continue;
     const current = { ...shelf, matches: shelfMatcher(shelf) };
     const payload = shelfShareBooks(current);
-    // Pri zobrazenom mene je v porovnaní aj meno, takže zmena prezývky zdieľanie znova zverejní.
+    // With the name shown, the name is part of the comparison, so a nickname change publishes the share again.
     const hash = JSON.stringify(share.showName ? [shelf.name, payload, shareOwnerName()] : [shelf.name, payload]);
     if (hashes[share.id] === hash) continue;
-    // Prvé spustenie na zariadení: zoznam sa len zapamätá, ak sa obsahom zhoduje so zdieľaným.
+    // First run on a device: the list is only remembered if its content matches the shared one.
     if (!hashes[share.id] && share.count === payload.length && share.title === shelf.name) {
       hashes[share.id] = hash;
       changed = true;
@@ -192,9 +184,9 @@ async function refreshOwnShares() {
   if (changed) localStorage.setItem(hashKey, JSON.stringify(hashes));
 }
 
-// U príjemcu: poličky, ktoré odoberajú zmeny, sa samy porovnajú so zdieľaným zoznamom: pri otvorení appky,
-// po návrate do nej a každé 2 minúty, kým je appka na obrazovke (najviac raz za minútu).
-// Pribudnuté knihy sa pridajú, odobraté z poličky zmiznú. Knihy v knižnici sa nemažú.
+// At the recipient: shelves that follow changes compare themselves with the shared list: when the app opens,
+// on return to it and every 2 minutes while the app is on screen (at most once a minute).
+// Added books are added, books removed from the shelf disappear. Books in the library are not deleted.
 let followSyncAt = 0;
 
 let followSyncRunning = false;
@@ -229,7 +221,7 @@ export async function syncFollowedShelves() {
       }
       const keys = result.keys;
       const same = Array.isArray(shelf.syncedKeys) && shelf.syncedKeys.length === keys.length && keys.every((key, index) => shelf.syncedKeys[index] === key);
-      // Starý dlhý odkaz autora dostal krátky kód: polička si zapamätá nový.
+      // An old long link of the author got a short code: the shelf remembers the new one.
       if (!same || share.id !== shelf.shareId) nextShelves = nextShelves.map((item) => item.id === shelf.id ? { ...item, syncedKeys: keys, shareId: share.id } : item);
     }
     if (nextShelves !== customShelves) await saveShelves(nextShelves);
@@ -242,33 +234,16 @@ export async function syncFollowedShelves() {
   }
 }
 
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") {
-    void syncFollowedShelves();
-    return;
-  }
-  // Autor odchádza z appky: čakajúca zmena zdieľanej poličky sa odošle hneď.
-  if (shareRefreshTimer) {
-    clearTimeout(shareRefreshTimer);
-    shareRefreshTimer = 0;
-    void refreshOwnShares();
-  }
-});
-
-setInterval(() => {
-  if (document.visibilityState === "visible") void syncFollowedShelves();
-}, 2 * 60 * 1000);
-
-// Premietne zdieľaný zoznam do poličky. previousKeys = knihy zo zdroja pri minulej synchronizácii:
-// pridajú sa len knihy, ktoré v zdroji pribudli, a odoberú len tie, ktoré zo zdroja zmizli.
+// Applies a shared list to a shelf. previousKeys = books from the source at the last sync:
+// only books that were added in the source are added, and only those that vanished from the source are removed.
 async function applySharedBooks(shelfName, sharedBooks, previousKeys) {
   const result = await withLibraryBatch(() => applySharedBooksNow(shelfName, sharedBooks, previousKeys));
-  // Obálky sa dopĺňajú na pozadí, aby pridanie poličky nečakalo na sieť.
+  // Covers are filled in in the background, so that adding a shelf does not wait for the network.
   void fillMissingCovers(result.created);
   return result;
 }
 
-// Knihy zo zdieľanej poličky prídu bez obálok z Martinusu; doplnia sa z katalógu TyCitaj a z Open Library.
+// Books from a shared shelf come without Martinus covers; they are filled in from the TyCitaj catalogue and Open Library.
 async function fillMissingCovers(list) {
   const targets = (list || []).filter((book) => book && book.id && !book.cover && book.isbn);
   if (!targets.length || !navigator.onLine || demoMode) return;
@@ -320,7 +295,7 @@ async function applySharedBooksNow(shelfName, sharedBooks, previousKeys) {
   const tagChanges = new Map();
   const seen = new Set();
   const created = [];
-  // Priebeh sa ukazuje len pri väčšej dávke nových kníh, nie pri bežnej synchronizácii.
+  // Progress is shown only for a larger batch of new books, not for a routine sync.
   const fresh = keys.filter((key) => !before.has(key)).length;
   let processed = 0;
   for (const shared of sharedBooks || []) {
@@ -382,7 +357,7 @@ export async function openPendingSharedList() {
     await openOwnSharedList(share);
     return;
   }
-  // Polička už odoberá zmeny: nič sa nepýta, len sa hneď aktualizuje a otvorí.
+  // The shelf already follows changes: nothing is asked, it is just updated at once and opened.
   const shareIds = [share.id, ...(share.previousIds || [])];
   const followedShelf = customShelves.find((shelf) => shelf.kind === "tag" && shareIds.includes(shelf.shareId) && shelf.follow);
   if (followedShelf) {
@@ -395,8 +370,8 @@ export async function openPendingSharedList() {
     showToast(`Poličku „${followedShelf.name}“ už máš a odoberá zmeny. Je aktuálna.`, "ok");
     return;
   }
-  // Zdieľaná polička sa pridá ako polička s rovnakým názvom: nové knihy pribudnú do Chcem čítať,
-  // knihy, ktoré už príjemca má, dostanú len štítok poličky. Polička potom ukáže to isté ako u autora.
+  // A shared shelf is added as a shelf with the same name: new books go to Chcem čítať,
+  // books the recipient already has only get the shelf tag. The shelf then shows the same as at the author.
   const owner = share.ownerName ? ` od používateľa ${share.ownerName}` : "";
   const existingShelf = customShelves.find((shelf) => shelf.kind === "tag" && sameName(shelf.name, share.title));
   const shelfName = existingShelf ? existingShelf.name : uniqueShelfName(share.title, share.ownerName);
@@ -440,8 +415,8 @@ export async function openPendingSharedList() {
   }
 }
 
-// Autor otvoril vlastný zdieľaný odkaz. Ak poličku medzitým vymazal, ponúkne sa obnovenie:
-// polička sa vráti s rovnakým ID, takže odkaz aj príjemcovia, ktorí odoberajú zmeny, ostanú prepojení.
+// The author opened their own shared link. If they deleted the shelf meanwhile, restoring it is offered:
+// the shelf comes back with the same ID, so the link and the recipients who follow changes stay connected.
 async function openOwnSharedList(share) {
   const existing = allCustomShelves().find((shelf) => shelf.key === share.shelfKey);
   if (existing) {
@@ -482,7 +457,7 @@ async function openOwnSharedList(share) {
     if (!existingTag) await saveShelves([...customShelves, shelf]);
     await applySharedBooks(name, share.books, []);
     await loadBooks();
-    // Ak sa polička nedala vrátiť s pôvodným ID, zdieľanie sa prepojí s novou poličkou.
+    // If the shelf could not come back with the original ID, the share is connected to the new shelf.
     if (`shelf:${shelf.id}` !== share.shelfKey) {
       await api("/api/shares", {
         method: "POST",
@@ -501,26 +476,6 @@ async function openOwnSharedList(share) {
   }
 }
 
-$("#share-dialog-close").addEventListener("click", () => $("#share-dialog").close());
-
-$("#share-publish").addEventListener("click", publishShare);
-
-$("#share-stop").addEventListener("click", stopShare);
-
-$("#share-copy").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText($("#share-link").value);
-    showToast("Odkaz je skopírovaný.", "ok");
-  } catch {
-    $("#share-link").select();
-    showToast("Odkaz označ a skopíruj ručne.");
-  }
-});
-
-$("#share-send").addEventListener("click", () => {
-  navigator.share({ title: $("#share-dialog-title").textContent, url: $("#share-link").value }).catch(() => {});
-});
-
 // An imported variable is read-only: other files change these through the functions below.
 export function setFollowSyncAt(value) {
   followSyncAt = value;
@@ -528,4 +483,53 @@ export function setFollowSyncAt(value) {
 
 export function setOwnSharesCache(value) {
   ownSharesCache = value;
+}
+
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupShelfSharing() {
+  pendingShareParam = new URLSearchParams(window.location.search).get("share");
+
+  if (pendingShareParam && /^[A-Za-z0-9_-]{6,120}$/.test(pendingShareParam)) {
+    localStorage.setItem("tycitaj-pending-share", pendingShareParam);
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("share");
+    history.replaceState(history.state, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      void syncFollowedShelves();
+      return;
+    }
+    // The author leaves the app: a pending change of a shared shelf is sent at once.
+    if (shareRefreshTimer) {
+      clearTimeout(shareRefreshTimer);
+      shareRefreshTimer = 0;
+      void refreshOwnShares();
+    }
+  });
+
+  setInterval(() => {
+    if (document.visibilityState === "visible") void syncFollowedShelves();
+  }, 2 * 60 * 1000);
+
+  $("#share-dialog-close").addEventListener("click", () => $("#share-dialog").close());
+
+  $("#share-publish").addEventListener("click", publishShare);
+
+  $("#share-stop").addEventListener("click", stopShare);
+
+  $("#share-copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText($("#share-link").value);
+      showToast("Odkaz je skopírovaný.", "ok");
+    } catch {
+      $("#share-link").select();
+      showToast("Odkaz označ a skopíruj ručne.");
+    }
+  });
+
+  $("#share-send").addEventListener("click", () => {
+    navigator.share({ title: $("#share-dialog-title").textContent, url: $("#share-link").value }).catch(() => {});
+  });
 }

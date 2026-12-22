@@ -1,7 +1,6 @@
 // Formatting of durations, dates and counts.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./icons.js"; // load order, see docs/ARCHITECTURE.md
 import { uiLocale } from "./i18n.js";
 
 export function formatReadingDuration(minutes) {
@@ -49,7 +48,7 @@ export function dateFieldValue(value) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-// ---- Oslava na celú obrazovku: séria dní čítania a dočítaná kniha ----
+// ---- Full-screen celebration: reading streak and finished book ----
 export const todayKey = () => {
   const now = new Date();
   return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;

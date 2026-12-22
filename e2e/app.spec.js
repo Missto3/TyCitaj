@@ -73,3 +73,35 @@ test("book details, edit form, profile and list search work", async ({ page }) =
   for (const button of await page.locator("[data-stats-period]").all()) if (await button.isVisible()) await button.click();
   expect(errors).toEqual([]);
 });
+
+test("the reader's path scrolls inside its dialog, not the page under it", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 640 });
+  const errors = await openDemo(page);
+  await openView(page, "stats");
+  await page.locator("#reader-level").click();
+  const body = page.locator("#level-body");
+  await expect(body).toBeVisible();
+  await expect(body.locator(".level-chip.is-now")).toHaveCount(1);
+  expect(await body.locator(".level-chip.is-done").count()).toBeGreaterThan(0);
+  expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  const pageScroll = await page.evaluate(() => window.scrollY);
+  await body.hover();
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(pageScroll);
+  expect(errors).toEqual([]);
+});
+
+test("the green pill of the bottom menu flies to the opened tab", async ({ page }) => {
+  await openDemo(page);
+  const pill = () => page.evaluate(() => {
+    const nav = document.querySelector(".nav");
+    const active = nav.querySelector("button.active").getBoundingClientRect();
+    const matrix = new DOMMatrix(getComputedStyle(nav, "::before").transform);
+    return { pill: Math.round(nav.getBoundingClientRect().left + matrix.m41), active: Math.round(active.left) };
+  });
+  for (const view of ["stats", "shelf", "reading"]) {
+    await openView(page, view);
+    await expect.poll(async () => { const now = await pill(); return Math.abs(now.pill - now.active); }, { timeout: 3000 }).toBeLessThanOrEqual(2);
+  }
+});

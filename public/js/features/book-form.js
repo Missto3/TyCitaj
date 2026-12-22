@@ -1,7 +1,6 @@
 // Add and edit book form, lookup by title, ISBN or link.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./book-details.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import { translateUi } from "../core/i18n.js";
 import { dialog, form } from "../core/elements.js";
@@ -170,15 +169,15 @@ let reopenDetailsId = "";
 
 let savingBookForm = false;
 
-// Doplní chýbajúci počet strán, žánre, anotáciu a obálku z Google Books a Open Library.
-// Záloha, keď server Google Books obmedzí (HTTP 429): dopyt priamo zo zariadenia má vlastný limit (iná IP adresa).
+// Fills in a missing page count, genres, description and cover from Google Books and Open Library.
+// Fallback when Google Books limits the server (HTTP 429): a request straight from the device has its own limit (another IP address).
 async function googleBooksFromDevice(query) {
   const response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=5`);
   if (!response.ok) throw new Error(`Katalóg neodpovedá (${response.status}).`);
   return response.json();
 }
 
-// Obálka podľa ISBN z Open Library; obrázok sa použije, len keď naozaj existuje.
+// Cover by ISBN from Open Library; the picture is used only when it really exists.
 export function openLibraryCoverByIsbn(isbn) {
   return new Promise((resolve) => {
     const url = `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg?default=false`;
@@ -190,7 +189,7 @@ export function openLibraryCoverByIsbn(isbn) {
   });
 }
 
-// Čo server nedoplnil (obálka, strany, žánre, anotácia), skúsi zariadenie samo z Google Books a Open Library.
+// What the server did not fill in (cover, pages, genres, description) the device tries itself from Google Books and Open Library.
 async function completeBookFromDevice() {
   const isbn = isbnAs13($("#isbn").value.trim());
   if (!isbn || !navigator.onLine) return;
@@ -272,7 +271,7 @@ export function openBook(book) {
   $("#title-results").hidden = true;
   ["martinus-status", "title-catalog-status", "isbn-catalog-status"].forEach((id) => setLookupStatus(id, ""));
   setEditingId(book ? book.id : null);
-  // form.reset() skryté pole nevymaže: nová kniha inak dostala ID naposledy upravovanej knihy.
+  // form.reset() does not clear a hidden field: a new book would otherwise get the ID of the last edited book.
   form.elements.namedItem("id").value = book ? book.id : "";
   setCoverData(book ? book.cover || "" : "");
   $("#modal-title").textContent = book ? book.title : "Pridať knihu";
@@ -308,7 +307,7 @@ function updateCoverPreview() {
   else img.removeAttribute("src");
 }
 
-// Polia požičania podľa vlastníctva: požičaná od niekoho, alebo vlastná kniha u niekoho.
+// Loan fields by ownership: borrowed from someone, or an owned book lent to someone.
 export function updateLoanFields(fillDates = false) {
   const ownership = $("#ownership").value;
   const lentOut = ownership === "Vlastním" && $("#lentOut").checked;
@@ -324,7 +323,7 @@ function updateReleaseField() {
   $(".release-field").hidden = $("#status").value !== "Čaká na vydanie";
 }
 
-// Prečítaná kniha nemá aktuálnu stranu (rovná sa počtu strán), preto sa pole neponúka.
+// A read book has no current page (it equals the page count), so the field is not offered.
 function updatePageFields() {
   $("#currentPage-field").hidden = $("#status").value === "Prečítané";
   $("#currentPage").setCustomValidity("");
@@ -435,7 +434,7 @@ export async function lookupBooks(query, button) {
   try {
     const isbnQuery = /^isbn:/i.test(searchQuery) ? searchQuery.slice(5).toUpperCase().replace(/[^0-9X]/g, "") : "";
     if (/^(97[89]\d{10}|\d{9}[\dX])$/.test(isbnQuery)) {
-      // 1. Vlastná knižnica: knihu, ktorú už mám, netreba hľadať na webe.
+      // 1. Own library: a book I already have need not be looked up on the web.
       const owned = !editingId && books.find((book) => isbnAs13(book.isbn) === isbnAs13(isbnQuery));
       if (owned) {
         dialog.close();
@@ -443,7 +442,7 @@ export async function lookupBooks(query, button) {
         showToast(`Túto knihu už máš v knižnici: „${owned.title}“.`);
         return;
       }
-      // 2. Spoločný katalóg TyCitaj na serveri: kniha, ktorú už niekto načítal.
+      // 2. Shared TyCitaj catalogue on the server: a book someone has already looked up.
       if (navigator.onLine) {
         try {
           const response = await fetch(`/api/catalog/isbn/${encodeURIComponent(isbnQuery)}`);
@@ -474,7 +473,7 @@ export async function lookupBooks(query, button) {
       } catch (error) {
         console.warn("Vyhľadanie na Martinuse zlyhalo, skúšam katalógy.", error);
       }
-      // Slovenské a české knihy, ktoré Martinus nevráti (alebo zlyhá), často nájde Databáze knih aj s obálkou.
+      // Slovak and Czech books that Martinus does not return (or fails on) are often found by Databáze knih, cover included.
       setLookupStatus(statusId, brandSources ? "Na Martinuse sa nenašla, hľadám na Databáze knih…" : "Hľadám v ďalších zdrojoch…", "is-loading");
       try {
         const response = await fetch("/api/lookup/databazeknih-isbn", {
@@ -498,7 +497,7 @@ export async function lookupBooks(query, button) {
     const results = await Promise.allSettled([googleUrl, openLibraryUrl].map(async (url) => {
       const response = await fetch(url);
       if (!response.ok) {
-        // Server má Google Books obmedzené: skúsi sa to priamo zo zariadenia.
+        // The server has Google Books limited: try straight from the device.
         if (url === googleUrl) return googleBooksFromDevice(searchQuery);
         throw new Error(`Katalóg neodpovedá (${response.status}).`);
       }
@@ -514,7 +513,7 @@ export async function lookupBooks(query, button) {
         result.status === "rejected" && String(result.reason).includes("429") ?
           [index === 0 ? "Google Books" : "Open Library"] : []
       );
-      // Keď jeden katalóg odpovedal a knihu nemá, nesmie to vyzerať, že sa hľadalo len v tom obmedzenom.
+      // When one catalogue answered and does not have the book, it must not look as if only that limited one was searched.
       const message = rateLimitedCatalogs.length === 1 && failures.length === 1 ?
         (rateLimitedCatalogs[0] === "Google Books" ?
           "V Open Library sa kniha nenašla a Google Books momentálne obmedzuje vyhľadávanie (HTTP 429)." :
@@ -554,187 +553,190 @@ export async function lookupBooks(query, button) {
   }
 }
 
-$("#add-button").addEventListener("click", () => openBook());
-
-dialog.querySelector(".modal-close").addEventListener("click", () => dialog.close());
-
-$("#cancel-form").addEventListener("click", () => dialog.close());
-
-dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
-
-["format", "ownership", "status"].forEach((name) => {
-  $(`#${name}`).addEventListener("change", () => {
-    syncChoiceGroup(name);
-    if (name === "status") {
-      updateReleaseField();
-      updateCompletionDateField();
-      updatePageFields();
-    }
-    if (name === "ownership") updateLoanFields(true);
-  });
-  const group = form.querySelector(`[data-choice-group="${name}"]`);
-  group.addEventListener("click", (event) => {
-    const option = event.target.closest(".choice-button");
-    if (option) setChoiceValue(name, option.dataset.choiceValue);
-  });
-  group.addEventListener("keydown", (event) => {
-    const options = [...group.querySelectorAll(".choice-button")];
-    const current = options.indexOf(event.target.closest(".choice-button"));
-    if (current < 0) return;
-    let next = current;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (current + 1) % options.length;
-    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (current - 1 + options.length) % options.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = options.length - 1;
-    else return;
-    event.preventDefault();
-    const option = options[next];
-    setChoiceValue(name, option.dataset.choiceValue);
-    option.focus();
-  });
-});
-
-$("#coverFile").addEventListener("change", (event) => {
-  const file = event.target.files[0];
-  if (!file) return;
-  if (!file.type.startsWith("image/")) return showToast("Vyber obrázkový súbor.");
-  if (file.size > 7 * 1024 * 1024) return showToast("Obálka musí mať najviac 7 MB.");
-  const reader = new FileReader();
-  reader.onload = () => { setCoverData(reader.result); updateCoverPreview(); };
-  reader.onerror = () => showToast("Obrázok sa nepodarilo načítať.");
-  reader.readAsDataURL(file);
-});
-
-$("#remove-cover").addEventListener("click", () => { setCoverData(""); $("#coverFile").value = ""; updateCoverPreview(); });
-
-$("#lookup-title").addEventListener("click", () => { void searchTitleOnMartinus(); });
-
-$("#lookup-isbn").addEventListener("click", () => lookupBooks($("#isbn").value ? `isbn:${$("#isbn").value}` : "", $("#lookup-isbn")));
-
-$("#martinus-import").addEventListener("click", () => importFromMartinus());
-
-$("#martinusUrl").addEventListener("input", () => setLookupStatus("martinus-status", ""));
-
-$("#martinusUrl").addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
-    event.preventDefault();
-    importFromMartinus();
-  }
-});
-
-$("#title").addEventListener("input", () => setLookupStatus("title-catalog-status", ""));
-
-$("#isbn").addEventListener("input", () => setLookupStatus("isbn-catalog-status", ""));
-
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const data = Object.fromEntries(new FormData(form).entries());
-  data.totalPages = Number(data.totalPages) || 0;
-  data.currentPage = Number(data.currentPage) || 0;
-  if (data.status === "Prečítané") {
-    if (data.totalPages > 0) data.currentPage = data.totalPages;
-  } else if (data.totalPages > 0 && data.currentPage > data.totalPages) {
-    const pageMessage = "Aktuálna strana nemôže byť väčšia než počet strán.";
-    showToast(pageMessage, "warn");
-    $("#currentPage").setCustomValidity(translateUi(pageMessage));
-    $("#currentPage").reportValidity();
-    return;
-  }
-  data.cover = coverData;
-  data.series = String(data.series || "").replace(/\s+/g, " ").trim().slice(0, 120);
-  data.seriesNumber = data.series ? Math.max(0, Math.min(999, Number(data.seriesNumber) || 0)) : 0;
-  data.genres = String(data.genres || "").split(",").map((genre) => genre.trim()).filter(Boolean).slice(0, 10);
-  data.tags = String(data.tags || "").split(",").map((tag) => tag.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 30);
-  if (pendingBookMeta) Object.assign(data, pendingBookMeta);
-  // Anotácia z formulára má prednosť pred údajmi z katalógu (používateľ ju mohol upraviť).
-  data.description = $("#description").value.trim();
-  if (!editingId) delete data.id;
-  const existing = books.find((book) => book.id === editingId);
-  data.sessions = existing ? existing.sessions || [] : [];
-  data.lentOut = data.ownership === "Vlastním" && $("#lentOut").checked;
-  if (data.ownership !== "Požičané") data.loanFrom = data.loanDate = data.loanDue = "";
-  if (!data.lentOut) data.lentTo = data.lentDate = data.lentDue = "";
-  // Rozčítaná kniha na poslednej strane je dočítaná.
-  if (data.status === "Čítam" && data.totalPages > 0 && data.currentPage >= data.totalPages) data.status = "Prečítané";
-  data.completedAt = data.status === "Prečítané" ?
-    completedDateFromInput($("#completedAt").value) ||
-      (existing && existing.status === "Prečítané" ? existing.completedAt || "" : new Date().toISOString()) : "";
-  try {
-    const endpoint = editingId ? `/api/books/${encodeURIComponent(editingId)}` : "/api/books";
-    await api(endpoint, { method: editingId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-    // Pripomienka vrátenia potrebuje povolené notifikácie; pýta sa až pri prvom termíne.
-    if ((data.loanDue || data.lentDue) && window.TycitajAndroid && window.TycitajAndroid.isNative) {
-      window.TycitajAndroid.requestNotificationPermission().catch(() => {});
-    }
-    savingBookForm = true;
-    dialog.close();
-    await loadBooks();
-    savingBookForm = false;
-    showToast(editingId ? "Kniha bola upravená." : "Kniha bola pridaná do knižnice.");
-    const series = editingId ? null : scanSeries;
-    setScanSeries(null);
-    if (series) {
-      const next = await askConfirm({
-        title: "Naskenovať ďalšiu knihu?",
-        message: translateUi(series.name ? `Kniha je na poličke „${series.name}“ v stave Chcem čítať.` : "Kniha je v stave Chcem čítať."),
-        confirmLabel: "Skenovať ďalšiu",
-        cancelLabel: "Hotovo",
-        tone: "primary"
-      });
-      if (next) startShelfScan(series.name);
-    }
-    if (reopenDetailsId) {
-      const updated = books.find((book) => book.id === reopenDetailsId);
-      reopenDetailsId = "";
-      if (updated) openBookDetails(updated);
-    }
-  } catch (error) { showToast(error.message); }
-});
-
-$("#fab-add").addEventListener("click", () => openBook());
-
-$("#form-hero-cover").addEventListener("click", () => $("#coverFile").click());
-
-dialog.addEventListener("close", () => {
-  if (!reopenDetailsId || savingBookForm) return;
-  const book = books.find((item) => item.id === reopenDetailsId);
-  reopenDetailsId = "";
-  if (book) openBookDetails(book);
-});
-
-["totalPages", "currentPage"].forEach((id) => $("#" + id).addEventListener("input", () => $("#currentPage").setCustomValidity("")));
-
-$("#add-chooser").addEventListener("click", (event) => {
-  const method = event.target.closest("[data-add-method]");
-  if (!method) return;
-  setAddMethod(method.dataset.addMethod);
-  // ISBN alebo skener: kde to zariadenie vie, otvorí sa rovno kamera.
-  const canScan = window.isSecureContext && (typeof window.BarcodeDetector === "function" || nativeOcrAvailable()) && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
-  if (method.dataset.addMethod === "isbn" && canScan) return openBarcodeScanner("add");
-  const focusTarget = { isbn: "#isbn", title: "#title", link: "#martinusUrl" }[method.dataset.addMethod];
-  if (focusTarget) $(focusTarget).focus();
-});
-
-$("#add-manual").addEventListener("click", () => {
-  form.dataset.stage = "details";
-  $("#title").focus();
-});
-
-form.addEventListener("keydown", (event) => {
-  if (event.key !== "Enter" || form.dataset.stage !== "find" || event.target.tagName !== "INPUT") return;
-  event.preventDefault();
-  const trigger = { isbn: "#lookup-isbn", title: "#lookup-title", link: "#martinus-import" }[form.dataset.method];
-  if (trigger) $(trigger).click();
-});
-
-$("#title-results").addEventListener("click", (event) => {
-  const option = event.target.closest("[data-title-result]");
-  const results = $("#title-results").titleResults || [];
-  const result = option && results[Number(option.dataset.titleResult)];
-  if (result) void chooseTitleResult(result);
-});
-
 // An imported variable is read-only: other files change these through the functions below.
 export function setReopenDetailsId(value) {
   reopenDetailsId = value;
+}
+
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupBookForm() {
+  $("#add-button").addEventListener("click", () => openBook());
+
+  dialog.querySelector(".modal-close").addEventListener("click", () => dialog.close());
+
+  $("#cancel-form").addEventListener("click", () => dialog.close());
+
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+
+  ["format", "ownership", "status"].forEach((name) => {
+    $(`#${name}`).addEventListener("change", () => {
+      syncChoiceGroup(name);
+      if (name === "status") {
+        updateReleaseField();
+        updateCompletionDateField();
+        updatePageFields();
+      }
+      if (name === "ownership") updateLoanFields(true);
+    });
+    const group = form.querySelector(`[data-choice-group="${name}"]`);
+    group.addEventListener("click", (event) => {
+      const option = event.target.closest(".choice-button");
+      if (option) setChoiceValue(name, option.dataset.choiceValue);
+    });
+    group.addEventListener("keydown", (event) => {
+      const options = [...group.querySelectorAll(".choice-button")];
+      const current = options.indexOf(event.target.closest(".choice-button"));
+      if (current < 0) return;
+      let next = current;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (current + 1) % options.length;
+      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (current - 1 + options.length) % options.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = options.length - 1;
+      else return;
+      event.preventDefault();
+      const option = options[next];
+      setChoiceValue(name, option.dataset.choiceValue);
+      option.focus();
+    });
+  });
+
+  $("#coverFile").addEventListener("change", (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return showToast("Vyber obrázkový súbor.");
+    if (file.size > 7 * 1024 * 1024) return showToast("Obálka musí mať najviac 7 MB.");
+    const reader = new FileReader();
+    reader.onload = () => { setCoverData(reader.result); updateCoverPreview(); };
+    reader.onerror = () => showToast("Obrázok sa nepodarilo načítať.");
+    reader.readAsDataURL(file);
+  });
+
+  $("#remove-cover").addEventListener("click", () => { setCoverData(""); $("#coverFile").value = ""; updateCoverPreview(); });
+
+  $("#lookup-title").addEventListener("click", () => { void searchTitleOnMartinus(); });
+
+  $("#lookup-isbn").addEventListener("click", () => lookupBooks($("#isbn").value ? `isbn:${$("#isbn").value}` : "", $("#lookup-isbn")));
+
+  $("#martinus-import").addEventListener("click", () => importFromMartinus());
+
+  $("#martinusUrl").addEventListener("input", () => setLookupStatus("martinus-status", ""));
+
+  $("#martinusUrl").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      importFromMartinus();
+    }
+  });
+
+  $("#title").addEventListener("input", () => setLookupStatus("title-catalog-status", ""));
+
+  $("#isbn").addEventListener("input", () => setLookupStatus("isbn-catalog-status", ""));
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form).entries());
+    data.totalPages = Number(data.totalPages) || 0;
+    data.currentPage = Number(data.currentPage) || 0;
+    if (data.status === "Prečítané") {
+      if (data.totalPages > 0) data.currentPage = data.totalPages;
+    } else if (data.totalPages > 0 && data.currentPage > data.totalPages) {
+      const pageMessage = "Aktuálna strana nemôže byť väčšia než počet strán.";
+      showToast(pageMessage, "warn");
+      $("#currentPage").setCustomValidity(translateUi(pageMessage));
+      $("#currentPage").reportValidity();
+      return;
+    }
+    data.cover = coverData;
+    data.series = String(data.series || "").replace(/\s+/g, " ").trim().slice(0, 120);
+    data.seriesNumber = data.series ? Math.max(0, Math.min(999, Number(data.seriesNumber) || 0)) : 0;
+    data.genres = String(data.genres || "").split(",").map((genre) => genre.trim()).filter(Boolean).slice(0, 10);
+    data.tags = String(data.tags || "").split(",").map((tag) => tag.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 30);
+    if (pendingBookMeta) Object.assign(data, pendingBookMeta);
+    // The description from the form wins over catalogue data (the user may have edited it).
+    data.description = $("#description").value.trim();
+    if (!editingId) delete data.id;
+    const existing = books.find((book) => book.id === editingId);
+    data.sessions = existing ? existing.sessions || [] : [];
+    data.lentOut = data.ownership === "Vlastním" && $("#lentOut").checked;
+    if (data.ownership !== "Požičané") data.loanFrom = data.loanDate = data.loanDue = "";
+    if (!data.lentOut) data.lentTo = data.lentDate = data.lentDue = "";
+    // A book in progress on its last page is finished.
+    if (data.status === "Čítam" && data.totalPages > 0 && data.currentPage >= data.totalPages) data.status = "Prečítané";
+    data.completedAt = data.status === "Prečítané" ?
+      completedDateFromInput($("#completedAt").value) ||
+        (existing && existing.status === "Prečítané" ? existing.completedAt || "" : new Date().toISOString()) : "";
+    try {
+      const endpoint = editingId ? `/api/books/${encodeURIComponent(editingId)}` : "/api/books";
+      await api(endpoint, { method: editingId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+      // A return reminder needs notifications allowed; the app asks only with the first due date.
+      if ((data.loanDue || data.lentDue) && window.TycitajAndroid && window.TycitajAndroid.isNative) {
+        window.TycitajAndroid.requestNotificationPermission().catch(() => {});
+      }
+      savingBookForm = true;
+      dialog.close();
+      await loadBooks();
+      savingBookForm = false;
+      showToast(editingId ? "Kniha bola upravená." : "Kniha bola pridaná do knižnice.");
+      const series = editingId ? null : scanSeries;
+      setScanSeries(null);
+      if (series) {
+        const next = await askConfirm({
+          title: "Naskenovať ďalšiu knihu?",
+          message: translateUi(series.name ? `Kniha je na poličke „${series.name}“ v stave Chcem čítať.` : "Kniha je v stave Chcem čítať."),
+          confirmLabel: "Skenovať ďalšiu",
+          cancelLabel: "Hotovo",
+          tone: "primary"
+        });
+        if (next) startShelfScan(series.name);
+      }
+      if (reopenDetailsId) {
+        const updated = books.find((book) => book.id === reopenDetailsId);
+        reopenDetailsId = "";
+        if (updated) openBookDetails(updated);
+      }
+    } catch (error) { showToast(error.message); }
+  });
+
+  $("#fab-add").addEventListener("click", () => openBook());
+
+  $("#form-hero-cover").addEventListener("click", () => $("#coverFile").click());
+
+  dialog.addEventListener("close", () => {
+    if (!reopenDetailsId || savingBookForm) return;
+    const book = books.find((item) => item.id === reopenDetailsId);
+    reopenDetailsId = "";
+    if (book) openBookDetails(book);
+  });
+
+  ["totalPages", "currentPage"].forEach((id) => $("#" + id).addEventListener("input", () => $("#currentPage").setCustomValidity("")));
+
+  $("#add-chooser").addEventListener("click", (event) => {
+    const method = event.target.closest("[data-add-method]");
+    if (!method) return;
+    setAddMethod(method.dataset.addMethod);
+    // ISBN or scanner: where the device can, the camera opens right away.
+    const canScan = window.isSecureContext && (typeof window.BarcodeDetector === "function" || nativeOcrAvailable()) && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+    if (method.dataset.addMethod === "isbn" && canScan) return openBarcodeScanner("add");
+    const focusTarget = { isbn: "#isbn", title: "#title", link: "#martinusUrl" }[method.dataset.addMethod];
+    if (focusTarget) $(focusTarget).focus();
+  });
+
+  $("#add-manual").addEventListener("click", () => {
+    form.dataset.stage = "details";
+    $("#title").focus();
+  });
+
+  form.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || form.dataset.stage !== "find" || event.target.tagName !== "INPUT") return;
+    event.preventDefault();
+    const trigger = { isbn: "#lookup-isbn", title: "#lookup-title", link: "#martinus-import" }[form.dataset.method];
+    if (trigger) $(trigger).click();
+  });
+
+  $("#title-results").addEventListener("click", (event) => {
+    const option = event.target.closest("[data-title-result]");
+    const results = $("#title-results").titleResults || [];
+    const result = option && results[Number(option.dataset.titleResult)];
+    if (result) void chooseTitleResult(result);
+  });
 }

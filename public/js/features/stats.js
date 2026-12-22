@@ -1,13 +1,11 @@
 // Statistics: period, calendar, charts, records, detail dialogs.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./book-list.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import { translateUi, uiLocale } from "../core/i18n.js";
 import { setStatsDetailData, statsDetailData, statsDetailDialog } from "../core/elements.js";
 import {
-  books, calendarMonth, readingHistoryVisible, setCalendarMonth, setStatsAnchor, setStatsPeriod,
-  statsAnchor, statsPeriod
+  books, calendarMonth, readingHistoryVisible, setCalendarMonth, setStatsAnchor, setStatsPeriod, statsAnchor, statsPeriod
 } from "../core/state.js";
 import { CHEVRON_LEFT, CHEVRON_RIGHT } from "../core/icons.js";
 import { dayKey, formatBookCount, formatDayCount, formatReadingDuration, localDayNumber, shortDate } from "../core/format.js";
@@ -39,7 +37,7 @@ export function scrollHeatmapToNow() {
 }
 
 function renderStatsInsights(period, sessions, completedList, allSessions) {
-  // ---- Kalendár čítania: posledných 53 týždňov, jeden odtieň od svetlej po tmavú ----
+  // ---- Reading calendar: the last 53 weeks, one hue from light to dark ----
   const minutesByDay = new Map();
   const titlesByDay = new Map();
   for (const entry of allSessions) {
@@ -77,7 +75,7 @@ function renderStatsInsights(period, sessions, completedList, allSessions) {
   const isCurrentMonth = calendarMonth.year === today.getFullYear() && calendarMonth.month === today.getMonth();
   const heatmap = $("#stats-heatmap");
   const heatmapHtml = `<div class="cal-head"><button class="stats-step" type="button" data-cal-step="-1" aria-label="Predchádzajúci mesiac">${CHEVRON_LEFT}</button><button class="stats-period-pick" type="button" data-cal-pick aria-haspopup="dialog" title="Vybrať mesiac">${escapeHtml(calendarTitle)}</button><button class="stats-step" type="button" data-cal-step="1" aria-label="Nasledujúci mesiac"${isCurrentMonth ? " disabled" : ""}>${CHEVRON_RIGHT}</button></div><div class="cal-week" aria-hidden="true"><span>Po</span><span>Ut</span><span>St</span><span>Št</span><span>Pi</span><span>So</span><span>Ne</span></div><div class="cal-grid">${calendarCells}</div>`;
-  // Pri ročnom období kalendár ukazuje mesiace vybraného roka, nie dni jedného mesiaca.
+  // For a year period the calendar shows the months of the chosen year, not the days of one month.
   let shownHtml = heatmapHtml;
   let shownDays = activeDays;
   let shownMinutes = monthMinutes;
@@ -114,7 +112,7 @@ function renderStatsInsights(period, sessions, completedList, allSessions) {
   }
   $("#stats-heatmap-summary").textContent = shownDays ? `${formatDayCount(shownDays)} s čítaním · ${formatReadingDuration(shownMinutes)}` : "bez čítania";
 
-  // ---- Dočítané knihy v čase ----
+  // ---- Finished books over time ----
   const year = period === "all" ? today.getFullYear() : statsAnchor.year;
   const completedTimes = books.map((book) => ({ book, time: bookCompletedTime(book) })).filter((entry) => entry.time > 0);
   let bars;
@@ -144,7 +142,7 @@ function renderStatsInsights(period, sessions, completedList, allSessions) {
     return `<button class="stats-bar" type="button" data-tip="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}"><span class="stats-bar-value">${count || ""}</span><span class="stats-bar-track"><span style="height:${Math.round((count / maxBar) * 100)}%"></span></span><span class="stats-bar-label">${escapeHtml(bar.label)}</span></button>`;
   }).join("") : `<p class="stats-empty">Zatiaľ tu nie je žiadna dočítaná kniha s dátumom.</p>`;
 
-  // ---- Žánre a autori v zvolenom období ----
+  // ---- Genres and authors in the chosen period ----
   const touched = new Map();
   for (const book of completedList) touched.set(book.id, book);
   for (const entry of sessions) touched.set(entry.book.id, entry.book);
@@ -176,7 +174,7 @@ function renderStatsInsights(period, sessions, completedList, allSessions) {
   $("#stats-authors").innerHTML = rankMarkup(rank((book) => book.author ? [book.author] : []).slice(0, 5),
     "V tomto období zatiaľ nie sú žiadne knihy.", "author");
 
-  // ---- Rekordy a zaujímavosti ----
+  // ---- Records and curiosities ----
   const records = [];
   const addRecord = (label, value, note, bookId = "") => records.push({ label, value, note, bookId });
   const longestSession = sessions.reduce((best, entry) => !best || entry.minutes > best.minutes ? entry : best, null);
@@ -234,7 +232,7 @@ function renderStatsInsights(period, sessions, completedList, allSessions) {
   }).join("") : `<p class="stats-empty">V tomto období zatiaľ nie je z čoho počítať. Zapni stopky alebo doplň čítanie.</p>`;
 }
 
-// Dni (lokálny kalendár), v ktoré je zapísané čítanie.
+// Days (local calendar) with a reading entry.
 export function readingDayNumbers() {
   const dayNumbers = new Set();
   for (const book of books) {
@@ -308,10 +306,10 @@ export function renderReadingStats() {
   }).sort((left, right) => bookCompletedTime(right) - bookCompletedTime(left));
   const completedBooks = completedList.length;
   setStatsDetailData({ period, sessions, completedList });
-  // Pri mesačnom období kalendár ukazuje ten istý mesiac ako štatistiky.
+  // For a month period the calendar shows the same month as the statistics.
   if (period === "month") setCalendarMonth({ ...statsAnchor });
   $("#calendar-block").dataset.period = period;
-  // Celé obdobie kalendár nemá: nie je tam mesiac ani rok, ktorý by ukazoval.
+  // The whole period has no calendar: there is no month or year for it to show.
   $("#calendar-toggle").hidden = period === "all";
   $("#calendar-block").hidden = period === "all" || localStorage.getItem("tycitaj-calendar-collapsed") !== "0";
   const periodLabel = statsPeriodLabel(period);
@@ -495,8 +493,8 @@ function openStatsDetail(key) {
   if (!statsDetailDialog.open) statsDetailDialog.showModal();
 }
 
-// Výber konkrétneho mesiaca alebo roka jedným ťuknutím, bez listovania šípkami.
-let periodPick = { target: "stats", year: new Date().getFullYear() };
+// Pick a specific month or year with one tap, without paging with arrows.
+let periodPick;
 
 function firstDataYear() {
   let earliest = new Date().getFullYear();
@@ -553,7 +551,7 @@ function openRankDetail(kind, key) {
   if (!statsDetailDialog.open) statsDetailDialog.showModal();
 }
 
-// Štatistiky pri otvorení ožijú: čísla sa dopočítajú od nuly, pruhy a stĺpce vyrastú (CSS trieda is-animating).
+// Statistics come alive when opened: numbers count up from zero, bars and columns grow (CSS class is-animating).
 function animateStats() {
   const view = $("#stats-view");
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -578,24 +576,6 @@ function animateStats() {
   animateStats.frame = requestAnimationFrame(step);
 }
 
-document.querySelectorAll("[data-stats-period]").forEach((button) => button.addEventListener("click", () => {
-  setStatsPeriod(button.dataset.statsPeriod);
-  document.querySelectorAll("[data-stats-period]").forEach((option) => {
-    option.setAttribute("aria-pressed", String(option === button));
-  });
-  renderReadingStats();
-}));
-
-// Animácia štatistík len pri príchode na záložku (zmena triedy is-animating sa neráta).
-{
-  let statsShown = $("#stats-view").classList.contains("active");
-  new MutationObserver(() => {
-    const shown = $("#stats-view").classList.contains("active");
-    if (shown && !statsShown) animateStats();
-    statsShown = shown;
-  }).observe($("#stats-view"), { attributes: true, attributeFilter: ["class"] });
-}
-
 const shiftStatsPeriod = (step) => {
   if (statsPeriod === "year") {
     setStatsAnchor({ year: statsAnchor.year + step, month: statsAnchor.month });
@@ -607,65 +587,15 @@ const shiftStatsPeriod = (step) => {
   renderReadingStats();
 };
 
-$("#stats-period-label").addEventListener("click", () => openPeriodPicker("stats"));
-
 const setCalendarCollapsed = (collapsed) => {
   $("#calendar-block").hidden = collapsed;
   $("#calendar-toggle").setAttribute("aria-expanded", String(!collapsed));
 };
 
-// Kalendár je predvolene zbalený; rozbalí ho šípka pri výbere obdobia.
-setCalendarCollapsed(localStorage.getItem("tycitaj-calendar-collapsed") !== "0");
-
-$("#calendar-toggle").addEventListener("click", () => {
-  const collapsed = !$("#calendar-block").hidden;
-  setCalendarCollapsed(collapsed);
-  localStorage.setItem("tycitaj-calendar-collapsed", collapsed ? "1" : "0");
-});
-
-$("#period-dialog-close").addEventListener("click", () => $("#period-dialog").close());
-
-$("#period-dialog").addEventListener("click", (event) => {
-  if (event.target === $("#period-dialog")) return $("#period-dialog").close();
-  const step = event.target.closest("[data-pick-step]");
-  if (step) {
-    periodPick.year += Number(step.dataset.pickStep);
-    return renderPeriodPicker();
-  }
-  const year = event.target.closest("[data-pick-year]");
-  const month = event.target.closest("[data-pick-month]");
-  if (!year && !month) return;
-  if (year) {
-    setStatsAnchor({ year: Number(year.dataset.pickYear), month: statsAnchor.month });
-  } else {
-    setCalendarMonth({ year: periodPick.year, month: Number(month.dataset.pickMonth) });
-    if (periodPick.target === "stats") setStatsAnchor({ ...calendarMonth });
-  }
-  $("#period-dialog").close();
-  renderReadingStats();
-});
-
-$("#stats-prev").addEventListener("click", () => shiftStatsPeriod(-1));
-
-$("#stats-next").addEventListener("click", () => shiftStatsPeriod(1));
-
-$("#stats-heatmap").addEventListener("click", (event) => {
-  if (event.target.closest("[data-cal-pick]")) return openPeriodPicker("calendar");
-  const step = event.target.closest("[data-cal-step]");
-  if (!step) return;
-  const moved = new Date(calendarMonth.year, calendarMonth.month + Number(step.dataset.calStep), 1);
-  setCalendarMonth({ year: moved.getFullYear(), month: moved.getMonth() });
-  renderReadingStats();
-});
-
 const openRankFromClick = (event) => {
   const rank = event.target.closest("[data-rank-kind]");
   if (rank) openRankDetail(rank.dataset.rankKind, rank.dataset.rankKey);
 };
-
-$("#stats-genres").addEventListener("click", openRankFromClick);
-
-$("#stats-authors").addEventListener("click", openRankFromClick);
 
 export const showLibraryFiltered = (kind, key) => {
   setListFilters({ search: kind === "author" ? key : "", status: "", genre: kind === "genre" ? key : "", ownership: "", format: "", sort: listFilters.sort });
@@ -673,21 +603,6 @@ export const showLibraryFiltered = (kind, key) => {
   document.querySelector('.nav button[data-view="list"]').click();
   render();
 };
-
-statsDetailDialog.addEventListener("click", (event) => {
-  const all = event.target.closest("[data-rank-all]");
-  if (!all) return;
-  statsDetailDialog.close();
-  showLibraryFiltered(all.dataset.rankAll, all.dataset.rankKey);
-});
-
-$("#stats-heatmap").addEventListener("click", (event) => {
-  const tile = event.target.closest("[data-cal-month]");
-  if (!tile) return;
-  // Ťuknutie na mesiac v ročnom prehľade otvorí štatistiky toho mesiaca.
-  statsAnchor.month = Number(tile.dataset.calMonth);
-  document.querySelector('[data-stats-period="month"]').click();
-});
 
 const showChartTip = (event) => {
   const mark = event.target.closest("[data-tip]");
@@ -699,55 +614,143 @@ const showChartTip = (event) => {
   readout.textContent = mark.dataset.tip;
 };
 
-["click", "pointerover", "focusin"].forEach((type) => $("#stats-view").addEventListener(type, showChartTip));
-
-$("#stats-records").addEventListener("click", (event) => {
-  const record = event.target.closest("[data-book-details]");
-  if (record) openBookDetails(books.find((book) => book.id === record.dataset.bookDetails));
-});
-
 const goalDialog = $("#goal-dialog");
 
-$("#reading-goal-edit").addEventListener("click", () => {
-  $("#goal-input").value = String(getAnnualGoal());
-  goalDialog.showModal();
-  $("#goal-input").select();
-});
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupStats() {
+  periodPick = { target: "stats", year: new Date().getFullYear() };
 
-$("#goal-dialog-close").addEventListener("click", () => goalDialog.close());
+  document.querySelectorAll("[data-stats-period]").forEach((button) => button.addEventListener("click", () => {
+    setStatsPeriod(button.dataset.statsPeriod);
+    document.querySelectorAll("[data-stats-period]").forEach((option) => {
+      option.setAttribute("aria-pressed", String(option === button));
+    });
+    renderReadingStats();
+  }));
 
-$("#goal-dialog-cancel").addEventListener("click", () => goalDialog.close());
+  // Statistics animate only on arrival at the tab (a change of the is-animating class does not count).
+  {
+    let statsShown = $("#stats-view").classList.contains("active");
+    new MutationObserver(() => {
+      const shown = $("#stats-view").classList.contains("active");
+      if (shown && !statsShown) animateStats();
+      statsShown = shown;
+    }).observe($("#stats-view"), { attributes: true, attributeFilter: ["class"] });
+  }
 
-goalDialog.addEventListener("click", (event) => { if (event.target === goalDialog) goalDialog.close(); });
+  $("#stats-period-label").addEventListener("click", () => openPeriodPicker("stats"));
 
-goalDialog.querySelectorAll("[data-goal-adjust]").forEach((button) => button.addEventListener("click", () => {
-  const next = (Number.parseInt($("#goal-input").value, 10) || 0) + Number(button.dataset.goalAdjust);
-  $("#goal-input").value = String(Math.max(1, Math.min(500, next)));
-}));
+  // The calendar is collapsed by default; the arrow next to the period picker expands it.
+  setCalendarCollapsed(localStorage.getItem("tycitaj-calendar-collapsed") !== "0");
 
-$("#goal-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const goal = Number.parseInt($("#goal-input").value, 10);
-  if (!Number.isInteger(goal) || goal < 1 || goal > 500) return showToast("Zadaj cieľ od 1 do 500 kníh.");
-  localStorage.setItem("tycitaj-year-goal", String(goal));
-  goalDialog.close();
-  renderReadingStats();
-  showToast(`Ročný cieľ je nastavený na ${goal} kníh.`);
-});
+  $("#calendar-toggle").addEventListener("click", () => {
+    const collapsed = !$("#calendar-block").hidden;
+    setCalendarCollapsed(collapsed);
+    localStorage.setItem("tycitaj-calendar-collapsed", collapsed ? "1" : "0");
+  });
 
-$("#reading-stats-grid").addEventListener("click", (event) => {
-  const card = event.target.closest("[data-stat-detail]");
-  if (card) openStatsDetail(card.dataset.statDetail);
-});
+  $("#period-dialog-close").addEventListener("click", () => $("#period-dialog").close());
 
-$("#stats-detail-close").addEventListener("click", () => statsDetailDialog.close());
+  $("#period-dialog").addEventListener("click", (event) => {
+    if (event.target === $("#period-dialog")) return $("#period-dialog").close();
+    const step = event.target.closest("[data-pick-step]");
+    if (step) {
+      periodPick.year += Number(step.dataset.pickStep);
+      return renderPeriodPicker();
+    }
+    const year = event.target.closest("[data-pick-year]");
+    const month = event.target.closest("[data-pick-month]");
+    if (!year && !month) return;
+    if (year) {
+      setStatsAnchor({ year: Number(year.dataset.pickYear), month: statsAnchor.month });
+    } else {
+      setCalendarMonth({ year: periodPick.year, month: Number(month.dataset.pickMonth) });
+      if (periodPick.target === "stats") setStatsAnchor({ ...calendarMonth });
+    }
+    $("#period-dialog").close();
+    renderReadingStats();
+  });
 
-statsDetailDialog.addEventListener("click", (event) => {
-  if (event.target === statsDetailDialog) return statsDetailDialog.close();
-  const bookRow = event.target.closest("[data-stats-book]");
-  if (!bookRow) return;
-  const book = books.find((item) => item.id === bookRow.dataset.statsBook);
-  if (!book) return;
-  statsDetailDialog.close();
-  openBookDetails(book);
-});
+  $("#stats-prev").addEventListener("click", () => shiftStatsPeriod(-1));
+
+  $("#stats-next").addEventListener("click", () => shiftStatsPeriod(1));
+
+  $("#stats-heatmap").addEventListener("click", (event) => {
+    if (event.target.closest("[data-cal-pick]")) return openPeriodPicker("calendar");
+    const step = event.target.closest("[data-cal-step]");
+    if (!step) return;
+    const moved = new Date(calendarMonth.year, calendarMonth.month + Number(step.dataset.calStep), 1);
+    setCalendarMonth({ year: moved.getFullYear(), month: moved.getMonth() });
+    renderReadingStats();
+  });
+
+  $("#stats-genres").addEventListener("click", openRankFromClick);
+
+  $("#stats-authors").addEventListener("click", openRankFromClick);
+
+  statsDetailDialog.addEventListener("click", (event) => {
+    const all = event.target.closest("[data-rank-all]");
+    if (!all) return;
+    statsDetailDialog.close();
+    showLibraryFiltered(all.dataset.rankAll, all.dataset.rankKey);
+  });
+
+  $("#stats-heatmap").addEventListener("click", (event) => {
+    const tile = event.target.closest("[data-cal-month]");
+    if (!tile) return;
+    // A tap on a month in the year overview opens the statistics of that month.
+    statsAnchor.month = Number(tile.dataset.calMonth);
+    document.querySelector('[data-stats-period="month"]').click();
+  });
+
+  ["click", "pointerover", "focusin"].forEach((type) => $("#stats-view").addEventListener(type, showChartTip));
+
+  $("#stats-records").addEventListener("click", (event) => {
+    const record = event.target.closest("[data-book-details]");
+    if (record) openBookDetails(books.find((book) => book.id === record.dataset.bookDetails));
+  });
+
+  $("#reading-goal-edit").addEventListener("click", () => {
+    $("#goal-input").value = String(getAnnualGoal());
+    goalDialog.showModal();
+    $("#goal-input").select();
+  });
+
+  $("#goal-dialog-close").addEventListener("click", () => goalDialog.close());
+
+  $("#goal-dialog-cancel").addEventListener("click", () => goalDialog.close());
+
+  goalDialog.addEventListener("click", (event) => { if (event.target === goalDialog) goalDialog.close(); });
+
+  goalDialog.querySelectorAll("[data-goal-adjust]").forEach((button) => button.addEventListener("click", () => {
+    const next = (Number.parseInt($("#goal-input").value, 10) || 0) + Number(button.dataset.goalAdjust);
+    $("#goal-input").value = String(Math.max(1, Math.min(500, next)));
+  }));
+
+  $("#goal-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const goal = Number.parseInt($("#goal-input").value, 10);
+    if (!Number.isInteger(goal) || goal < 1 || goal > 500) return showToast("Zadaj cieľ od 1 do 500 kníh.");
+    localStorage.setItem("tycitaj-year-goal", String(goal));
+    goalDialog.close();
+    renderReadingStats();
+    showToast(`Ročný cieľ je nastavený na ${goal} kníh.`);
+  });
+
+  $("#reading-stats-grid").addEventListener("click", (event) => {
+    const card = event.target.closest("[data-stat-detail]");
+    if (card) openStatsDetail(card.dataset.statDetail);
+  });
+
+  $("#stats-detail-close").addEventListener("click", () => statsDetailDialog.close());
+
+  statsDetailDialog.addEventListener("click", (event) => {
+    if (event.target === statsDetailDialog) return statsDetailDialog.close();
+    const bookRow = event.target.closest("[data-stats-book]");
+    if (!bookRow) return;
+    const book = books.find((item) => item.id === bookRow.dataset.statsBook);
+    if (!book) return;
+    statsDetailDialog.close();
+    openBookDetails(book);
+  });
+}

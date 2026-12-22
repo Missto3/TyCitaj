@@ -1,7 +1,6 @@
 // Background refresh of book data and ratings from shop catalogues.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./sync-conflicts.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import { books } from "../core/state.js";
 import { showToast } from "../core/toast.js";
@@ -14,7 +13,7 @@ import { loadBooks } from "../app/render.js";
 
 let martinusSync = { running: false, stopRequested: false };
 
-// Doplnené údaje z dopĺňania (Martinus, katalógy): vlastné údaje knihy sa neprepisujú.
+// Data filled in by the lookup (Martinus, catalogues): the book's own data is not overwritten.
 async function applyMartinusUpdates(updates) {
   if (!driveMode || !localLibrary || !Array.isArray(updates) || !updates.length) return;
   const keep = ["cover", "description", "genres", "totalPages", "isbn", "martinusUrl"];
@@ -40,8 +39,8 @@ export function martinusIsbn(book) {
   return /^(97[89]\d{10}|\d{9}[\dX])$/.test(digits) ? digits : "";
 }
 
-// Rovnaké pravidlo ako na serveri: knihe niečo chýba a ešte sa nehľadala,
-// alebo ešte nemá hodnotenie zo zvolenej stránky (Goodreads len s ISBN).
+// Same rule as on the server: the book is missing something and has not been looked up yet,
+// or it has no rating from the chosen site yet (Goodreads only with an ISBN).
 const FETCHABLE_RATING_SITES = ["goodreads", "databazeknih"];
 
 function bookNeedsSiteRating(book) {
@@ -71,14 +70,14 @@ export function updateMartinusSyncIdleStatus() {
       "Všetky knihy majú obálku, žánre aj anotáciu.";
 }
 
-// Dopĺňanie beží na serveri, takže pokračuje aj pri zamknutom telefóne; tu sa len zobrazuje stav.
+// The lookup runs on the server, so it goes on with the phone locked; here only the state is shown.
 let martinusPollTimer = 0;
 
 let martinusReloadedAt = 0;
 
 let martinusUpdateCursor = 0;
 
-// Zoznam titulov, ktoré zdroje nenašli; ostáva uložený aj po reštarte servera.
+// List of titles the sources did not find; it stays saved across a server restart.
 function renderSyncMissing(job) {
   const box = $("#martinus-sync-missing");
   let list = [];
@@ -171,7 +170,7 @@ async function runMartinusSync() {
       body: JSON.stringify({
         action: martinusSync.running ? "stop" : "start",
         site: ratingSource(),
-        // Knižnica je na Drive: server dostane len údaje potrebné na dopĺňanie, nie poznámky ani čítanie.
+        // The library is on Drive: the server gets only the data needed for the lookup, no notes and no reading.
         ...(driveMode && !martinusSync.running ? {
           books: books.map((book) => ({
             id: book.id, title: book.title, author: book.author, isbn: book.isbn, martinusUrl: book.martinusUrl,
@@ -208,7 +207,7 @@ export function readMartinusInfoCache() {
   }
 }
 
-// Hodnotenie, anotácia a vydavateľ z Martinusu; výsledok sa na týždeň uloží v prehliadači.
+// Rating, description and publisher from Martinus; the result is kept in the browser for a week.
 export async function loadMartinusInfo(book) {
   const url = isMartinusUrl(book.martinusUrl) ? book.martinusUrl : "";
   const isbn = martinusIsbn(book);
@@ -249,12 +248,15 @@ export async function loadMartinusInfo(book) {
   return info;
 }
 
-$("#martinus-sync-start").addEventListener("click", () => { void runMartinusSync(); });
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupCatalogSync() {
+  $("#martinus-sync-start").addEventListener("click", () => { void runMartinusSync(); });
 
-$("#martinus-sync-missing").addEventListener("click", (event) => {
-  const item = event.target.closest("[data-missing-book]");
-  if (!item) return;
-  const book = books.find((entry) => entry.id === item.dataset.missingBook);
-  if (!book) return showToast("Táto kniha už nie je v knižnici.");
-  openBookDetails(book);
-});
+  $("#martinus-sync-missing").addEventListener("click", (event) => {
+    const item = event.target.closest("[data-missing-book]");
+    if (!item) return;
+    const book = books.find((entry) => entry.id === item.dataset.missingBook);
+    if (!book) return showToast("Táto kniha už nie je v knižnici.");
+    openBookDetails(book);
+  });
+}

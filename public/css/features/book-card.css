@@ -40,9 +40,9 @@
   .cover { height: clamp(150px, 48vw, 205px); }
   .book-title { font-size: 12px; }
 }
-/* 3D polička: drevo a chrbty majú pevné farby (z palety obálok), aby polička vyzerala rovnako v každej téme. */
+/* 3D shelf: wood and spines have fixed colours (from the cover palette), so that the shelf looks the same in every theme. */
 .book-grid.is-spines { display: block; }
-/* Hodnotenie */
+/* Rating */
 .card-rating { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; }
 .card-rating .rating-stars { gap: 1px; font-size: 13px; }
 .card-rating strong { font-size: 12px; }
@@ -51,7 +51,9 @@
 .card-rating small { color: var(--t-81847b); font-size: 11px; }
 .card-rating:not(.is-own) .rating-stars { --star-on: var(--t-8fa58a); }
 .card-rating.is-own strong { color: var(--t-8a6420); }
-/* ---- Hodnotenie na kartičke ---- */
+/* ---- Rating on the card ---- */
 .card-actions .martinus-action { gap: 5px; padding: 0 7px 0 9px; color: var(--t-5d6257); font-size: 12px; font-weight: 700; }
 .card-rating.is-empty .rating-stars { opacity: .55; }
 html[data-mode="dark"] .cover img, html[data-mode="dark"] .book-list-cover img { filter: brightness(.92); }
+/* A card off the screen is not laid out or painted (a library has hundreds of them). */
+.book-card { content-visibility: auto; contain-intrinsic-block-size: auto 380px; }

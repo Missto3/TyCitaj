@@ -1,6 +1,6 @@
 /* Full-screen reading mode and the book opening and shelving animations. See docs/ARCHITECTURE.md. */
 
-/* Otvorenie knihy pred režimom čítania: kniha príde spredu, otvorí sa a priblíži sa do strany. */
+/* Opening the book before reading mode: the book comes from the front, opens and zooms to the page. */
 .book-open-anim { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; perspective: 1300px; pointer-events: none; }
 .book-open-anim::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, .08), transparent 60%), var(--anim-bg, #1d1a15); opacity: 0; transition: opacity .55s ease; }
 .book-open-anim.is-in::before { opacity: 1; }
@@ -36,21 +36,21 @@ body.book-returning .now-hero-cover { visibility: hidden; }
 .book-open-anim.is-pushed .b3-book { transform: translate(var(--sx, 0px), var(--sy, 0px)) scale(var(--ss, .5)) translateX(0) rotateX(var(--sxr, 12deg)) rotateY(90deg); transition: transform .6s cubic-bezier(.3, 0, .2, 1.08); }
 .book-open-anim.is-shelf-out { opacity: 0; transition: opacity .45s ease; }
 .book-open-anim.is-light::before { background: radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, .35), transparent 65%), color-mix(in srgb, var(--anim-bg, #f5f2eb) 70%, #8a7656); }
-/* Strana v režime čítania sa nastavuje potiahnutím pravítka prstom, ako pri posúvaní obsahu. */
-/* Pravítko je dlhé tisíce pixelov; okolie sa podľa neho nesmie roztiahnuť. */
+/* The page in reading mode is set by dragging the ruler with a finger, like scrolling content. */
+/* The ruler is thousands of pixels long; its surroundings must not stretch with it. */
 .rs-page, .rs-panel { min-width: 0; }
-/* Režim čítania */
+/* Reading mode */
 .reading-screen { --rs-accent: var(--t-49624d); --rs-on-accent: var(--t-ffffff); --rs-track: var(--b-e3ded0); --rs-card: var(--b-fffefa); --rs-line: var(--l-e7dfcf); --rs-muted: var(--t-777a70); --rs-soft: var(--b-2428220a); position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; overflow-y: auto; background: radial-gradient(ellipse at 0 100%, var(--b-f4dfd1) 0, transparent 40%), radial-gradient(ellipse at 100% 0, var(--b-dfe9da) 0, transparent 44%), var(--b-f5f2eb); color: var(--t-242822); transition: background-color .3s, color .3s; }
 .reading-screen.is-paused { --rs-accent: var(--t-b0822a); }
 .reading-screen.is-dim { --rs-accent: var(--dim-9dbb98, #9dbb98); --rs-on-accent: var(--dim-1d211c, #1d211c); --rs-track: var(--dim-353b32, #353b32); --rs-card: var(--dim-262b24, #262b24); --rs-line: var(--dim-3b4137, #3b4137); --rs-muted: var(--dim-a5a99b, #a5a99b); --rs-soft: #ffffff0d; background: var(--dim-1d211c, #1d211c); color: #ece6d8; }
 .reading-screen.is-dim.is-paused { --rs-accent: #d9b46a; }
-/* Režim čítania vo farbe obálky (premenné --bk-* nastavuje applyReadingScreenColor). Pozastavené ostáva zlaté. */
-/* Denný režim (predvolený vo svetlej téme): svetlý odtieň farby obálky, tmavý text a sýty akcent z palety. */
+/* Reading mode in the cover colour (the --bk-* variables are set by applyReadingScreenColor). Paused stays gold. */
+/* Day mode (default in the light theme): a light shade of the cover colour, dark text and a rich accent from the palette. */
 .reading-screen.has-book-color { --rs-accent: var(--bk-accent); --rs-on-accent: #fffaf2; --rs-track: var(--bk-track); --rs-card: rgba(255, 255, 255, .62); --rs-line: var(--bk-line); --rs-muted: #6b6a62; --rs-soft: rgba(255, 255, 255, .5); background: radial-gradient(ellipse 120% 60% at 50% 0, var(--bk-glow), transparent 70%), var(--bk-bg); color: #242822; }
 .reading-screen.has-book-color.is-paused { --rs-accent: #a8741c; }
 .reading-screen.has-book-color .rs-panel { box-shadow: 0 14px 34px rgba(40, 30, 10, .08); }
 .reading-screen.has-book-color:not(.is-dim)::before { opacity: .22; }
-/* Plná farba pod prechodom: inak by pri prepnutí na nočný režim cez priehľadné pozadie presvitala appka. */
+/* A solid colour under the gradient: otherwise the app would show through the transparent background when switching to night mode. */
 .reading-screen.has-book-color:not(.is-dim) { background-color: var(--bk-bg); }
 .reading-screen.has-book-color.is-dim { --rs-accent: var(--bk-dim-accent); --rs-on-accent: var(--bk-dim-on-accent); --rs-track: var(--bk-dim-track); --rs-card: var(--bk-dim-card); --rs-line: var(--bk-dim-line); --rs-muted: rgba(243, 236, 224, .68); --rs-soft: rgba(255, 255, 255, .06); background: var(--bk-dim-bg); color: #f3ece0; }
 .reading-screen.has-book-cover::before { content: ""; position: fixed; z-index: -1; inset: -90px; background: var(--cover-url, none) center / cover no-repeat; filter: blur(70px) saturate(1.3); opacity: .2; pointer-events: none; }
@@ -68,7 +68,7 @@ html.is-native-app { --safe-top: 0px; }
 .rs-ring { position: relative; display: grid; width: min(310px, 60vw); aspect-ratio: 1; place-items: center; }
 .rs-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .rs-ring-track { fill: none; stroke: var(--rs-track); stroke-width: 4; }
-.rs-ring-fill { fill: none; stroke: var(--rs-accent); stroke-dasharray: 339.292; stroke-dashoffset: 339.292; stroke-linecap: round; stroke-width: 5; transition: stroke-dashoffset 1s linear, stroke .3s; }
+.rs-ring-fill { fill: none; stroke: var(--rs-accent); stroke-dasharray: 339.292; stroke-dashoffset: 339.292; stroke-linecap: round; stroke-width: 5; transition: stroke .3s; }
 .rs-ring.is-done .rs-ring-fill { stroke-width: 7; }
 .rs-ring.is-done { animation: rs-pop .7s ease-out; }
 .reading-screen-cover { display: grid; width: 44%; aspect-ratio: 2 / 3; place-items: center; overflow: hidden; border-radius: 10px; background: var(--b-e8e1d5); box-shadow: 0 14px 28px var(--s-24282238); }
@@ -86,7 +86,7 @@ html.is-native-app { --safe-top: 0px; }
 .rs-goal-sound[aria-pressed="true"] { border-color: var(--rs-accent); background: var(--rs-accent); color: var(--rs-on-accent); }
 .rs-goal-sound:active { transform: scale(.94); }
 .rs-goal-ruler { margin: 8px 0 0; --tick: 20px; --major: 60px; }
-/* Režim čítania sa nedá potiahnuť do strany: obsah je vždy presne na šírku obrazovky. */
+/* Reading mode cannot be dragged sideways: the content is always exactly as wide as the screen. */
 .reading-screen { overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; }
 .rs-stage, .rs-body { max-width: 100%; }
 .rs-panel { display: grid; min-width: 0; gap: 15px; padding: 20px; border: 1px solid var(--rs-line); border-radius: 24px; background: var(--rs-card); box-shadow: 0 14px 34px var(--s-24282216); }
@@ -140,8 +140,24 @@ html.is-native-app { --safe-top: 0px; }
 .reading-screen-tools .ui-icon { width: 16px; height: 16px; }
 .rs-save .ui-icon { width: 19px; height: 19px; }
 .rs-star { display: inline-grid; width: 36px; height: 42px; place-items: center; font-size: 30px; --star-on: var(--t-c99a3a); transition: transform .12s; }
-/* Mesiac v režime čítania */
+/* Moon in reading mode */
 .rs-icon { width: 48px; height: 48px; flex-basis: 48px; box-shadow: 0 4px 12px var(--s-24282212); transition: transform .15s, background .2s; }
 .rs-icon:hover { transform: translateY(-1px); }
 .rs-icon .ui-icon { width: 23px; height: 23px; }
 #reading-screen-dim[aria-pressed="true"] { border-color: var(--l-d9b46a); background: var(--b-d9b46a); color: var(--t-2a2515); box-shadow: 0 0 0 5px var(--s-d9b46a2e); }
+/* Reading mode on a phone (2026-12-22): a big book and time in the middle, the goal under them and the controls in
+   a floating pill at the bottom, in the manner of the bottom menu. Nothing is left hanging in an empty middle. */
+@media (max-width: 860px) {
+  .reading-screen .rs-body { display: flex; width: 100%; min-height: 0; flex-direction: column; align-items: stretch; gap: 0; overflow-y: auto; padding: 0 14px calc(12px + env(safe-area-inset-bottom)); }
+  .reading-screen .rs-stage { width: 100%; flex: 1 0 auto; justify-content: center; padding: 6px 0 14px; }
+  .reading-screen .rs-ring { width: min(300px, 70vw, 34dvh); }
+  .reading-screen .reading-screen-cover { width: 50%; border-radius: 12px; box-shadow: 0 18px 36px var(--s-24282238); }
+  .reading-screen .reading-screen-time { margin-top: 18px; font-size: clamp(54px, 17vw, 78px); }
+  .reading-screen .rs-author { margin-top: 6px; font-size: 14px; }
+  .reading-screen .rs-goal { margin-top: 22px; border-radius: 28px; box-shadow: 0 8px 22px var(--s-24282214); }
+  .reading-screen .rs-body .rs-panel { display: flex; flex: 0 0 auto; flex-direction: column; gap: 4px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .reading-screen .reading-screen-tools { order: -1; gap: 10px; }
+  .reading-screen .rs-actions { position: static; display: grid; grid-template-columns: 1fr 1.2fr; gap: 6px; margin: 0; padding: 7px; border: 1px solid var(--rs-line); border-radius: 36px; background: var(--rs-card); box-shadow: 0 12px 30px var(--s-24282226), 0 2px 6px var(--s-24282214); }
+  .reading-screen .rs-toggle, .reading-screen .rs-save { min-height: 54px; border-radius: 28px; }
+  .reading-screen .rs-save { border: 0; background: var(--rs-soft); }
+}

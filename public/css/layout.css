@@ -11,7 +11,7 @@ aside { width: 242px; padding: 32px 19px; background: var(--b-fffefa); border-ri
 .nav { display: grid; gap: 6px; }
 .nav button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--t-777a72); text-align: left; }
 .nav button.active { color: var(--t-49624d); background: var(--b-e7ece3); }
-/* Na dotykovom displeji ostáva :hover na naposledy ťuknutom tlačidle (aj po geste späť), preto len pre myš. */
+/* On a touch screen :hover stays on the last tapped button (even after the back gesture), so it is for the mouse only. */
 @media (hover: hover) {
   .nav button:hover { color: var(--t-49624d); background: var(--b-e7ece3); }
 }
@@ -64,15 +64,23 @@ main { flex: 1; min-width: 0; padding: 31px clamp(20px, 4vw, 58px) 55px; }
 }
 .app.list-view-active .now-reading, .app.stats-view-active .now-reading, .app.shelf-view-active .now-reading { display: none; }
 .app.shelf-view-active .timer { display: none; }
-/* Modernejší vzhľad: zaoblený chrbát so svetlom, ľavý bok (zadná doska), bodové svetlo nad policou, tieň pri spodku kníh, zvýraznenie vybranej knihy. */
+/* A more modern look: a rounded spine with light, the left side (back board), a spotlight above the shelf, a shadow at the foot of the books, a highlight of the chosen book. */
 .brand[role=button] { cursor: pointer; }
-/* Spodné menu na mobile ako plávajúca bublina: nad spodným okrajom, aktívna položka je pilulka s textom. */
+/* Bottom menu on a phone as a floating bubble: above the bottom edge, the active item is a pill with text. */
 @media (max-width: 600px) {
   aside { right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); left: 12px; height: 64px; padding: 7px 8px; border: 1px solid var(--l-e9e6de); border-radius: 32px; box-shadow: 0 12px 30px var(--s-24282226), 0 2px 6px var(--s-25291d0c); }
-  .nav { width: 100%; gap: 4px; }
-  .nav button { flex: 1 1 0; border-radius: 25px; transition: background .2s, color .2s, flex-grow .25s; }
+  /* The green pill is one element that flies to the active item; the items themselves only grow and shrink.
+     Four items with 8px side padding and three 4px gaps share the width; the active one gets 2.3 shares of what is left.
+     So an item is one share + 16px wide, the pill 2.3 shares + 16px, and one step is a share + 20px. */
+  .nav { position: relative; width: 100%; gap: 4px; --slot: 0; }
+  .nav:has(button:nth-child(2).active) { --slot: 1; }
+  .nav:has(button:nth-child(3).active) { --slot: 2; }
+  .nav:has(button:nth-child(4).active) { --slot: 3; }
+  .nav::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: calc((100% - 76px) / 5.3 * 2.3 + 16px); border-radius: 25px; background: var(--b-49624d);
+    transform: translateX(calc(var(--slot) * ((100% - 16px) / 2.3 + 20px))); transition: transform .34s cubic-bezier(.3, 1.25, .5, 1); }
+  .nav button { position: relative; flex: 1 1 0; padding: 4px 8px; border-radius: 25px; transition: color .2s, flex-grow .25s; }
   .nav button span:last-child { display: none; }
-  .nav button.active { flex: 2.3 1 0; flex-direction: row; gap: 8px; background: var(--b-49624d); color: var(--t-ffffff); }
+  .nav button.active { flex: 2.3 1 0; flex-direction: row; gap: 8px; background: transparent; color: var(--t-ffffff); }
   .nav button.active span:last-child { display: inline; overflow: hidden; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
   main { padding-bottom: calc(98px + env(safe-area-inset-bottom)); }
 }
@@ -96,9 +104,9 @@ main { flex: 1; min-width: 0; padding: 31px clamp(20px, 4vw, 58px) 55px; }
   .nav-icon .ui-icon { width: 23px; height: 23px; }
   .nav button span:last-child { font-size: 11px; }
 }
-/* ---- Okno nad klávesnicou ---- */
+/* ---- Dialog above the keyboard ---- */
 html.kb-open aside, html.kb-open .fab-add { visibility: hidden; }
 html.kb-open dialog[open] { max-height: calc(100vh - var(--kb, 0px) - 12px); translate: 0 calc(var(--kb, 0px) / -2); }
-/* Pozdrav patrí len na kartu Čítanie, na Poličke ostáva iba profil a tlačidlo +. */
-/* Hlavička s pozdravom a profilom patrí len na kartu Čítanie (ako pri Všetkých knihách a Štatistikách). */
+/* The greeting belongs only to the Reading tab; on the Shelf only the profile and the + button stay. */
+/* The header with the greeting and the profile belongs only to the Reading tab (as with All books and Statistics). */
 .app.shelf-view-active .topbar { display: none; }

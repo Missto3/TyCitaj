@@ -10,3 +10,5 @@
   repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px var(--tick, 10px)) 0 0 / 100% 12px no-repeat; }
 .rs-ruler-ticks span { position: absolute; top: 30px; font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600; transform: translateX(-50%); }
 .end-page-ruler { margin: 14px 20px 0; --rs-muted: var(--t-777a70); --rs-accent: var(--t-49624d); }
+/* The numbers are not text to select: a selection turned the next mouse drag into a text drag. */
+.rs-ruler-scroll { user-select: none; -webkit-user-select: none; }

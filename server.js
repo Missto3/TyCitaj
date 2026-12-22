@@ -421,6 +421,13 @@ app.get("/service-worker.js", (req, res) => {
   res.set("Cache-Control", "no-cache");
   res.type("application/javascript").send(appShell().worker);
 });
+// An address with the current version never changes its content, so the browser may keep it for good.
+app.use(["/css", "/js"], (req, res, next) => {
+  if (process.env.NODE_ENV === "production" && req.query.v === appShell().version) {
+    res.set("Cache-Control", "public, max-age=31536000, immutable");
+  }
+  next();
+});
 app.use(express.static(publicDir));
 
 let writeQueue = Promise.resolve();

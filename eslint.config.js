@@ -12,5 +12,23 @@ module.exports = [
       "no-import-assign": "error",
       "no-const-assign": "error"
     }
+  },
+  {
+    // A module only declares things when it loads, so the order the modules load in does not matter.
+    // Listeners, start-up calls and computed first values go into the file's setup function (called from app/main.js).
+    files: ["public/js/core/**/*.js", "public/js/features/**/*.js", "public/js/app/**/*.js"],
+    ignores: ["public/js/app/main.js"],
+    rules: {
+      "no-restricted-syntax": ["error",
+        {
+          selector: "Program > :statement:not(ImportDeclaration, ExportNamedDeclaration, FunctionDeclaration, VariableDeclaration, ClassDeclaration)",
+          message: "Code that runs when the file loads belongs in the file's setup function."
+        },
+        {
+          selector: ":matches(Program, Program > ExportNamedDeclaration) > VariableDeclaration > VariableDeclarator > CallExpression.init:not([callee.name='$'])",
+          message: "A first value that is computed is set in the file's setup function; declare the variable with let."
+        }
+      ]
+    }
   }
 ];

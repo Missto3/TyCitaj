@@ -1,7 +1,6 @@
 // Did-not-finish dialog.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./reading-sessions.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import { bookDetailsDialog, dnfDialog } from "../core/elements.js";
 import { books } from "../core/state.js";
@@ -10,7 +9,7 @@ import { api } from "../core/api.js";
 import { openBookDetails } from "./book-details.js";
 import { loadBooks } from "../app/render.js";
 
-// ---- Nedočítaná kniha: dôvody, strana a poznámka ----
+// ---- Did not finish: reasons, page and note ----
 const DNF_REASONS = ["Nezaujala ma", "Pomalé tempo", "Štýl písania", "Postavy", "Príliš náročná", "Ťažká téma", "Nie je na ňu nálada", "Iný formát by sadol viac", "Iné"];
 
 let dnfBookId = "";
@@ -77,15 +76,18 @@ async function saveDnf(event) {
   }
 }
 
-$("#dnf-form").addEventListener("submit", saveDnf);
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupDnf() {
+  $("#dnf-form").addEventListener("submit", saveDnf);
 
-$("#dnf-close").addEventListener("click", () => dnfDialog.close());
+  $("#dnf-close").addEventListener("click", () => dnfDialog.close());
 
-$("#dnf-cancel").addEventListener("click", () => dnfDialog.close());
+  $("#dnf-cancel").addEventListener("click", () => dnfDialog.close());
 
-dnfDialog.addEventListener("click", (event) => { if (event.target === dnfDialog) dnfDialog.close(); });
+  dnfDialog.addEventListener("click", (event) => { if (event.target === dnfDialog) dnfDialog.close(); });
 
-$("#dnf-reasons").addEventListener("click", (event) => {
-  const reason = event.target.closest("[data-dnf-reason]");
-  if (reason) reason.setAttribute("aria-pressed", String(reason.getAttribute("aria-pressed") !== "true"));
-});
+  $("#dnf-reasons").addEventListener("click", (event) => {
+    const reason = event.target.closest("[data-dnf-reason]");
+    if (reason) reason.setAttribute("aria-pressed", String(reason.getAttribute("aria-pressed") !== "true"));
+  });
+}

@@ -3,7 +3,7 @@
 .shelf-view-toggle { display: inline-flex; min-height: 40px; flex: 0 0 auto; align-items: center; gap: 7px; padding: 0 13px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-fffefa); color: var(--t-242822); font-size: 13px; font-weight: 700; }
 .shelf-view-toggle svg { width: 18px; height: 18px; }
 .shelf-view-toggle:hover { background: var(--b-f4f2ec); }
-/* Polička s chrbtami: farbu chrbta dáva rozmazaný výrez skutočnej obálky (funguje pri každej obálke, aj bez CORS). */
+/* Shelf with spines: the spine colour comes from a blurred cut-out of the real cover (works with every cover, even without CORS). */
 .spine-shelf { --zone: 196px; --plank: 16px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--plank) 3px; padding: 0 16px var(--plank); border-top: 16px solid #33261c; border-radius: 16px; background:
   linear-gradient(180deg, transparent var(--zone), #c39a6e var(--zone), #a47b53 calc(var(--zone) + 3px), #7a5739 calc(var(--zone) + var(--plank) - 3px), #4f3624 calc(var(--zone) + var(--plank))) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
   radial-gradient(ellipse at 50% 0, #4a3828, #2a1f17 75%) padding-box; box-shadow: inset 0 12px 26px rgba(0, 0, 0, .4), 0 10px 24px var(--s-24282226); }
@@ -25,9 +25,9 @@
 @media (prefers-reduced-motion: reduce) {
   .spine, .b3-book, .b3-cover { transition: none; }
 }
-/* Prúžok okraja obálky natiahnutý na šírku plochy (chrbát, zadná strana). Bez obálky ostane farba knihy. */
+/* A strip of the cover edge stretched to the width of the surface (spine, back). Without a cover the book colour stays. */
 .spine-strip { position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--spine-cover, none) -6px 0 / auto 100% no-repeat, linear-gradient(180deg, var(--spine-base), var(--spine-dark)); transform: scaleX(var(--strip, 10)); transform-origin: 0 0; filter: blur(1.6px) saturate(1.15); }
-/* 3D polička: každá kniha je teleso pri pohľade mierne zhora (vidno vrch listov); pri prejdení sa vysunie a ukáže obálku. */
+/* 3D shelf: every book is a solid seen slightly from above (the top of the pages shows); on hover it slides out and shows the cover. */
 .spine-shelf { border: 12px solid #4e3724; border-top-width: 16px; border-radius: 12px; background:
   linear-gradient(180deg, rgba(0, 0, 0, .38) 0, transparent 46px, transparent var(--zone), #d6b083 var(--zone), #b88f63 calc(var(--zone) + 5px), #8a6442 calc(var(--zone) + 6px), #6e4f34 calc(var(--zone) + var(--plank) - 2px), #3f2b1c calc(var(--zone) + var(--plank))) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
   linear-gradient(90deg, rgba(0, 0, 0, .35), transparent 12%, transparent 88%, rgba(0, 0, 0, .35)) padding-box,
@@ -58,9 +58,11 @@
   .spine-shelf:hover .spine:not(:hover) .sp-front::before { opacity: 1; }
   .spine-shelf .spine:hover .sp-front { filter: brightness(1.1) saturate(1.1); box-shadow: 0 22px 36px rgba(0, 0, 0, .65), 0 0 24px rgba(255, 214, 160, .18); }
 }
-/* Vzhľad 3D poličky: drevo cez premenné, čisté jedno- až dvojfarebné chrbty, svetielka, dekorácie, obľúbené knihy obálkou dopredu.
-   Farby dreva a dekorácií sú zámerne pevné (predmety), nie tokeny témy. */
-.spine-shelf { position: relative; --wood-frame: #4e3724; --plank-a: #e2bd8f; --plank-b: #c09468; --plank-c: #8a6442; --plank-d: #6e4f34; --plank-e: #2f2015; --back-a: #4a3828; --back-b: #1f1711; border-color: var(--wood-frame); background:
+/* Look of the 3D shelf: wood through variables, clean one- or two-colour spines, lights, decorations, favourite books cover forward.
+   The colours of wood and decorations are fixed on purpose (objects), not theme tokens. */
+.spine-shelf { position: relative; --plank-art: linear-gradient(transparent, transparent); --plank-knots: linear-gradient(transparent, transparent); --wood-frame: #4e3724; --plank-a: #e2bd8f; --plank-b: #c09468; --plank-c: #8a6442; --plank-d: #6e4f34; --plank-e: #2f2015; --back-a: #4a3828; --back-b: #1f1711; border-color: var(--wood-frame); background:
+  var(--plank-art) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
+  var(--plank-knots) 0 0 / 210px calc(var(--zone) + var(--plank)) repeat padding-box,
   linear-gradient(180deg, rgba(0, 0, 0, .38) 0, transparent 46px, transparent calc(var(--zone) - 14px), rgba(0, 0, 0, .42) var(--zone), var(--plank-a) var(--zone), var(--plank-b) calc(var(--zone) + 4px), var(--plank-c) calc(var(--zone) + 6px), var(--plank-d) calc(var(--zone) + var(--plank) - 2px), var(--plank-e) calc(var(--zone) + var(--plank))) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
   radial-gradient(ellipse 55% 85% at 50% 0, rgba(255, 213, 156, .2), transparent 72%) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
   linear-gradient(90deg, rgba(0, 0, 0, .45), transparent 10%, transparent 90%, rgba(0, 0, 0, .45)) padding-box,
@@ -79,7 +81,7 @@
   radial-gradient(circle at 95px 8px, #fff 0 1.4px, var(--l3) 2.6px, color-mix(in srgb, var(--l3) 28%, transparent) 6px, transparent 11px) 0 0 / 152px var(--row) repeat,
   radial-gradient(circle at 133px 8px, #fff 0 1.4px, var(--l4) 2.6px, color-mix(in srgb, var(--l4) 28%, transparent) 6px, transparent 11px) 0 0 / 152px var(--row) repeat,
   linear-gradient(180deg, transparent 4px, rgba(30, 22, 14, .6) 4px, rgba(30, 22, 14, .6) 5px, transparent 5px) 0 0 / 100% var(--row) repeat-y;
-  animation: shelf-lights 3.2s ease-in-out infinite alternate; }
+  animation: shelf-lights 3.2s steps(4, jump-none) infinite alternate; }
 .spine-shelf[data-lights="xmas"]::before { --l1: #ff5a4f; --l2: #4fd46b; --l3: #ffd24a; --l4: #58a6ff; }
 .spine-shelf[data-lights="ice"]::before { --l1: #cfe9ff; --l2: #9fd0ff; --l3: #e8f4ff; --l4: #9fd0ff; }
 .spine-shelf[data-lights="candy"]::before { --l1: #ff8fc7; --l2: #b79bff; --l3: #6fe0d0; --l4: #ffd98a; }
@@ -87,14 +89,14 @@
 @media (prefers-reduced-motion: reduce) {
   .spine-shelf[data-lights]::before, .shelf-slot { animation: none; }
 }
-/* Figúrky na poličke: miesto aj druh si volí používateľ. Farby sú pevné (predmety na dreve), nie tokeny témy. */
+/* Figures on the shelf: the user picks the place and the kind. Colours are fixed (objects on wood), not theme tokens. */
 .shelf-decor { position: relative; display: grid; width: 48px; height: 52px; flex: 0 0 auto; place-items: end center; margin: calc(var(--zone) - 52px) 2px 0; padding: 0; border: 0; background: none; font-size: 40px; line-height: 1; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .5)); pointer-events: none; }
 .shelf-decor::after { content: ""; position: absolute; z-index: -1; right: 8px; bottom: -1px; left: 8px; height: 7px; border-radius: 50%; background: rgba(0, 0, 0, .45); filter: blur(3px); }
 .spine-shelf.is-editing .shelf-decor { pointer-events: auto; cursor: pointer; }
 .spine-shelf.is-editing .shelf-decor::before { content: "×"; position: absolute; z-index: 1; top: -4px; right: -2px; display: grid; width: 20px; height: 20px; place-items: center; border-radius: 50%; background: #fff4e2; color: #3a2a1c; font: 700 14px/1 "DM Sans", sans-serif; }
 .shelf-slot { display: grid; width: 26px; height: 64px; flex: 0 0 auto; place-items: center; margin: calc(var(--zone) - 64px) 1px 0; padding: 0; border: 2px dashed rgba(255, 244, 226, .8); border-radius: 10px; background: rgba(255, 244, 226, .14); box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); color: #fff4e2; font-size: 18px; font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); cursor: pointer; animation: shelf-slot 1.2s ease-in-out infinite alternate; }
 @keyframes shelf-slot { from { background: rgba(255, 244, 226, .08); } to { background: rgba(255, 244, 226, .3); } }
-/* Panel vzhľadu vychádza zospodu a poličku nezakrýva. */
+/* The look panel comes up from the bottom and does not cover the shelf. */
 .shelf-sheet { position: fixed; z-index: 30; right: 0; bottom: 0; left: 0; display: flex; max-width: 640px; height: min(48vh, 350px); flex-direction: column; margin: 0 auto; padding: 8px 14px calc(12px + env(safe-area-inset-bottom)); border: 1px solid var(--l-e9e6de); border-bottom: 0; border-radius: 24px 24px 0 0; background: var(--b-fffefa); color: var(--t-242822); box-shadow: 0 -10px 30px var(--s-24282226); transform: translateY(105%); transition: transform .32s cubic-bezier(.2, .8, .25, 1); will-change: transform; contain: layout paint; }
 .shelf-sheet.is-open { transform: none; }
 .shelf-sheet-grip { width: 40px; height: 4px; flex: 0 0 auto; margin: 0 auto 10px; border-radius: 2px; background: var(--l-e9e6de); }
@@ -116,7 +118,7 @@
 .decor-grid button[aria-pressed="true"] { border-color: var(--l-49624d); background: var(--b-edf2e9); box-shadow: 0 0 0 2px var(--l-49624d); transform: translateY(-2px); }
 .sheet-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .sheet-options .bulk-chip { min-height: 42px; padding: 0 16px; }
-/* Dlaždice s náhľadom (drevo, stena, svetielka): farby náhľadov sú pevné, sú to obrázky predmetov, nie tokeny témy. */
+/* Tiles with a preview (wood, wall, lights): preview colours are fixed, they are pictures of objects, not theme tokens. */
 .look-title { margin: 0 0 8px; color: var(--t-656a60); font: 700 11px "DM Sans", sans-serif; letter-spacing: 1px; text-transform: uppercase; }
 .look-tiles + .look-title { margin-top: 16px; }
 .look-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; }
@@ -136,7 +138,7 @@
   radial-gradient(circle at 14% 46%, var(--l1) 0 3px, transparent 3.5px), radial-gradient(circle at 38% 58%, var(--l2) 0 3px, transparent 3.5px),
   radial-gradient(circle at 62% 58%, var(--l3) 0 3px, transparent 3.5px), radial-gradient(circle at 86% 46%, var(--l4) 0 3px, transparent 3.5px),
   radial-gradient(ellipse at 50% 0, #4a3828, #1f1711); }
-/* Zadná stena poličky: vzor leží nad pozadím a pod knihami, na doskách políc sa nekreslí. */
+/* Back wall of the shelf: the pattern lies above the background and under the books; it is not drawn on the shelf boards. */
 [data-wall="boards"] { --wall: repeating-linear-gradient(90deg, rgba(0, 0, 0, .3) 0 2px, rgba(255, 255, 255, .07) 2px 3px, transparent 3px 44px); }
 [data-wall="bricks"] { --wall: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='44'%3E%3Cpath d='M0 1h56M0 23h56M1 0v22M29 22v22' stroke='%23000' stroke-opacity='.32' stroke-width='2' fill='none'/%3E%3Cpath d='M0 3h56M0 25h56' stroke='%23fff' stroke-opacity='.07' stroke-width='1' fill='none'/%3E%3C/svg%3E"); }
 [data-wall="dots"] { --wall: radial-gradient(circle, rgba(255, 255, 255, .2) 0 2.4px, transparent 3px) 0 0 / 26px 26px; }
@@ -162,7 +164,7 @@ body.shelf-room[data-shelf-wood="rose"] { --room-bg: #35201f; }
 .spine-shelf[data-lights="sunset"]::before { --l1: #ff9a5a; --l2: #ff6f91; --l3: #ffc75f; --l4: #ff8066; }
 .spine-shelf[data-lights="forest"]::before { --l1: #9be564; --l2: #ffd166; --l3: #6fcf97; --l4: #e9f5a1; }
 .spine-shelf[data-lights="violet"]::before { --l1: #c9a7ff; --l2: #9d7bff; --l3: #f0c6ff; --l4: #7fb0ff; }
-/* Prepínače v záložke Knihy: riadok s obrázkom, popisom a posuvným prepínačom. */
+/* Switches in the Books tab: a row with a picture, a description and a sliding switch. */
 .look-switches { display: grid; gap: 10px; }
 .look-switch { display: grid; grid-template-columns: 56px minmax(0, 1fr) 50px; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: var(--b-fffefa); color: var(--t-242822); font: inherit; text-align: left; cursor: pointer; }
 .look-switch[aria-checked="true"] { border-color: var(--l-49624d); background: var(--b-edf2e9); }
@@ -182,10 +184,10 @@ body.shelf-room[data-shelf-wood="rose"] { --room-bg: #35201f; }
 .look-picture-even i { height: 30px !important; }
 body.shelf-editing .fab-add { display: none; }
 body.shelf-editing main { padding-bottom: 380px; }
-/* Pri úprave poličky sa kniha pod prstom nedvíha ako pri otváraní; len sa jemne zvýrazní. */
+/* While the shelf is edited the book under the finger does not lift as when opening; it is only lightly highlighted. */
 .spine-shelf.is-editing .spine { cursor: pointer; }
 body.shelf-room #shelf-view .shelf-chip[aria-pressed="true"] span { background: rgba(0, 0, 0, .14); color: inherit; }
-/* Miestnosť s knižnicou: v 3D pohľade je polička cez celú obrazovku a ovládanie je súčasťou knižnice. */
+/* Library room: in the 3D view the shelf fills the screen and the controls are part of the library. */
 body.shelf-room { --room-bg: #3a2a1c; --room-ink: #fff4e2; --room-soft: rgba(255, 244, 226, .68); --room-glass: rgba(255, 244, 226, .1); --room-line: rgba(255, 244, 226, .22); }
 body.shelf-room[data-shelf-wood="walnut"] { --room-bg: #241710; }
 body.shelf-room[data-shelf-wood="white"] { --room-bg: #e9e2d4; --room-ink: #2b2622; --room-soft: rgba(43, 38, 34, .66); --room-glass: rgba(43, 38, 34, .06); --room-line: rgba(43, 38, 34, .18); }
@@ -207,7 +209,7 @@ body.shelf-room #shelf-view .spine-shelf { min-height: calc(100vh - 220px); marg
 .spine-shelf .spine.is-faceout .sp-front::after { background: linear-gradient(90deg, rgba(0, 0, 0, .35) 0, rgba(255, 255, 255, .18) 4%, transparent 9%, transparent 92%, rgba(0, 0, 0, .25)); }
 .spine-shelf .spine.is-faceout .sp-side { background: linear-gradient(180deg, var(--spine-base), var(--spine-dark)); }
 .spine-shelf .spine.is-faceout:hover, .spine-shelf .spine.is-faceout:focus-visible { transform: translateY(calc(var(--spine-h) * .045)) perspective(700px) rotateX(-9deg) translateY(-12px) translateZ(50px); }
-/* Chrbát má farbu okraja obálky a je na ňom len názov knihy (autor sa nezmestil a nedal sa čítať); tieňovanie je jemnejšie. */
+/* The spine has the colour of the cover edge and carries only the book title (the author did not fit and could not be read); the shading is softer. */
 .spine-shelf .spine-author, .b3-spine .spine-author { display: none; }
 .spine-shelf .spine-face, .b3-spine .spine-face { justify-content: center; padding: 18px 0; }
 .spine-shelf .spine-title, .b3-spine .spine-title { max-width: calc(100% - 6px); max-height: calc(100% - 38px); color: var(--spine-ink, #fffaf2); font-size: clamp(11px, calc(var(--spine-w, 30px) * .36), 15px); line-height: 1.14; text-align: center; white-space: normal; }
@@ -215,3 +217,15 @@ body.shelf-room #shelf-view .spine-shelf { min-height: calc(100vh - 220px); marg
   linear-gradient(90deg, rgba(0, 0, 0, .3) 0, rgba(0, 0, 0, .04) 12%, rgba(255, 255, 255, .2) 22%, rgba(255, 255, 255, .04) 36%, transparent 55%, rgba(0, 0, 0, .08) 80%, rgba(0, 0, 0, .34) 100%),
   linear-gradient(180deg, rgba(255, 244, 222, .12), transparent 22%, transparent 78%, rgba(0, 0, 0, .22)); }
 .spine-shelf .spine.is-moving .sp-front { box-shadow: 0 0 0 3px #ffe2aa, 0 10px 18px rgba(0, 0, 0, .5); }
+/* Style of the boards (data-grain), on top of the wood colour. The lines are drawn only in the height of the board. */
+.spine-shelf[data-grain="flat"] { --plank-a: var(--plank-b); --plank-c: var(--plank-b); --plank-d: var(--plank-b); }
+.spine-shelf[data-grain="grain"] { --plank-art: linear-gradient(180deg, transparent calc(var(--zone) + 6px), rgba(0, 0, 0, .2) calc(var(--zone) + 6px), rgba(0, 0, 0, .2) calc(var(--zone) + 7px), transparent calc(var(--zone) + 7px), transparent calc(var(--zone) + 10px), rgba(255, 255, 255, .16) calc(var(--zone) + 10px), rgba(255, 255, 255, .16) calc(var(--zone) + 11px), transparent calc(var(--zone) + 11px), transparent calc(var(--zone) + 13px), rgba(0, 0, 0, .14) calc(var(--zone) + 13px), rgba(0, 0, 0, .14) calc(var(--zone) + 14px), transparent calc(var(--zone) + 14px)); }
+.spine-shelf[data-grain="rustic"] { --plank-art: linear-gradient(180deg, transparent calc(var(--zone) + 4px), rgba(0, 0, 0, .26) calc(var(--zone) + 4px), rgba(0, 0, 0, .26) calc(var(--zone) + 5px), transparent calc(var(--zone) + 5px), transparent calc(var(--zone) + 11px), rgba(0, 0, 0, .3) calc(var(--zone) + 11px), rgba(0, 0, 0, .3) calc(var(--zone) + 12.5px), transparent calc(var(--zone) + 12.5px));
+  --plank-knots: radial-gradient(ellipse 7px 3px at 46px calc(var(--zone) + 8px), rgba(0, 0, 0, .5), transparent 100%), radial-gradient(ellipse 5px 2.5px at 148px calc(var(--zone) + 9px), rgba(0, 0, 0, .42), transparent 100%), linear-gradient(90deg, transparent 0 207px, rgba(0, 0, 0, .0) 207px); }
+.look-swatch.is-grain { background: linear-gradient(180deg, transparent 0 30px, color-mix(in srgb, var(--c) 78%, #fff) 30px, var(--c) 33px, color-mix(in srgb, var(--c) 74%, #000) 35px, color-mix(in srgb, var(--c) 60%, #000) 44px, color-mix(in srgb, var(--c) 30%, #000) 46px, transparent 46px), radial-gradient(ellipse at 50% 0, #5a4634, #2a1f16); }
+.look-swatch.is-grain[data-grain="flat"] { background: linear-gradient(180deg, transparent 0 30px, var(--c) 30px 44px, color-mix(in srgb, var(--c) 30%, #000) 44px 46px, transparent 46px), radial-gradient(ellipse at 50% 0, #5a4634, #2a1f16); }
+.look-swatch.is-grain[data-grain="grain"] { background: linear-gradient(180deg, transparent 0 35px, rgba(0, 0, 0, .28) 35px 36px, transparent 36px 39px, rgba(255, 255, 255, .28) 39px 40px, transparent 40px 42px, rgba(0, 0, 0, .22) 42px 43px, transparent 43px), linear-gradient(180deg, transparent 0 30px, color-mix(in srgb, var(--c) 78%, #fff) 30px, var(--c) 33px, color-mix(in srgb, var(--c) 60%, #000) 44px, color-mix(in srgb, var(--c) 30%, #000) 46px, transparent 46px), radial-gradient(ellipse at 50% 0, #5a4634, #2a1f16); }
+.look-swatch.is-grain[data-grain="rustic"] { background: radial-gradient(ellipse 7px 3px at 30% 38px, rgba(0, 0, 0, .55), transparent 100%), linear-gradient(180deg, transparent 0 34px, rgba(0, 0, 0, .32) 34px 35px, transparent 35px 41px, rgba(0, 0, 0, .36) 41px 42.5px, transparent 42.5px), linear-gradient(180deg, transparent 0 30px, color-mix(in srgb, var(--c) 78%, #fff) 30px, var(--c) 33px, color-mix(in srgb, var(--c) 60%, #000) 44px, color-mix(in srgb, var(--c) 30%, #000) 46px, transparent 46px), radial-gradient(ellipse at 50% 0, #5a4634, #2a1f16); }
+/* Figures are drawn pictures (js/features/shelf-figures.js), not emoji. */
+.shelf-decor svg { display: block; width: 46px; height: 50px; }
+.decor-grid button svg { width: 38px; height: 41px; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .22)); }

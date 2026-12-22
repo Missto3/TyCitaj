@@ -80,7 +80,7 @@
   .sync-conflict-actions .button { width: 100%; min-height: 42px; }
 }
 .martinus-sync { margin-top: 12px; }
-/* Profil */
+/* Profile */
 .profile-content { gap: 14px; }
 .profile-card { padding: 16px; border-radius: 18px; }
 .profile-avatar { width: 60px; height: 60px; flex-basis: 60px; }
@@ -120,7 +120,7 @@
   .profile-row-actions { flex-wrap: wrap; }
   .profile-row-actions .button, .profile-row-actions select { flex: 1 1 130px; }
 }
-/* ---- Profil: zbalené záznamy ---- */
+/* ---- Profile: collapsed entries ---- */
 .profile-collapse { display: flex; width: 100%; min-height: 44px; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
 .profile-collapse-title { flex: 1; font: 600 18px "Playfair Display", serif; }
 .profile-collapse small { color: var(--t-81847b); font-size: 12px; }
@@ -130,13 +130,13 @@
 .profile-row-select .dd { flex: 1 1 auto; width: 100%; }
 .profile-row-select .dd-trigger { min-height: 46px; font-size: 14px; }
 .profile-row-select .dd-menu { max-height: 240px; }
-/* ---- Vzhľad a jazyk ---- */
+/* ---- Appearance and language ---- */
 .theme-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
 .theme-swatch { display: grid; width: 44px; height: 44px; place-items: center; padding: 0; border: 2px solid transparent; border-radius: 50%; background: transparent; transition: transform .12s; }
 .theme-swatch span { display: block; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--s-24282218); }
 .theme-swatch:hover { transform: scale(1.06); }
 .theme-swatch[aria-checked="true"] { border-color: var(--t-49624d); }
-/* ---- Načítanie údajov: nenájdené tituly ---- */
+/* ---- Data lookup: titles not found ---- */
 .sync-missing { margin-top: 10px; }
 .sync-missing summary { display: flex; min-height: 44px; align-items: center; color: var(--t-a04c3f); font-size: 13px; font-weight: 700; cursor: pointer; }
 .sync-missing p { margin: 0 0 8px; color: var(--t-81847b); font-size: 12px; line-height: 1.45; }

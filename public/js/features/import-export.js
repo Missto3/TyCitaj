@@ -1,7 +1,6 @@
 // Library export and import (JSON, CSV, Bookmory).
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./passage-ocr.js"; // load order, see docs/ARCHITECTURE.md
 import { $ } from "../core/dom.js";
 import { translateUi } from "../core/i18n.js";
 import { importConfirmDialog } from "../core/elements.js";
@@ -17,8 +16,8 @@ import { sameBookIdentity } from "./library-repair.js";
 import { persistTimer } from "./reading-timer.js";
 import { loadBooks } from "../app/render.js";
 
-// Android appka: blob odkaz WebView nestiahne, súbor uloží natívne okno "Uložiť ako".
-// Vráti true, keď je uložený; staršie APK bez tejto funkcie spadne späť na bežné stiahnutie.
+// Android app: the WebView does not download a blob link, the native "Save as" window saves the file.
+// Returns true when it is saved; an older APK without this function falls back to a plain download.
 async function saveFileNatively(blob, filename) {
   const android = window.TycitajAndroid;
   if (!android || typeof android.saveFile !== "function") return false;
@@ -38,7 +37,7 @@ async function saveFileNatively(blob, filename) {
   return Boolean(result && result.saved) || "cancelled";
 }
 
-// Prehliadač s oknom „Uložiť ako“ (Chrome, Edge na počítači): vieme, či používateľ súbor naozaj uložil.
+// A browser with a "Save as" window (Chrome, Edge on a computer): we know whether the user really saved the file.
 async function saveFileWithPicker(blob, filename) {
   if (typeof window.showSaveFilePicker !== "function" || window.self !== window.top) return false;
   const extension = filename.slice(filename.lastIndexOf("."));
@@ -101,7 +100,7 @@ async function exportLibrary() {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    // Pri bežnom stiahnutí prehliadač nepovie, či ho používateľ nezrušil: hláška to netvrdí.
+    // With a plain download the browser does not say whether the user cancelled it: the message does not claim it.
     showToast(`Export ${format.toUpperCase()} pripravený · ${count} kníh. Ak si sťahovanie potvrdil, nájdeš ho v stiahnutých súboroch.`);
   } catch (error) {
     showToast(`Zálohu sa nepodarilo vytvoriť: ${error.message}`);
@@ -119,7 +118,7 @@ async function fileToBase64(file) {
   return btoa(binary);
 }
 
-// CSV podľa RFC 4180: úvodzovky, čiarky a nové riadky vnútri poľa, BOM na začiatku.
+// CSV by RFC 4180: quotes, commas and new lines inside a field, BOM at the start.
 function parseCsv(text) {
   const rows = [];
   let row = [];
@@ -146,8 +145,8 @@ function parseCsv(text) {
   return rows.filter((cells) => cells.some((cell) => cell.trim()));
 }
 
-// Knihy z CSV exportu TyCitaj, Goodreads alebo StoryGraph. Kniha, ktorá už v knižnici je
-// (rovnaké ISBN alebo názov a autor), si ponechá záznamy čítania, obálku a ďalšie údaje.
+// Books from a CSV export of TyCitaj, Goodreads or StoryGraph. A book that is already in the library
+// (same ISBN or title and author) keeps its reading entries, cover and other data.
 function booksFromCsv(text) {
   const rows = parseCsv(text);
   if (rows.length < 2) throw new Error("CSV súbor neobsahuje žiadne knihy.");
@@ -157,7 +156,7 @@ function booksFromCsv(text) {
   if (titleColumn === undefined) throw new Error("CSV súbor nemá stĺpec „Title“.");
   const at = (cells, ...names) => {
     const index = column(...names);
-    // Goodreads píše ISBN ako ="9788…", aby ho Excel neskrátil.
+    // Goodreads writes the ISBN as ="9788…" so that Excel does not shorten it.
     return index === undefined ? "" : String(cells[index] || "").trim().replace(/^="?(.*?)"?$/, "$1").trim();
   };
   const toIso = (value) => {
@@ -206,7 +205,7 @@ function booksFromCsv(text) {
     const reviewColumn = column("My Review", "Review");
     const review = reviewColumn === undefined ? "" : String(cells[reviewColumn] || "");
     if (review.trim()) book.notes = review;
-    // Pri Goodreads sú v "Bookshelves" vlastné poličky, žánre sú len v exporte TyCitaj.
+    // In Goodreads "Bookshelves" holds the user's shelves; genres are only in the TyCitaj export.
     const genres = tycitajColumns ? at(cells, "Bookshelves") : at(cells, "Tags");
     if (genres) book.genres = genres.split(",").map((genre) => genre.trim()).filter(Boolean).slice(0, 10);
     const tags = at(cells, "Štítky");
@@ -219,7 +218,7 @@ function booksFromCsv(text) {
     else if (owned === "yes") book.ownership = "Vlastním";
     const link = at(cells, "Odkaz");
     if (/^https?:\/\//i.test(link)) book.martinusUrl = link;
-    // Najprv názov a autor, potom ISBN; jedna kniha z knižnice sa priradí najviac raz.
+    // First title and author, then ISBN; one book from the library is matched at most once.
     const candidates = [byTitle.get(key(title, author)), cleanIsbn(isbn) && byIsbn.get(cleanIsbn(isbn))];
     const existing = candidates.find((candidate) => candidate && !usedIds.has(candidate.id));
     if (!existing) return book;
@@ -233,7 +232,7 @@ function booksFromCsv(text) {
 
 async function prepareLibraryImport(file) {
   if (!file) return;
-  // Typ súboru sa určuje podľa obsahu: záloha z Bookmory je ZIP archív bez ohľadu na príponu.
+  // The file type is decided by content: a Bookmory backup is a ZIP archive whatever its extension.
   const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
   const isBookmory = head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04;
   const maxSize = (isBookmory ? 8 : 12) * 1024 * 1024;
@@ -268,7 +267,7 @@ async function prepareLibraryImport(file) {
         const csv = booksFromCsv(text);
         parsed = csv.books;
         const fresh = csv.books.length - csv.matched;
-        // CSV nenesie záznamy čítania; pri knihách, ktoré už v knižnici sú, sa zachovajú.
+        // CSV carries no reading entries; for books already in the library they are kept.
         csvNote = fresh ? ` ${translateUi(`CSV neobsahuje záznamy čítania: ${csv.matched} kníh z knižnice si ich ponechá, ${fresh} nových bude bez nich.`)}` :
           ` ${translateUi("Záznamy čítania pri knihách z knižnice zostanú zachované.")}`;
       } else {
@@ -298,7 +297,7 @@ async function prepareLibraryImport(file) {
   }
 }
 
-// Import bez mazania: pridajú sa len knihy, ktoré v knižnici ešte nie sú (podľa ISBN alebo názvu a autora).
+// Import without deleting: only books that are not in the library yet are added (by ISBN or title and author).
 async function importNewBooksOnly() {
   const button = $("#import-merge");
   if (button.disabled) return;
@@ -349,7 +348,7 @@ async function importNewBooksOnly() {
 
 async function importLibrary() {
   const button = $("#import-confirm-accept");
-  // Dvojité ťuknutie nesmie spustiť import dvakrát.
+  // A double tap must not start the import twice.
   if (button.disabled) return;
   if (!pendingImportFormat || pendingImportPayload === null) {
     return showToast("Najprv vyber platnú JSON, CSV alebo Bookmory zálohu.");
@@ -365,7 +364,7 @@ async function importLibrary() {
   const importFormat = pendingImportFormat;
   let importPayload = pendingImportPayload;
   try {
-    // Knižnica na Drive: Bookmory sa na serveri len rozbalí, knihy sa uložia v zariadení.
+    // Library on Drive: the server only unpacks Bookmory, the books are stored in the device.
     if (driveMode && importFormat === "bookmory") {
       const parsed = await api("/api/files/import", {
         method: "POST",
@@ -398,39 +397,42 @@ async function importLibrary() {
   }
 }
 
-$("#export-library").addEventListener("click", exportLibrary);
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupImportExport() {
+  $("#export-library").addEventListener("click", exportLibrary);
 
-$("#import-library").addEventListener("click", () => $("#library-import-file").click());
+  $("#import-library").addEventListener("click", () => $("#library-import-file").click());
 
-$("#library-import-file").addEventListener("change", (event) => {
-  const file = event.target.files[0];
-  void prepareLibraryImport(file);
-});
-
-$("#import-confirm-close").addEventListener("click", () => importConfirmDialog.close());
-
-$("#import-confirm-cancel").addEventListener("click", () => importConfirmDialog.close());
-
-importConfirmDialog.addEventListener("close", () => {
-  setPendingImportFormat("");
-  setPendingImportPayload(null);
-  $("#library-import-file").value = "";
-});
-
-$("#import-confirm-accept").addEventListener("click", importLibrary);
-
-$("#export-format-switch").addEventListener("click", (event) => {
-  const option = event.target.closest("[data-export-format]");
-  if (!option) return;
-  $("#export-format").value = option.dataset.exportFormat;
-  $("#export-format-hint").textContent = {
-    json: "JSON: úplná záloha TyCitaj vrátane čítacích záznamov.",
-    csv: "CSV: tabuľka pre Excel; stĺpce poznajú aj Goodreads a StoryGraph.",
-    zip: "ZIP: archív s databázou a obálkami pre mobilné čitateľské aplikácie."
-  }[option.dataset.exportFormat];
-  document.querySelectorAll("[data-export-format]").forEach((button) => {
-    button.setAttribute("aria-checked", String(button === option));
+  $("#library-import-file").addEventListener("change", (event) => {
+    const file = event.target.files[0];
+    void prepareLibraryImport(file);
   });
-});
 
-$("#import-merge").addEventListener("click", () => { void importNewBooksOnly(); });
+  $("#import-confirm-close").addEventListener("click", () => importConfirmDialog.close());
+
+  $("#import-confirm-cancel").addEventListener("click", () => importConfirmDialog.close());
+
+  importConfirmDialog.addEventListener("close", () => {
+    setPendingImportFormat("");
+    setPendingImportPayload(null);
+    $("#library-import-file").value = "";
+  });
+
+  $("#import-confirm-accept").addEventListener("click", importLibrary);
+
+  $("#export-format-switch").addEventListener("click", (event) => {
+    const option = event.target.closest("[data-export-format]");
+    if (!option) return;
+    $("#export-format").value = option.dataset.exportFormat;
+    $("#export-format-hint").textContent = {
+      json: "JSON: úplná záloha TyCitaj vrátane čítacích záznamov.",
+      csv: "CSV: tabuľka pre Excel; stĺpce poznajú aj Goodreads a StoryGraph.",
+      zip: "ZIP: archív s databázou a obálkami pre mobilné čitateľské aplikácie."
+    }[option.dataset.exportFormat];
+    document.querySelectorAll("[data-export-format]").forEach((button) => {
+      button.setAttribute("aria-checked", String(button === option));
+    });
+  });
+
+  $("#import-merge").addEventListener("click", () => { void importNewBooksOnly(); });
+}

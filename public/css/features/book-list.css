@@ -17,7 +17,7 @@
 .book-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr)); gap: 13px; }
 .book-list-card { position: relative; display: grid; min-width: 0; min-height: 112px; grid-template-columns: 58px minmax(0, 1fr) 40px; align-items: center; gap: 13px; padding: 13px 15px; border: 1px solid var(--l-e9e6de); border-radius: 13px; background: var(--b-fffefa); box-shadow: 0 3px 11px var(--s-363c3008); transition: border-color .16s, box-shadow .16s, transform .16s; }
 .book-list-card:hover { border-color: var(--l-d3ddce); box-shadow: 0 8px 20px var(--s-363c3010); transform: translateY(-1px); }
-/* Zoznam bez kariet: obyčajné riadky oddelené linkou. */
+/* A list without cards: plain rows separated by a line. */
 .book-list { gap: 0 24px !important; }
 .book-list-card, .book-list-card.is-read, .book-list-card.is-reading { min-height: 0; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--l-e9e6de); border-radius: 0; background: transparent; box-shadow: none; }
 .book-list-card:hover { border-color: var(--l-e9e6de); background: var(--b-f4f2ec); box-shadow: none; transform: none; }
@@ -55,7 +55,7 @@
   .book-list-copy h3 { font-size: 14px; }
 }
 .bulk-chip[aria-pressed="true"] { border-color: var(--l-49624d); background: var(--b-49624d); color: var(--t-ffffff); }
-/* Všetky knihy: filtre */
+/* All books: filters */
 .list-toolbar { display: grid; gap: 10px; margin: 0 0 10px; }
 .list-toolbar:not(.is-filters-open) .list-filters { display: none; }
 .list-toolbar.is-filters-open .list-filters { padding: 14px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: var(--b-fffefa); }
@@ -100,5 +100,7 @@
 .bulk-dialog .timer-edit-form label.bulk-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 400; }
 .book-list-tag.is-loan, .bd-chip.is-loan { background: var(--b-faf0dc); color: var(--t-8a6420); }
 .book-list-tag.is-late, .bd-chip.is-late { background: var(--b-ead9d4); color: var(--t-8d4a3e); }
-/* Všetky knihy: rovnaké odsadenie každého riadku (mobilné pravidlo .book-list-card ho inak prepísalo pri knihách bez stavu). */
+/* All books: the same indent for every row (the mobile rule .book-list-card otherwise overrode it for books without a status). */
 .book-list .book-list-card { padding: 12px 2px; }
+/* A row off the screen is not laid out or painted. */
+.book-list-card { content-visibility: auto; contain-intrinsic-block-size: auto 112px; }

@@ -1,7 +1,6 @@
 // All books list: filters, selection and bulk edit.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./shelf-sharing.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import { books, customShelves } from "../core/state.js";
 import { showToast } from "../core/toast.js";
@@ -19,10 +18,10 @@ import { loadBooks, render } from "../app/render.js";
 
 export let listFilters = { search: "", status: "", genre: "", ownership: "", format: "", sort: "activity" };
 
-// Ďalšie filtre podľa detailov knihy (výpožičky, hodnotenie, rok dočítania, poznámky); v paneli sú zbalené.
+// More filters by book details (loans, rating, year finished, notes); they are collapsed in the panel.
 const LIST_EXTRA_FILTERS = [["list-filter-person", "person"], ["list-filter-due", "due"], ["list-filter-rating", "rating"], ["list-filter-year", "year"], ["list-filter-notes", "notes"]];
 
-// Zhoda knihy s filtrami Všetkých kníh; "skip" vynechá jeden filter (počty pri jeho možnostiach).
+// Whether a book matches the All books filters; "skip" leaves one filter out (for the counts next to its options).
 function listBookMatcher(skip = "") {
   const search = foldText(listFilters.search.trim());
   return (book) => {
@@ -60,7 +59,7 @@ function listBookMatcher(skip = "") {
 export function filteredListBooks() {
   const filtered = books.filter(listBookMatcher());
   const byText = (key) => (left, right) => String(left[key] || "").localeCompare(String(right[key] || ""), "sk");
-  // Knihy bez termínu vrátenia idú na koniec.
+  // Books without a due date go last.
   const dueRank = (book) => {
     const loan = loanInfo(book);
     return loan && loan.days !== null ? loan.days : 1e9;
@@ -78,7 +77,7 @@ export function filteredListBooks() {
 }
 
 export function renderListFilterOptions() {
-  // Počty rešpektujú ostatné aktívne filtre: číslo v zátvorke = koľko kníh sa po výbere ukáže.
+  // Counts respect the other active filters: the number in brackets = how many books will show after the choice.
   const counts = new Map();
   let withoutGenre = 0;
   const genreExists = new Set();
@@ -91,7 +90,7 @@ export function renderListFilterOptions() {
     for (const genre of genres) counts.set(genre, (counts.get(genre) || 0) + 1);
   }
   if (listFilters.genre && listFilters.genre !== "__none__" && !genreExists.has(listFilters.genre)) listFilters.genre = "";
-  // Vybraný žáner ostáva v zozname, aj keď mu ostatné filtre nenechali žiadnu knihu.
+  // The chosen genre stays in the list even when the other filters left it no book.
   if (listFilters.genre && listFilters.genre !== "__none__" && !counts.has(listFilters.genre)) counts.set(listFilters.genre, 0);
   const options = [...counts.entries()].sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0], "sk"));
   const html = `<option value="">Všetky žánre</option>${options.map(([genre, count]) =>
@@ -124,7 +123,7 @@ export function renderListFilterOptions() {
   }
   tagSelect.value = listFilters.tag || "";
   tagSelect.closest(".list-filter").hidden = !tagExists.size;
-  // Ďalšie filtre: osoby z aktuálnych výpožičiek a roky dočítania podľa kníh v knižnici.
+  // More filters: people from current loans and years finished from the books in the library.
   const fillOptions = (selector, first, entries) => {
     const optionsHtml = `<option value="">${first}</option>${entries.map(([value, text]) => `<option value="${escapeHtml(value)}">${escapeHtml(text)}</option>`).join("")}`;
     const element = $(selector);
@@ -151,7 +150,7 @@ export function renderListFilterOptions() {
     $(`#${id}`).classList.toggle("is-active", Boolean(listFilters[key]));
     syncDropdown($(`#${id}`));
   }
-  // Aktívny ďalší filter nesmie ostať schovaný v zbalenej časti.
+  // An active extra filter must not stay hidden in the collapsed part.
   if (LIST_EXTRA_FILTERS.some(([, key]) => listFilters[key])) $("#list-filters").classList.add("is-more");
   $("#list-more-toggle").setAttribute("aria-expanded", String($("#list-filters").classList.contains("is-more")));
   $("#list-filter-status").value = listFilters.status;
@@ -162,7 +161,7 @@ export function renderListFilterOptions() {
     $(`#${id}`).classList.toggle("is-active", Boolean(listFilters[key]));
   }
   $("#list-filter-reset").hidden = !(listFilters.search || listFilters.status || listFilters.genre || listFilters.ownership || listFilters.format || listFilters.tag || LIST_EXTRA_FILTERS.some(([, key]) => listFilters[key]));
-  // Filtre sú zbalené za tlačidlom; počet aktívnych je vidno aj v zbalenom stave.
+  // Filters are collapsed behind a button; the number of active ones shows in the collapsed state too.
   const activeFilters = ["status", "genre", "ownership", "format", "tag", ...LIST_EXTRA_FILTERS.map(([, key]) => key)].filter((key) => listFilters[key]).length;
   $("#list-filter-count").hidden = !activeFilters;
   $("#list-filter-count").textContent = activeFilters ? String(activeFilters) : "";
@@ -170,7 +169,7 @@ export function renderListFilterOptions() {
   ["list-filter-status", "list-filter-genre", "list-filter-ownership", "list-filter-format", "list-filter-tag", "list-sort"].forEach((id) => syncDropdown($(`#${id}`)));
 }
 
-// ---- Hromadná úprava vo Všetkých knihách: výber kníh a pridanie alebo odobratie štítka či poličky ----
+// ---- Bulk edit in All books: pick books and add or remove a tag or shelf ----
 export let listSelect = null;
 
 let bulkMode = "add";
@@ -234,7 +233,7 @@ async function applyBulkTag(rawName, createShelf = false) {
       showToast(bulkMode === "add" ? `Všetky označené knihy už „${name}“ majú.` : `Žiadna z označených kníh „${name}“ nemá.`, "ok");
       return;
     }
-    // Jedno uloženie a jedno prekreslenie pre celú dávku.
+    // One save and one redraw for the whole batch.
     await withLibraryBatch(() => updateBookTags(changes));
     await loadBooks();
     showToast(bulkMode === "add" ? `„${name}“ pridané ku knihám: ${changes.length}.` : `„${name}“ odobrané z kníh: ${changes.length}.`, "ok");
@@ -243,93 +242,96 @@ async function applyBulkTag(rawName, createShelf = false) {
   }
 }
 
-$("#book-list").addEventListener("click", (event) => {
-  const details = event.target.closest("[data-book-details]");
-  if (details) {
-    openBookDetails(books.find((book) => book.id === details.dataset.bookDetails));
-    return;
-  }
-  const edit = event.target.closest("[data-edit]");
-  if (edit) openBook(books.find((book) => book.id === edit.dataset.edit));
-});
-
-$("#list-select-toggle").addEventListener("click", () => setListSelect(!listSelect));
-
-$("#list-select-done").addEventListener("click", () => setListSelect(false));
-
-$("#list-select-all").addEventListener("click", () => {
-  if (!listSelect) return;
-  const visible = filteredListBooks();
-  const all = visible.length && visible.every((book) => listSelect.has(book.id));
-  for (const book of visible) all ? listSelect.delete(book.id) : listSelect.add(book.id);
-  render();
-});
-
-$("#book-list").addEventListener("click", (event) => {
-  const target = event.target.closest("[data-select-book]");
-  if (!target || !listSelect) return;
-  const id = target.dataset.selectBook;
-  if (listSelect.has(id)) listSelect.delete(id);
-  else listSelect.add(id);
-  target.closest(".book-list-card").classList.toggle("is-selected", listSelect.has(id));
-  renderListSelectBar();
-});
-
-$("#list-select-add").addEventListener("click", () => openBulkDialog("add"));
-
-$("#list-select-remove").addEventListener("click", () => openBulkDialog("remove"));
-
-$("#bulk-close").addEventListener("click", () => $("#bulk-dialog").close());
-
-$("#bulk-options").addEventListener("click", (event) => {
-  const chip = event.target.closest("[data-bulk-tag]");
-  if (chip) void applyBulkTag(chip.dataset.bulkTag);
-});
-
-$("#bulk-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  void applyBulkTag($("#bulk-name").value, $("#bulk-shelf").checked);
-});
-
-$("#list-search").addEventListener("input", () => {
-  listFilters.search = $("#list-search").value;
-  render();
-});
-
-for (const [id, key] of [["list-filter-status", "status"], ["list-filter-genre", "genre"], ["list-filter-ownership", "ownership"], ["list-filter-format", "format"], ["list-filter-tag", "tag"], ["list-sort", "sort"]]) {
-  $(`#${id}`).addEventListener("change", () => {
-    listFilters[key] = $(`#${id}`).value;
-    render();
-  });
-}
-
-for (const [id, key] of LIST_EXTRA_FILTERS) {
-  $(`#${id}`).addEventListener("change", () => {
-    listFilters[key] = $(`#${id}`).value;
-    render();
-  });
-}
-
-$("#list-more-toggle").addEventListener("click", () => {
-  const open = !$("#list-filters").classList.contains("is-more");
-  $("#list-filters").classList.toggle("is-more", open);
-  $("#list-more-toggle").setAttribute("aria-expanded", String(open));
-});
-
-$("#list-filter-toggle").addEventListener("click", () => {
-  const toolbar = $(".list-toolbar");
-  const open = !toolbar.classList.contains("is-filters-open");
-  toolbar.classList.toggle("is-filters-open", open);
-  $("#list-filter-toggle").setAttribute("aria-expanded", String(open));
-});
-
-$("#list-filter-reset").addEventListener("click", () => {
-  listFilters = { search: "", status: "", genre: "", ownership: "", format: "", sort: listFilters.sort };
-  $("#list-search").value = "";
-  render();
-});
-
 // An imported variable is read-only: other files change these through the functions below.
 export function setListFilters(value) {
   listFilters = value;
+}
+
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupBookList() {
+  $("#book-list").addEventListener("click", (event) => {
+    const details = event.target.closest("[data-book-details]");
+    if (details) {
+      openBookDetails(books.find((book) => book.id === details.dataset.bookDetails));
+      return;
+    }
+    const edit = event.target.closest("[data-edit]");
+    if (edit) openBook(books.find((book) => book.id === edit.dataset.edit));
+  });
+
+  $("#list-select-toggle").addEventListener("click", () => setListSelect(!listSelect));
+
+  $("#list-select-done").addEventListener("click", () => setListSelect(false));
+
+  $("#list-select-all").addEventListener("click", () => {
+    if (!listSelect) return;
+    const visible = filteredListBooks();
+    const all = visible.length && visible.every((book) => listSelect.has(book.id));
+    for (const book of visible) all ? listSelect.delete(book.id) : listSelect.add(book.id);
+    render();
+  });
+
+  $("#book-list").addEventListener("click", (event) => {
+    const target = event.target.closest("[data-select-book]");
+    if (!target || !listSelect) return;
+    const id = target.dataset.selectBook;
+    if (listSelect.has(id)) listSelect.delete(id);
+    else listSelect.add(id);
+    target.closest(".book-list-card").classList.toggle("is-selected", listSelect.has(id));
+    renderListSelectBar();
+  });
+
+  $("#list-select-add").addEventListener("click", () => openBulkDialog("add"));
+
+  $("#list-select-remove").addEventListener("click", () => openBulkDialog("remove"));
+
+  $("#bulk-close").addEventListener("click", () => $("#bulk-dialog").close());
+
+  $("#bulk-options").addEventListener("click", (event) => {
+    const chip = event.target.closest("[data-bulk-tag]");
+    if (chip) void applyBulkTag(chip.dataset.bulkTag);
+  });
+
+  $("#bulk-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    void applyBulkTag($("#bulk-name").value, $("#bulk-shelf").checked);
+  });
+
+  $("#list-search").addEventListener("input", () => {
+    listFilters.search = $("#list-search").value;
+    render();
+  });
+
+  for (const [id, key] of [["list-filter-status", "status"], ["list-filter-genre", "genre"], ["list-filter-ownership", "ownership"], ["list-filter-format", "format"], ["list-filter-tag", "tag"], ["list-sort", "sort"]]) {
+    $(`#${id}`).addEventListener("change", () => {
+      listFilters[key] = $(`#${id}`).value;
+      render();
+    });
+  }
+
+  for (const [id, key] of LIST_EXTRA_FILTERS) {
+    $(`#${id}`).addEventListener("change", () => {
+      listFilters[key] = $(`#${id}`).value;
+      render();
+    });
+  }
+
+  $("#list-more-toggle").addEventListener("click", () => {
+    const open = !$("#list-filters").classList.contains("is-more");
+    $("#list-filters").classList.toggle("is-more", open);
+    $("#list-more-toggle").setAttribute("aria-expanded", String(open));
+  });
+
+  $("#list-filter-toggle").addEventListener("click", () => {
+    const toolbar = $(".list-toolbar");
+    const open = !toolbar.classList.contains("is-filters-open");
+    toolbar.classList.toggle("is-filters-open", open);
+    $("#list-filter-toggle").setAttribute("aria-expanded", String(open));
+  });
+
+  $("#list-filter-reset").addEventListener("click", () => {
+    listFilters = { search: "", status: "", genre: "", ownership: "", format: "", sort: listFilters.sort };
+    $("#list-search").value = "";
+    render();
+  });
 }

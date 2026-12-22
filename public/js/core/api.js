@@ -1,7 +1,6 @@
 // api(): one entry point for server and local library requests.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./drive-sync.js"; // load order, see docs/ARCHITECTURE.md
 import { currentAccount, offlineStorageAvailable } from "./state.js";
 import { queueBookMutation, readOfflineBooks } from "./offline-queue.js";
 import { driveMode, isLocalLibraryRequest, localLibrary, localLibraryApi } from "./drive-sync.js";

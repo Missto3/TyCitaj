@@ -1,7 +1,6 @@
 // Recovery of lost books and merging of duplicate books.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./account.js"; // load order, see docs/ARCHITECTURE.md
 import {
   currentAccount, demoMode, recoveringBooks, selectedBookId, setRecoveringBooks, setSelectedBookId, timer
 } from "../core/state.js";
@@ -14,7 +13,7 @@ import { api } from "../core/api.js";
 import { persistTimer } from "./reading-timer.js";
 import { featuredBookId, setFeaturedBookId } from "./now-reading.js";
 
-// ---- Obnova kníh, ktoré zmizli pri zlúčení kníh s rovnakým ID (presun na Drive, december 2026) ----
+// ---- Recovery of books that vanished when books with the same ID were merged (move to Drive, December 2026) ----
 
 export function sameBookIdentity(left, right) {
   const leftIsbn = String(left.isbn || "").toUpperCase().replace(/[^0-9X]/g, "");
@@ -24,7 +23,7 @@ export function sameBookIdentity(left, right) {
     normalizeLocalDuplicateText(left.author) === normalizeLocalDuplicateText(right.author);
 }
 
-// Staršie verzie library.json na Drive (Drive si pamätá históriu verzií súboru).
+// Older versions of library.json on Drive (Drive keeps the version history of the file).
 // "pick" chooses which revisions to read: the newest 30 by default.
 async function driveRevisionBooks(pick = (list) => list.slice(-30)) {
   if (!localLibrary.driveFileId) return [];
@@ -40,14 +39,14 @@ async function driveRevisionBooks(pick = (list) => list.slice(-30)) {
       const data = JSON.parse(await download.text());
       if (data && Array.isArray(data.books)) result.push(data.books);
     } catch {
-      // Poškodená verzia sa preskočí.
+      // A damaged version is skipped.
     }
   }
   return result;
 }
 
-// Kniha zo zálohy chýba, ak ju knižnica nemá (podľa ID ani podľa názvu, autora a ISBN) a používateľ ju nevymazal.
-// Knihy, ktoré mali v zálohe rovnaké ID ako iná kniha, sa porovnávajú len podľa názvu, autora a ISBN.
+// A book from the backup is missing if the library does not have it (by ID or by title, author and ISBN) and the user did not delete it.
+// Books that shared an ID with another book in the backup are compared only by title, author and ISBN.
 function findLostBooks(sources) {
   const current = localLibrary.books;
   const deleted = localLibrary.deleted || {};
@@ -199,8 +198,8 @@ export async function repairCompletionDates(manual = false) {
   }
 }
 
-// ---- Duplicitné knihy: rovnaký názov a k tomu rovnaký autor alebo ISBN ----
-// Vznikajú napr. keď sa do knižnice na Drive pridá stará kópia knižnice zo servera s inými ID.
+// ---- Duplicate books: same title plus the same author or ISBN ----
+// They appear for example when an old copy of the library from the server, with other IDs, is added to the library on Drive.
 let duplicateCheckDone = false;
 
 function duplicateBookGroups(list) {
@@ -228,8 +227,8 @@ function duplicateBookGroups(list) {
   return [...groups.values()].filter((group) => group.length > 1);
 }
 
-// Ostane naposledy upravená kópia (pri zhode tá s viac údajmi).
-// Prázdne polia sa doplnia z ostatných kópií, záznamy čítania a štítky sa spoja bez opakovania.
+// The copy edited last stays (on a tie the one with more data).
+// Empty fields are filled from the other copies; reading entries and tags are joined without repeats.
 function mergeBookCopies(group) {
   const empty = (value) => value === undefined || value === null || value === "" || (Array.isArray(value) && !value.length);
   const richness = (book) => Object.values(book).filter((value) => !empty(value)).length + (book.sessions || []).length * 2 + (book.completedAt ? 5 : 0);
@@ -279,7 +278,7 @@ export async function mergeDuplicateBooks(manual = false) {
     for (const book of removed) movedTo.set(book.id, merged.id);
   }
   localLibrary.books = localLibrary.books.filter((book) => !movedTo.has(book.id)).map((book) => replacement.get(book.id) || book);
-  // Náhrobok zmaže kópiu aj na ostatných zariadeniach pri ich synchronizácii.
+  // The tombstone deletes the copy on the other devices too when they sync.
   for (const id of movedTo.keys()) localLibrary.deleted[id] = now;
   if (movedTo.has(timer.bookId)) {
     timer.bookId = movedTo.get(timer.bookId);

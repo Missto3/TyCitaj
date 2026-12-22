@@ -66,10 +66,10 @@ textarea.form-control { min-height: 74px; resize: vertical; }
 @media (max-width: 400px) {
   .actions { gap: 5px; }
 }
-/* Pevné krajné stĺpce: názov ostane v strede aj vtedy, keď je pravé tlačidlo skryté. */
-/* Android appka odsadzuje obsah od stavového riadku natívne, preto sa tu výrez nepripočíta druhýkrát. */
+/* Fixed outer columns: the title stays in the middle even when the right button is hidden. */
+/* The Android app insets the content from the status bar natively, so the cutout is not added a second time here. */
 html { --safe-top: env(safe-area-inset-top, 0px); }
-/* Zjednotený vzhľad: tlačidlá, okná, formuláre */
+/* Unified look: buttons, dialogs, forms */
 .button { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 13px; transition: transform .1s, border-color .15s, background .15s; }
 .button:active { transform: scale(.97); }
 .button.danger-fill { border-color: var(--l-b5594b); background: var(--b-b5594b); color: var(--t-ffffff); }
@@ -82,19 +82,24 @@ html { --safe-top: env(safe-area-inset-top, 0px); }
 .form-control { min-height: 46px; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
 textarea.form-control { min-height: 96px; }
 .field-help { font-size: 12px; }
-/* Ikony v tlačidlách */
+/* Icons in buttons */
 .button svg { width: 17px; height: 17px; flex: 0 0 auto; fill: currentColor; }
-/* Prepínač a výbery */
+/* Switch and choices */
 .segmented { display: inline-grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 3px; padding: 3px; border: 1px solid var(--l-e9e6de); border-radius: 14px; background: var(--b-f0eee7); }
 .segmented button { min-height: 38px; min-width: 56px; padding: 0 14px; border: 0; border-radius: 11px; background: transparent; color: var(--t-5d6257); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background .15s, color .15s; }
 .segmented button[aria-checked="true"] { background: var(--b-fffefa); color: var(--t-49624d); box-shadow: 0 2px 6px var(--s-24282218); }
 @media (max-width: 600px) {
   .segmented { display: grid; width: 100%; }
 }
-/* Jednotná sada ikon */
+/* One icon set */
 .ui-icon { display: block; width: 1.2em; height: 1.2em; flex: 0 0 auto; }
 .status-icon { display: inline-grid; place-items: center; font-size: 12px; }
 .status-icon .ui-icon { width: 13px; height: 13px; }
-/* ---- Stavy: nedočítané ---- */
+/* ---- States: did not finish ---- */
 .status.dnf { background: var(--b-ead9d4); color: var(--t-8d4a3e); }
 html, body { overflow-x: clip; }
+
+/* Resting (core/rest.js): no touch for a while, so decorative motion stops and the phone can stop drawing frames.
+   The lights on the 3D shelf twinkle in steps for the same reason: a smooth fade redraws the whole shelf 60 times a second. */
+.is-resting .spine-shelf[data-lights]::before, .is-resting .now-live-dot, .is-resting .timer-state-dot, .is-resting .timer-display,
+.is-resting .reading-screen-cover, .is-resting .reading-screen-state::before { animation-play-state: paused !important; }

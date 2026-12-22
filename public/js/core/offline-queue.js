@@ -1,7 +1,6 @@
 // Offline cache, queued changes, sync status and service worker registration.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./book-model.js"; // load order, see docs/ARCHITECTURE.md
 import { $ } from "./dom.js";
 import { uiLocale } from "./i18n.js";
 import {
@@ -56,9 +55,9 @@ export function renderSyncBanner(message, state, showRetry, showConflicts, showD
   banner.hidden = !message;
 }
 
-// Stav Google Drive v Nastaveniach: kedy sa naposledy synchronizovalo a odkaz na priečinok.
+// Google Drive status in Settings: when the last sync was and a link to the folder.
 export function renderDriveSyncRow() {
-  // Tlačidlo na hľadanie stratených kníh je v častých otázkach, nie v riadku Google Drive.
+  // The button that looks for lost books is in the FAQ, not in the Google Drive row.
   const recover = $("#drive-recover");
   if (recover) {
     recover.hidden = !driveMode || !localLibrary || demoMode;
@@ -306,7 +305,7 @@ export async function queueBookMutation(url, options) {
       const input = parseBookPayload(options);
       const updatedBook = makeLocalBook(input, existingBook);
       const duplicate = findLocalDuplicate(updatedBook, updatedBook.id);
-      // Úprava (napr. uloženie čítania) nesmie zlyhať na duplicite, ktorá v knižnici už bola; blokuje sa len nová.
+      // An edit (such as saving a reading) must not fail on a duplicate that was already in the library; only a new one is blocked.
       if (duplicate && duplicate !== findLocalDuplicate(existingBook, existingBook.id)) throw new Error(`Kniha „${duplicate.title}“ už v knižnici existuje.`);
       responseBook = updatedBook;
       nextBooks[index] = updatedBook;
@@ -462,30 +461,33 @@ export async function registerServiceWorker() {
   await updateSyncStatus();
 }
 
-$("#sync-retry").addEventListener("click", async () => {
-  if (driveMode) {
-    setDriveStatus("");
-    await driveSync();
-    return;
-  }
-  try {
-    const pending = await getPendingChanges();
-    if (pending.some((item) => item.error && /prihlás|session|reláci/i.test(item.error))) {
-      window.location.href = "/auth/google";
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupOfflineQueue() {
+  $("#sync-retry").addEventListener("click", async () => {
+    if (driveMode) {
+      setDriveStatus("");
+      await driveSync();
       return;
     }
-    for (const item of pending) {
-      if (item.error) {
-        delete item.error;
-        await offlineStore.putOutbox(item);
+    try {
+      const pending = await getPendingChanges();
+      if (pending.some((item) => item.error && /prihlás|session|reláci/i.test(item.error))) {
+        window.location.href = "/auth/google";
+        return;
       }
+      for (const item of pending) {
+        if (item.error) {
+          delete item.error;
+          await offlineStore.putOutbox(item);
+        }
+      }
+      setSyncLastError("");
+      await syncPendingChanges();
+      await loadBooks();
+    } catch (error) {
+      showToast(`Synchronizáciu sa nepodarilo spustiť: ${error.message}`);
     }
-    setSyncLastError("");
-    await syncPendingChanges();
-    await loadBooks();
-  } catch (error) {
-    showToast(`Synchronizáciu sa nepodarilo spustiť: ${error.message}`);
-  }
-});
+  });
 
-window.addEventListener("offline", () => { void updateSyncStatus(); });
+  window.addEventListener("offline", () => { void updateSyncStatus(); });
+}

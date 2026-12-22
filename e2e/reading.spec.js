@@ -79,3 +79,24 @@ for (const mode of ["light", "dark"]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("the end page cannot go below the page the reading started on", async ({ page }) => {
+  const errors = await openDemo(page);
+  await openReadingScreen(page);
+  await setReadingMinutes(page, 15);
+  await page.locator("#reading-screen-save").click();
+  await expect(page.locator("#end-page-dialog")).toBeVisible();
+  const start = Number(await page.locator("#end-page-input").inputValue());
+  // Dragging back does nothing; dragging forward still counts from the start page.
+  await dragRuler(page, "#end-page-ruler", -150);
+  await page.waitForTimeout(400);
+  await expect(page.locator("#end-page-input")).toHaveValue(String(start));
+  await dragRuler(page, "#end-page-ruler", 100);
+  await expect(page.locator("#end-page-input")).toHaveValue(String(start + 10));
+  // A typed lower page is refused too.
+  await page.locator("#end-page-input").fill(String(start - 5));
+  await page.locator("#end-page-form button[type=submit]").click();
+  await expect(page.locator("#end-page-error")).toBeVisible();
+  await expect(page.locator("#end-page-dialog")).toBeVisible();
+  expect(errors).toEqual([]);
+});

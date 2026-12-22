@@ -1,7 +1,6 @@
 // Borrowed and lent books: labels, due banner, reminders, return.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./cover-color.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import { translateUi } from "../core/i18n.js";
 import { bookDetailsDialog } from "../core/elements.js";
@@ -15,7 +14,7 @@ import { openBookDetails } from "./book-details.js";
 import { updateLoanFields } from "./book-form.js";
 import { loadBooks } from "../app/render.js";
 
-// ---- Požičané knihy: od niekoho (vlastníctvo "Požičané") alebo niekomu (lentOut) ----
+// ---- Loans: borrowed from someone (ownership "Požičané") or lent to someone (lentOut) ----
 export function loanInfo(book) {
   const borrowed = book.ownership === "Požičané";
   const lent = book.ownership === "Vlastním" && book.lentOut === true;
@@ -25,7 +24,7 @@ export function loanInfo(book) {
   const days = Number.isFinite(dueTime) ? Math.round((dueTime - new Date(new Date().toDateString()).getTime()) / 86400000) : null;
   const who = String((borrowed ? book.loanFrom : book.lentTo) || "");
   const when = days === 0 ? "dnes" : days === 1 ? "zajtra" : days > 1 ? `o ${formatDayCount(days)}` : "";
-  // Smer musí byť jasný už z kartičky: "Vrátiť" vraciam ja, "vráti" vracajú mne.
+  // The direction must be clear from the card alone: "Vrátiť" I return, "vráti" they return to me.
   const dueText = days === null ? "" :
     borrowed ? (days < 0 ? `${formatDayCount(-days)} po termíne` : days === 0 ? "Vrátiť dnes" : days === 1 ? "Vrátiť zajtra" : `Vrátiť o ${formatDayCount(days)}`) :
       days < 0 ? (who ? `${who} mešká ${formatDayCount(-days)}` : `Mešká ${formatDayCount(-days)}`) :
@@ -42,7 +41,7 @@ export function loanInfo(book) {
   };
 }
 
-// Polička požičaných je rozdelená podľa smeru: "borrowed" mám ja od niekoho, "lent" má niekto odo mňa.
+// The loans shelf is split by direction: "borrowed" I have from someone, "lent" someone has from me.
 export function isLoanKind(book, kind) {
   const loan = loanInfo(book);
   return Boolean(loan && loan.kind === kind);
@@ -63,15 +62,15 @@ export function loanDay(value) {
   return value ? shortDate(new Date(`${value}T12:00:00`).getTime()) : "";
 }
 
-// Pripomienka: knihy s termínom vrátenia do troch dní alebo po termíne.
-// Je na Čítaní (úvodná obrazovka) aj na poličke, aby sa na ňu nezabudlo.
+// Reminder: books due within three days or overdue.
+// It is on Reading (the start screen) and on the shelf, so that it is not forgotten.
 export function renderLoanBanner() {
   const banners = document.querySelectorAll("[data-loan-banner]");
   const due = books.map((book) => ({ book, loan: loanInfo(book) })).filter((entry) => entry.loan && entry.loan.soon)
     .sort((left, right) => left.loan.days - right.loan.days);
-  // Pri požičanej knihe treba vidieť aj od koho; pri knihe požičanej niekomu je meno už v texte termínu.
+  // A borrowed book must also show from whom; for a lent book the name is already in the due text.
   const who = (loan) => loan.kind === "borrowed" && loan.who ? `<em>${escapeHtml(`od ${loan.who}`)}</em>` : "";
-  // Vedľa knihy rovno tlačidlo Vrátená, aby sa po pripomienke nemuselo hľadať v detaile knihy.
+  // A Returned button right next to the book, so that after a reminder nobody has to search the book detail.
   const row = ({ book, loan }) =>
     `<div class="loan-banner-row"><button type="button" data-book-details="${escapeHtml(book.id)}"${loan.late ? ' class="is-late"' : ""}><span class="loan-banner-book"><strong>${escapeHtml(book.title)}</strong>${who(loan)}</span><span>${escapeHtml(loan.dueText)}</span></button><button class="loan-banner-return" type="button" data-loan-return="${escapeHtml(book.id)}" aria-label="${escapeHtml(`Označiť knihu ${book.title} ako vrátenú`)}">Vrátená</button></div>`;
   const group = (title, kind) => {
@@ -79,7 +78,7 @@ export function renderLoanBanner() {
     return items.length ? `<p class="loan-banner-title">${title}</p>${items.map(row).join("")}` : "";
   };
   const fullHtml = group("Mám vrátiť", "borrowed") + group("Majú mi vrátiť", "lent");
-  // Na karte Čítanie len jeden riadok, aby ani 10 kníh z knižnice neodsunulo „Práve čítam“.
+  // On the Reading tab one row only, so that even 10 library books do not push "Práve čítam" away.
   const compactHtml = due.length === 1 ? row(due[0]) : due.length ?
     `<button type="button" data-loan-open-shelf${due.some((entry) => entry.loan.late) ? ' class="is-late"' : ""}><span class="loan-banner-book"><strong>${escapeHtml(`Blíži sa termín vrátenia pri ${due.length} knihách.`)}</strong><em>${escapeHtml("Zobraziť na poličke")}</em></span><span>${escapeHtml(due[0].loan.dueText)}</span></button>` : "";
   banners.forEach((banner) => {
@@ -98,7 +97,7 @@ export function renderLoanBanner() {
     `Blíži sa termín vrátenia pri ${due.length} knihách.`, "warn");
 }
 
-// Android: notifikácia deň pred termínom vrátenia o 9:00, aj keď je aplikácia zatvorená.
+// Android: a notification the day before the due date at 9:00, even when the app is closed.
 let loanRemindersState = "";
 
 export async function syncLoanReminders() {
@@ -123,13 +122,13 @@ export async function syncLoanReminders() {
   try {
     await bridge.syncLoanReminders(reminders);
   } catch (error) {
-    // Staršie APK túto funkciu nepozná; pripomienky budú fungovať po aktualizácii aplikácie.
+    // An older APK does not know this function; reminders will work after an app update.
     console.warn("Pripomienky vrátenia sa nepodarilo nastaviť v Androide.", error);
   }
 }
 
-// Vrátenie knihy. Pri požičanej knihe (napr. z knižnice) sa podľa prečítaných strán zmení aj stav:
-// dočítaná kniha je Prečítané, rozčítaná Nedočítané (so stranou pre štatistiky), nikdy neostane v stave Čítam.
+// Returning a book. For a borrowed book (for example from a library) the status changes with the pages read:
+// a finished book is Prečítané, one in progress is Nedočítané (with the page, for statistics); it never stays Čítam.
 export async function markLoanReturned(book) {
   const loan = book && loanInfo(book);
   if (!loan) return;
@@ -138,7 +137,7 @@ export async function markLoanReturned(book) {
   const page = Number(book.currentPage) || 0;
   const readAll = book.status === "Prečítané" || (total > 0 && page >= total);
   const inProgress = book.status === "Čítam" || book.status === "Pozastavené";
-  // Bez počtu strán sa nedá zistiť, či je kniha dočítaná: rozhodne používateľ.
+  // Without a page count there is no telling whether the book is finished: the user decides.
   const askStatus = borrowed && inProgress && !readAll && !total;
   const sentences = [borrowed ?
     `„${book.title}“ sa označí ako vrátená a presunie sa medzi knihy, ktoré nevlastníš.` :
@@ -187,21 +186,24 @@ export async function markLoanReturned(book) {
   }
 }
 
-$("#lentOut").addEventListener("change", () => updateLoanFields(true));
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupLoans() {
+  $("#lentOut").addEventListener("change", () => updateLoanFields(true));
 
-document.querySelectorAll("[data-loan-banner]").forEach((banner) => banner.addEventListener("click", (event) => {
-  if (event.target.closest("[data-loan-open-shelf]")) {
-    document.querySelector('.nav button[data-view="shelf"]').click();
-    // Pripomienka môže byť z oboch smerov; prednosť má to, čo vraciam ja.
-    selectShelf(books.some((book) => { const loan = loanInfo(book); return loan && loan.soon && loan.kind === "borrowed"; }) ? "loan" : "lent");
-    return;
-  }
-  const returnButton = event.target.closest("[data-loan-return]");
-  if (returnButton) {
-    void markLoanReturned(books.find((entry) => entry.id === returnButton.dataset.loanReturn));
-    return;
-  }
-  const item = event.target.closest("[data-book-details]");
-  const book = item && books.find((entry) => entry.id === item.dataset.bookDetails);
-  if (book) openBookDetails(book);
-}));
+  document.querySelectorAll("[data-loan-banner]").forEach((banner) => banner.addEventListener("click", (event) => {
+    if (event.target.closest("[data-loan-open-shelf]")) {
+      document.querySelector('.nav button[data-view="shelf"]').click();
+      // A reminder can come from both directions; what I have to return comes first.
+      selectShelf(books.some((book) => { const loan = loanInfo(book); return loan && loan.soon && loan.kind === "borrowed"; }) ? "loan" : "lent");
+      return;
+    }
+    const returnButton = event.target.closest("[data-loan-return]");
+    if (returnButton) {
+      void markLoanReturned(books.find((entry) => entry.id === returnButton.dataset.loanReturn));
+      return;
+    }
+    const item = event.target.closest("[data-book-details]");
+    const book = item && books.find((entry) => entry.id === item.dataset.bookDetails);
+    if (book) openBookDetails(book);
+  }));
+}

@@ -90,3 +90,36 @@ test("wood, wall and lights show on the shelf; undo brings the old look back", a
   await expect(page.locator("#book3d-dialog")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("wood has a colour and a board style; figures are drawn pictures", async ({ page }) => {
+  const errors = await openDemo(page);
+  await openShelfSheet(page);
+  const shelf = page.locator(".spine-shelf").first();
+  await tab(page, "wood").click();
+  await expect(page.locator("#shelf-sheet .look-title")).toHaveText(["Farba", "Štýl", "Zadná stena"]);
+  await expect(shelf).toHaveAttribute("data-grain", "classic");
+  await page.locator('#shelf-sheet [data-shelf-grain="rustic"]').click();
+  await expect(shelf).toHaveAttribute("data-grain", "rustic");
+  await expect(page.locator('#shelf-sheet [data-shelf-grain="rustic"]')).toHaveAttribute("aria-pressed", "true");
+
+  await tab(page, "decor").click();
+  const figures = page.locator("#shelf-sheet [data-figure]");
+  expect(await figures.count()).toBeGreaterThan(25);
+  expect(await page.locator("#shelf-sheet [data-figure] svg").count()).toBe(await figures.count());
+  await page.locator('#shelf-sheet [data-figure="sword"]').click();
+  await page.locator(".spine-shelf .spine").first().click();
+  await expect(page.locator(".spine-shelf .shelf-decor svg")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("books can be ordered by their height on the shelf", async ({ page }) => {
+  const errors = await openDemo(page);
+  await openShelfSheet(page);
+  // The demo opens on a shelf with two books; all books give something to sort.
+  await tab(page, "order").click();
+  await page.locator('#shelf-sheet [data-shelf-order="height"]').click();
+  const heights = await page.locator(".spine-shelf .spine").evaluateAll((spines) => spines.map((spine) => Number.parseInt(spine.style.getPropertyValue("--spine-h"), 10)));
+  expect(heights.length).toBeGreaterThan(1);
+  expect(heights).toEqual([...heights].sort((left, right) => right - left));
+  expect(errors).toEqual([]);
+});

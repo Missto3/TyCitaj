@@ -113,10 +113,10 @@ button.stats-detail-row:hover { border-color: var(--l-bccbb8); }
   .reading-stats-actions { align-items: stretch; flex-direction: column; padding: 13px; }
   .reading-stats-actions .button { width: 100%; min-height: 44px; }
 }
-/* Záložka Čítanie */
-/* Séria, dnešný čas a týždeň v jednom tenkom riadku bez kariet. */
+/* Reading tab */
+/* Streak, today's time and the week in one thin row without cards. */
 .reading-today { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin: 2px 0 28px; padding: 0 2px 18px; border-bottom: 1px solid var(--l-e9e6de); }
-/* Štatistiky ožijú pri otvorení: pruhy a stĺpce vyrastú, čísla naskočia. */
+/* Statistics come alive when opened: bars and columns grow, numbers count up. */
 @keyframes stats-grow-x { from { transform: scaleX(0); } }
 @keyframes stats-grow-y { from { transform: scaleY(0); } }
 @keyframes stat-pop { from { opacity: 0; transform: scale(.7); } }
@@ -125,7 +125,7 @@ button.stats-detail-row:hover { border-color: var(--l-bccbb8); }
   #stats-view.is-animating span[style*="height"] { transform-origin: 50% 100%; animation: stats-grow-y .9s cubic-bezier(.2, .8, .25, 1) .15s both; }
   #stats-view.is-animating .reading-stat-value, #stats-view.is-animating .stats-bar-value, #stats-view.is-animating .reader-level-badge { animation: stat-pop .6s cubic-bezier(.2, .9, .3, 1.4) both; }
 }
-/* Cesta čitateľa: po ťuknutí na úroveň sa ukáže celá cesta ako v hre (splnené, aktuálna, zamknuté). */
+/* Reader's path: a tap on the level shows the whole path as in a game (done, current, locked). */
 .reader-level { cursor: pointer; transition: transform .12s; }
 .reader-level:active { transform: scale(.985); }
 .reader-level-more { grid-column: 2; color: var(--t-49624d); font-size: 12px; font-weight: 700; }
@@ -148,7 +148,7 @@ button.stats-detail-row:hover { border-color: var(--l-bccbb8); }
 .level-step.is-locked strong { color: var(--t-81847b); }
 .level-step .reader-level-bar { margin-top: 8px; }
 .level-rule { margin: 18px 0 0; color: var(--t-656a60); font-size: 12px; line-height: 1.5; text-align: center; }
-/* Čitateľská úroveň: celkový čas čítania ako postup v hre. */
+/* Reader level: the total reading time as progress in a game. */
 .reader-level { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; gap: 6px 16px; margin: 0 0 14px; padding: 18px; border: 1px solid var(--l-e3dccb); border-radius: 20px; background: radial-gradient(ellipse at 100% 0, var(--b-f6e7c6) 0, transparent 60%), var(--b-fffefa); }
 .reader-level-badge { display: grid; width: 58px; height: 58px; grid-row: 1 / 4; place-items: center; border-radius: 50%; background: var(--b-49624d); color: var(--t-ffffff); font: 700 24px "Playfair Display", serif; box-shadow: 0 0 0 6px var(--b-e2ebdd), 0 8px 18px var(--s-24282216); }
 .reader-level-copy small { display: block; color: var(--t-8a6420); font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
@@ -159,7 +159,7 @@ button.stats-detail-row:hover { border-color: var(--l-bccbb8); }
 @media (max-width: 600px) {
   .reading-today { gap: 10px 18px; }
 }
-/* Štatistiky: grafy */
+/* Statistics: charts */
 .stats-block { margin-top: 14px; padding: 18px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: var(--b-fffefa); }
 .stats-block-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 14px; }
 .stats-block-head h3 { margin: 0; font: 600 18px "Playfair Display", serif; }
@@ -213,12 +213,12 @@ button.stats-record:hover { border-color: var(--l-b7c8b3); background: var(--b-f
   .stats-bar-label { font-size: 10px; }
 }
 .stats-period-icon .ui-icon { width: 18px; height: 18px; }
-/* Kalendár čítania: dni v týždni */
+/* Reading calendar: days of the week */
 .stats-heatmap { --cell: 16px; grid-template-columns: auto max-content; align-items: start; gap: 6px; }
 .stats-heatmap-body { display: grid; gap: 6px; }
 .stats-heatmap-months { height: 14px; }
 .stats-heatmap-days { position: sticky; left: 0; z-index: 1; display: grid; grid-template-rows: repeat(7, var(--cell)); gap: 2px; margin-top: 20px; padding-right: 6px; background: var(--b-fffefa); color: var(--t-81847b); font-size: 11px; font-weight: 600; line-height: var(--cell); }
-/* Štatistiky: jednotné karty */
+/* Statistics: uniform cards */
 .stats-welcome, .reading-challenge, .reading-stats-actions { border: 1px solid var(--l-e9e6de); border-radius: 18px; background: radial-gradient(ellipse at 100% 0, var(--b-e2ebdd) 0, transparent 52%), var(--b-fffefa); box-shadow: none; }
 .stats-eyebrow, .reading-challenge-copy small { color: var(--t-8a6420); font-size: 11px; }
 .stats-welcome-copy > p:last-child { color: var(--t-5d6257); font-size: 14px; }
@@ -261,11 +261,11 @@ button.stats-record:hover { border-color: var(--l-b7c8b3); background: var(--b-f
   .reading-challenge-footer { flex-wrap: wrap; }
   .stats-heatmap { --cell: 15px; }
 }
-/* Štatistiky: grafy vedľa seba */
+/* Statistics: charts side by side */
 .stats-columns { margin-top: 14px; }
 .stats-columns > .stats-block { min-width: 0; margin-top: 0; }
 .stats-columns .stats-bars { height: 178px; }
-/* ---- Štatistiky: výber obdobia a kalendár po mesiacoch ---- */
+/* ---- Statistics: period picker and calendar by months ---- */
 .stats-stepper { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
 .stats-stepper strong { min-width: 150px; font: 600 18px "Playfair Display", serif; text-align: center; }
 .stats-stepper strong::first-letter, .cal-head strong::first-letter { text-transform: uppercase; }
@@ -320,7 +320,7 @@ button.stats-rank:hover, button.stats-rank:focus-visible { outline: 0; backgroun
 .stats-cal-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .stats-calendar { margin-top: 12px; }
 .stats-calendar[data-period="month"] .cal-head { display: none; }
-/* Šípky a názov obdobia: bez čierneho rámika po ťuknutí, bez bodkovaného podčiarknutia. */
+/* Arrows and the period name: no black frame after a tap, no dotted underline. */
 .stats-step, .stats-period-pick { outline: 0; -webkit-tap-highlight-color: transparent; }
 .stats-step:focus { outline: 0; }
 .stats-step:focus-visible, .stats-period-pick:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--l-78927555); }
@@ -332,7 +332,7 @@ button.stats-rank:hover, button.stats-rank:focus-visible { outline: 0; backgroun
 @media (hover: hover) {
   .stats-period-pick:hover { background: var(--b-edf2e9); }
 }
-/* ---- Kalendár čítania: mesiace vybraného roka ---- */
+/* ---- Reading calendar: months of the chosen year ---- */
 .cal-year { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .cal-year button, .cal-year i { display: grid; min-height: 62px; align-content: center; justify-items: center; gap: 2px; padding: 6px 2px; border: 0; border-radius: 14px; background: var(--b-ece8dd); color: var(--t-5d6257); font-style: normal; }
 .cal-year strong { font-size: 13px; font-weight: 700; }
@@ -347,14 +347,14 @@ button.stats-rank:hover, button.stats-rank:focus-visible { outline: 0; backgroun
 @media (max-width: 420px) {
   .cal-year { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-/* ---- Menej kariet (2026-12): štatistiky ako jednoduché sekcie a riadky; jediná karta je ročná výzva ---- */
+/* ---- Fewer cards (2026-12): statistics as plain sections and rows; the only card is the yearly challenge ---- */
 .stats-welcome { display: block; margin: 0 0 14px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .stats-welcome .stats-eyebrow, .stats-welcome-copy > p:last-child, .stats-feature, .stats-period-caption { display: none; }
 .stats-welcome h2 { font-size: 26px; }
 #reading-challenge-message { display: none; }
 .reading-challenge-footer { justify-content: flex-end; }
-/* Každá sekcia je jedna skupina (jedna karta) a jej položky sú riadky; žiadne karty v kartách.
-   Série a čísla tvoria spolu skupinu „prehľad“: horná polovica sú série, dolná čísla s detailom (›). */
+/* Every section is one group (one card) and its items are rows; no cards inside cards.
+   Streaks and numbers together form the "overview" group: the upper half is streaks, the lower half numbers with a detail (›). */
 .reading-streaks { display: block; margin: 22px 0 0; overflow: hidden; border: 1px solid var(--l-e9e6de); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--b-fffefa); }
 .reading-stats-grid { display: block; margin: 0; overflow: hidden; border: 1px solid var(--l-e9e6de); border-top: 0; border-radius: 0 0 18px 18px; background: var(--b-fffefa); }
 .reading-streak, .reading-streak.current, .reading-streak.longest, .reading-stats-grid .reading-stat { display: grid; width: 100%; min-height: 54px; align-items: center; gap: 12px; margin: 0; padding: 10px 16px; border: 0; border-top: 1px solid var(--l-eeece5); border-radius: 0; background: transparent; box-shadow: none; transform: none; }
@@ -392,3 +392,12 @@ button.stats-rank:hover, button.stats-rank:focus-visible { outline: 0; backgroun
 .stats-record:nth-child(-n + 2) { border-top: 0; padding-top: 2px; }
 .stats-record:nth-child(even) { padding-left: 16px; border-left: 1px solid var(--l-eeece5); }
 .reading-stats-actions { margin-top: 18px; padding: 16px 18px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: var(--b-fffefa); box-shadow: none; }
+/* Reader's path dialog: the dialog scrolls inside itself (it used to scroll the statistics under it). */
+.level-dialog[open] { display: flex; max-height: min(88dvh, 760px); flex-direction: column; overflow: hidden; }
+.level-dialog .modal-head { flex: 0 0 auto; }
+.level-body { min-height: 0; flex: 1 1 auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--b-c7d2c3) transparent; }
+.level-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.level-chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--b-f4f2ec); color: var(--t-81847b); font-size: 12px; font-weight: 700; }
+.level-chip small { margin: 0; color: inherit; font-size: 11px; font-weight: 500; opacity: .8; }
+.level-chip.is-done { background: var(--b-e7ece3); color: var(--t-49624d); }
+.level-chip.is-now { background: var(--b-f6e7c6); color: var(--t-8a6420); box-shadow: inset 0 0 0 1.5px var(--b-c99a3a); }

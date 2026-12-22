@@ -1,7 +1,6 @@
 // Book detail dialog.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "./celebration.js"; // load order, see docs/ARCHITECTURE.md
 import { $, escapeHtml } from "../core/dom.js";
 import { uiLocale } from "../core/i18n.js";
 import { bookDetailsDialog, dialog } from "../core/elements.js";
@@ -97,7 +96,7 @@ export function openBookDetails(book) {
   } catch {
     linkHost = "";
   }
-  // Logo Martinusu sa načíta len pre účty so značkovými zdrojmi (server ho ostatným nevydá).
+  // The Martinus logo is loaded only for accounts with brand sources (the server does not serve it to others).
   const linkMarkup = `<a class="button book-details-martinus" id="book-details-martinus" target="_blank" rel="noopener noreferrer"${linkUrl ? ` href="${escapeHtml(linkUrl)}"` : " hidden"}>${!linkUrl ? "" : isMartinusUrl(linkUrl) ?
         `<img class="martinus-detail-icon" src="/images/martinus-mark.png" alt="" aria-hidden="true">Martinus` : `<span>${escapeHtml(linkHost)}</span>${ARROW_ICON}`}</a>`;
   const fitAnnotationToggle = () => {
@@ -116,7 +115,7 @@ export function openBookDetails(book) {
   const dnfMeta = [total && dnfPage ? `strana ${dnfPage} z ${total} (${Math.min(100, Math.round((dnfPage / total) * 100))} %)` : dnfPage ? `strana ${dnfPage}` : "",
     book.dnfAt ? formatCompletedDate(book.dnfAt) : ""].filter(Boolean).join(" · ");
   const dnfMarkup = book.status === "Nedočítané" ? `<div class="bd-dnf"><strong>Prečo ostala nedočítaná</strong>${dnfMeta ? `<span class="bd-dnf-meta">${escapeHtml(dnfMeta)}</span>` : ""}<div class="bd-dnf-reasons">${dnfReasons.map((reason) => `<span class="bd-chip">${escapeHtml(reason)}</span>`).join("")}</div>${book.dnfNote ? `<p class="book-details-notes">${escapeHtml(book.dnfNote)}</p>` : ""}<button class="button" type="button" data-detail-dnf="${escapeHtml(book.id)}">${dnfReasons.length || book.dnfNote ? "Upraviť dôvod" : "Doplniť dôvod"}</button></div>` : "";
-  // Séria: názov, číslo dielu a ostatné diely z knižnice. Pri diele je len to, čo platí (prečítané, vlastním), inak nič.
+  // Series: name, volume number and the other volumes from the library. A volume shows only what applies (read, owned), otherwise nothing.
   const seriesName = String(book.series || "").replace(/\s+/g, " ").trim();
   const seriesBooks = seriesName ? books.filter((item) => sameName(String(item.series || "").replace(/\s+/g, " ").trim(), seriesName))
     .sort((left, right) => (Number(left.seriesNumber) || 1e6) - (Number(right.seriesNumber) || 1e6) || left.title.localeCompare(right.title, "sk")) : [];
@@ -209,136 +208,139 @@ export function openBookDetails(book) {
   });
 }
 
-$("#book-details-close").addEventListener("click", () => bookDetailsDialog.close());
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupBookDetails() {
+  $("#book-details-close").addEventListener("click", () => bookDetailsDialog.close());
 
-bookDetailsDialog.addEventListener("click", (event) => {
-  if (event.target === bookDetailsDialog) bookDetailsDialog.close();
-});
-
-$("#book-details-content").addEventListener("click", (event) => {
-  const editBook = event.target.closest("[data-detail-edit]");
-  if (editBook) {
-    const book = books.find((item) => item.id === editBook.dataset.detailEdit);
-    bookDetailsDialog.close();
-    openBook(book);
-    setReopenDetailsId(book ? book.id : "");
-    return;
-  }
-  const addSession = event.target.closest("[data-detail-add-session]");
-  if (addSession) {
-    bookDetailsDialog.close();
-    return openReadingSession(addSession.dataset.detailAddSession);
-  }
-  const editSession = event.target.closest("[data-detail-session-edit]");
-  if (editSession) {
-    const detailsBook = books.find((item) => item.id === $("#book-details-content").dataset.bookId);
-    if (!detailsBook) return;
-    bookDetailsDialog.close();
-    return openReadingSession(detailsBook.id, Number.parseInt(editSession.dataset.detailSessionEdit, 10));
-  }
-});
-
-$("#delete-book").addEventListener("click", async () => {
-  const book = books.find((item) => item.id === editingId);
-  if (!book) return;
-  const confirmed = await askConfirm({
-    title: "Odstrániť knihu?",
-    message: `Kniha „${book.title}“ sa odstráni z knižnice aj so všetkými čítacími záznamami.`,
-    confirmLabel: "Odstrániť"
+  bookDetailsDialog.addEventListener("click", (event) => {
+    if (event.target === bookDetailsDialog) bookDetailsDialog.close();
   });
-  if (!confirmed) return;
-  try {
-    await api(`/api/books/${encodeURIComponent(editingId)}`, { method: "DELETE" });
-    setReopenDetailsId("");
-    dialog.close();
-    await loadBooks();
-    showToast("Kniha bola odstránená.");
-  } catch (error) { showToast(error.message); }
-});
 
-$("#book-details-content").addEventListener("click", async (event) => {
-  const tagShelf = event.target.closest("[data-tag-shelf]");
-  if (tagShelf) {
-    bookDetailsDialog.close();
-    const match = allCustomShelves().find((shelf) => shelf.kind === "tag" && sameName(shelf.name, tagShelf.dataset.tagShelf));
-    if (match) {
-      selectShelf(match.key);
-      showView("shelf");
-    } else {
-      // Štítok bez vlastnej poličky: Všetky knihy s filtrom podľa štítku.
-      listFilters.tag = tagShelf.dataset.tagShelf;
-      showView("list");
-      render();
+  $("#book-details-content").addEventListener("click", (event) => {
+    const editBook = event.target.closest("[data-detail-edit]");
+    if (editBook) {
+      const book = books.find((item) => item.id === editBook.dataset.detailEdit);
+      bookDetailsDialog.close();
+      openBook(book);
+      setReopenDetailsId(book ? book.id : "");
+      return;
     }
-    return;
-  }
-  const genre = event.target.closest("[data-genre-filter]");
-  if (genre) {
-    bookDetailsDialog.close();
-    return showLibraryFiltered("genre", genre.dataset.genreFilter);
-  }
-  const dnf = event.target.closest("[data-detail-dnf]");
-  if (dnf) {
-    const dnfBook = books.find((item) => item.id === dnf.dataset.detailDnf);
-    if (dnfBook) openDnfDialog(dnfBook);
-    return;
-  }
-  const returned = event.target.closest("[data-detail-return]");
-  if (!returned) return;
-  await markLoanReturned(books.find((item) => item.id === returned.dataset.detailReturn));
-});
+    const addSession = event.target.closest("[data-detail-add-session]");
+    if (addSession) {
+      bookDetailsDialog.close();
+      return openReadingSession(addSession.dataset.detailAddSession);
+    }
+    const editSession = event.target.closest("[data-detail-session-edit]");
+    if (editSession) {
+      const detailsBook = books.find((item) => item.id === $("#book-details-content").dataset.bookId);
+      if (!detailsBook) return;
+      bookDetailsDialog.close();
+      return openReadingSession(detailsBook.id, Number.parseInt(editSession.dataset.detailSessionEdit, 10));
+    }
+  });
 
-// Preklik na iný diel série priamo v detaile knihy.
-$("#book-details-content").addEventListener("click", (event) => {
-  const row = event.target.closest("[data-series-book]");
-  const next = row && books.find((book) => book.id === row.dataset.seriesBook);
-  if (!next) return;
-  openBookDetails(next);
-  $("#book-details-content").scrollTop = 0;
-});
-
-$("#book-details-content").addEventListener("click", (event) => {
-  if (!event.target.closest("[data-rating-clear]")) return;
-  void saveMyRating($("#book-details-content").dataset.bookId, 0);
-});
-
-$("#book-details-content").addEventListener("click", async (event) => {
-  const pause = event.target.closest("[data-detail-pause]");
-  if (!pause) return;
-  const book = books.find((item) => item.id === pause.dataset.detailPause);
-  if (!book) return;
-  pause.disabled = true;
-  try {
-    await api(`/api/books/${encodeURIComponent(book.id)}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...book, status: "Pozastavené" })
+  $("#delete-book").addEventListener("click", async () => {
+    const book = books.find((item) => item.id === editingId);
+    if (!book) return;
+    const confirmed = await askConfirm({
+      title: "Odstrániť knihu?",
+      message: `Kniha „${book.title}“ sa odstráni z knižnice aj so všetkými čítacími záznamami.`,
+      confirmLabel: "Odstrániť"
     });
-    bookDetailsDialog.close();
-    await loadBooks();
-    showToast(`„${book.title}“ je odložená. Nájdeš ju v stave „Pozastavené“.`);
-  } catch (error) {
-    pause.disabled = false;
-    showToast(`Knihu sa nepodarilo odložiť: ${error.message}`);
-  }
-});
+    if (!confirmed) return;
+    try {
+      await api(`/api/books/${encodeURIComponent(editingId)}`, { method: "DELETE" });
+      setReopenDetailsId("");
+      dialog.close();
+      await loadBooks();
+      showToast("Kniha bola odstránená.");
+    } catch (error) { showToast(error.message); }
+  });
 
-$("#book-details-content").addEventListener("click", (event) => {
-  const read = event.target.closest("[data-detail-read]");
-  if (read) {
-    bookDetailsDialog.close();
-    return startReadingBook(read.dataset.detailRead);
-  }
-  const more = event.target.closest("[data-detail-more]");
-  if (more) {
-    const collapsed = $("#book-details-annotation-text").classList.toggle("is-collapsed");
-    more.textContent = collapsed ? "Zobraziť viac" : "Zobraziť menej";
-    more.setAttribute("aria-expanded", String(!collapsed));
-    return;
-  }
-  const allSessions = event.target.closest("[data-detail-all-sessions]");
-  if (allSessions) {
-    $("#book-details-content").querySelectorAll("[data-extra-session]").forEach((row) => { row.hidden = false; });
-    allSessions.hidden = true;
-  }
-});
+  $("#book-details-content").addEventListener("click", async (event) => {
+    const tagShelf = event.target.closest("[data-tag-shelf]");
+    if (tagShelf) {
+      bookDetailsDialog.close();
+      const match = allCustomShelves().find((shelf) => shelf.kind === "tag" && sameName(shelf.name, tagShelf.dataset.tagShelf));
+      if (match) {
+        selectShelf(match.key);
+        showView("shelf");
+      } else {
+        // A tag without its own shelf: All books with a filter by the tag.
+        listFilters.tag = tagShelf.dataset.tagShelf;
+        showView("list");
+        render();
+      }
+      return;
+    }
+    const genre = event.target.closest("[data-genre-filter]");
+    if (genre) {
+      bookDetailsDialog.close();
+      return showLibraryFiltered("genre", genre.dataset.genreFilter);
+    }
+    const dnf = event.target.closest("[data-detail-dnf]");
+    if (dnf) {
+      const dnfBook = books.find((item) => item.id === dnf.dataset.detailDnf);
+      if (dnfBook) openDnfDialog(dnfBook);
+      return;
+    }
+    const returned = event.target.closest("[data-detail-return]");
+    if (!returned) return;
+    await markLoanReturned(books.find((item) => item.id === returned.dataset.detailReturn));
+  });
+
+  // Jump to another volume of the series straight from the book detail.
+  $("#book-details-content").addEventListener("click", (event) => {
+    const row = event.target.closest("[data-series-book]");
+    const next = row && books.find((book) => book.id === row.dataset.seriesBook);
+    if (!next) return;
+    openBookDetails(next);
+    $("#book-details-content").scrollTop = 0;
+  });
+
+  $("#book-details-content").addEventListener("click", (event) => {
+    if (!event.target.closest("[data-rating-clear]")) return;
+    void saveMyRating($("#book-details-content").dataset.bookId, 0);
+  });
+
+  $("#book-details-content").addEventListener("click", async (event) => {
+    const pause = event.target.closest("[data-detail-pause]");
+    if (!pause) return;
+    const book = books.find((item) => item.id === pause.dataset.detailPause);
+    if (!book) return;
+    pause.disabled = true;
+    try {
+      await api(`/api/books/${encodeURIComponent(book.id)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...book, status: "Pozastavené" })
+      });
+      bookDetailsDialog.close();
+      await loadBooks();
+      showToast(`„${book.title}“ je odložená. Nájdeš ju v stave „Pozastavené“.`);
+    } catch (error) {
+      pause.disabled = false;
+      showToast(`Knihu sa nepodarilo odložiť: ${error.message}`);
+    }
+  });
+
+  $("#book-details-content").addEventListener("click", (event) => {
+    const read = event.target.closest("[data-detail-read]");
+    if (read) {
+      bookDetailsDialog.close();
+      return startReadingBook(read.dataset.detailRead);
+    }
+    const more = event.target.closest("[data-detail-more]");
+    if (more) {
+      const collapsed = $("#book-details-annotation-text").classList.toggle("is-collapsed");
+      more.textContent = collapsed ? "Zobraziť viac" : "Zobraziť menej";
+      more.setAttribute("aria-expanded", String(!collapsed));
+      return;
+    }
+    const allSessions = event.target.closest("[data-detail-all-sessions]");
+    if (allSessions) {
+      $("#book-details-content").querySelectorAll("[data-extra-session]").forEach((row) => { row.hidden = false; });
+      allSessions.hidden = true;
+    }
+  });
+}

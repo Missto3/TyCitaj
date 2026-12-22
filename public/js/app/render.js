@@ -1,7 +1,7 @@
 // render() and loadBooks(): redraw of the whole app after a data change.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import "../features/demo.js"; // load order, see docs/ARCHITECTURE.md
+import { profileDialog } from "../core/elements.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { books, currentAccount, offlineStorageAvailable, shelvesLoaded } from "../core/state.js";
 import {
@@ -25,23 +25,44 @@ import { renderReaderLevel } from "../features/reader-level.js";
 import { updateTimerDisplay } from "../features/reading-timer.js";
 import { renderTimerBooks } from "../features/timer-book-picker.js";
 
+// A tab that is not on screen is not redrawn: with a large library one redraw of everything took hundreds of
+// milliseconds and made every tap stutter. The tab is marked and drawn when it is opened (renderPendingView).
+const pendingViews = new Set(["shelf", "list", "stats"]);
+
+const viewRenderers = { shelf: renderShelfView, list: renderListView, stats: renderStatsView };
+
+function viewOnScreen(view) {
+  // The profile dialog shows the reading history and totals that the statistics redraw fills in.
+  return $(`#${view}-view`).classList.contains("active") || (view === "stats" && profileDialog.open);
+}
+
+// Draws a tab that changed while it was hidden. Called when the tab (or the profile dialog) opens.
+export function renderPendingView(view) {
+  if (pendingViews.delete(view)) viewRenderers[view]();
+}
+
 export function render() {
   renderLoanBanner();
   void syncLoanReminders();
-  const read = books.filter((book) => book.status === "Prečítané").length;
-  const owned = books.filter((book) => book.ownership === "Vlastním").length;
-  const minutes = books.reduce((total, book) => total + (book.sessions || []).reduce((sum, session) => sum + (Number(session.minutes) || 0), 0), 0);
-  $("#stats").innerHTML = [
-    ["V knižnici", books.length, "kníh"],
-    ["Prečítané", read, "kníh"],
-    ["Vlastním", owned, "kníh"],
-    ["Prečítaný čas", minutes < 60 ? minutes : `${Math.floor(minutes / 60)}h ${minutes % 60}m`, minutes < 60 ? "minút" : ""]
-  ].map(([label, value, unit]) => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value">${value}<small>${unit}</small></div></div>`).join("");
-
   document.querySelectorAll("[data-chip-count]").forEach((badge) => {
     const chipStatus = badge.dataset.chipCount;
     badge.textContent = String(chipStatus ? books.filter((book) => book.status === chipStatus).length : books.length);
   });
+  for (const view of Object.keys(viewRenderers)) {
+    if (viewOnScreen(view)) {
+      pendingViews.delete(view);
+      viewRenderers[view]();
+    } else {
+      pendingViews.add(view);
+    }
+  }
+  syncHomeWidget();
+  renderTimerBooks();
+  updateTimerDisplay();
+  updateMartinusSyncIdleStatus();
+}
+
+function renderShelfView() {
   const search = foldText($("#search").value.trim());
   const searchIsbn = search.replace(/\D/g, "");
   const shelf = updateShelfFilterControls();
@@ -55,7 +76,7 @@ export function render() {
   const infoCache = readMartinusInfoCache();
   $("#result-count").textContent = `${filtered.length} ${filtered.length === 1 ? "kniha" : filtered.length > 1 && filtered.length < 5 ? "knihy" : "kníh"}`;
   $("#book-grid").innerHTML = filtered.length ? filtered.map((book) => {
-    const cover = book.cover ? `<img src="${book.cover}" alt="Obálka knihy ${escapeHtml(book.title)}">` :
+    const cover = book.cover ? `<img src="${book.cover}" alt="Obálka knihy ${escapeHtml(book.title)}" loading="lazy" decoding="async">` :
       `<div class="cover-placeholder"><span>${escapeHtml(book.title)}</span><small>${escapeHtml(book.author || "TyCitaj")}</small></div>`;
     const extra = book.status === "Čaká na vydanie" ? daysUntil(book.releaseDate) : loanShortLabel(book) || ownershipText(book);
     const pc = progress(book);
@@ -90,15 +111,26 @@ export function render() {
   const spineView = shelfSpineView();
   $("#book-grid").classList.toggle("is-spines", spineView && filtered.length > 0);
   if (spineView && filtered.length) $("#book-grid").innerHTML = renderSpineShelf(filtered);
+}
+
+function renderListView() {
+  const read = books.filter((book) => book.status === "Prečítané").length;
+  const owned = books.filter((book) => book.ownership === "Vlastním").length;
+  const minutes = books.reduce((total, book) => total + (book.sessions || []).reduce((sum, session) => sum + (Number(session.minutes) || 0), 0), 0);
+  $("#stats").innerHTML = [
+    ["V knižnici", books.length, "kníh"],
+    ["Prečítané", read, "kníh"],
+    ["Vlastním", owned, "kníh"],
+    ["Prečítaný čas", minutes < 60 ? minutes : `${Math.floor(minutes / 60)}h ${minutes % 60}m`, minutes < 60 ? "minút" : ""]
+  ].map(([label, value, unit]) => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value">${value}<small>${unit}</small></div></div>`).join("");
+
   const bookCount = books.length === 1 ? "1 kniha" : books.length > 1 && books.length < 5 ? `${books.length} knihy` : `${books.length} kníh`;
   renderListFilterOptions();
   const listBooks = filteredListBooks();
   renderListSelectBar(listBooks);
-  syncHomeWidget();
-  renderReaderLevel();
   $("#list-count").textContent = listBooks.length === books.length ? `${bookCount} v tvojej zbierke.` : `${listBooks.length} z ${books.length} kníh podľa filtrov.`;
   $("#book-list").innerHTML = listBooks.length ? listBooks.map((book) => {
-    const cover = book.cover ? `<img src="${escapeHtml(book.cover)}" alt="">` :
+    const cover = book.cover ? `<img src="${escapeHtml(book.cover)}" alt="" loading="lazy" decoding="async">` :
       `<span class="book-list-cover-placeholder" aria-hidden="true">${escapeHtml(book.title.trim().slice(0, 1).toLocaleUpperCase("sk") || "✦")}</span>`;
     const completed = book.status === "Prečítané";
     const completedDate = completed ? formatCompletedDate(book.completedAt) : "";
@@ -113,10 +145,11 @@ export function render() {
           `<button class="book-list-open" type="button" data-select-book="${escapeHtml(book.id)}" aria-label="${escapeHtml(`Označiť knihu ${book.title}`)}"></button><span class="book-list-check" aria-hidden="true"></span>` :
           `<button class="book-list-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button><button class="book-list-edit" type="button" data-edit="${escapeHtml(book.id)}" title="Upraviť knihu" aria-label="Upraviť knihu ${escapeHtml(book.title)}">✎</button>`}</article>`;
   }).join("") : `<div class="book-list-empty"><strong>${books.length ? "Filtrom nevyhovuje žiadna kniha." : "Zatiaľ tu nie sú žiadne knihy."}</strong>${books.length ? "Skús filtre upraviť alebo zrušiť." : "Pridaj prvý príbeh a nájdeš ho tu."}</div>`;
-  renderTimerBooks();
-  updateTimerDisplay();
+}
+
+function renderStatsView() {
+  renderReaderLevel();
   renderReadingStats();
-  updateMartinusSyncIdleStatus();
 }
 
 export async function loadBooks() {

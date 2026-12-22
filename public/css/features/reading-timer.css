@@ -113,7 +113,7 @@
   .timer-book-option { min-height: 88px; grid-template-columns: 48px minmax(0, 1fr) 22px; gap: 10px; padding: 9px; }
   .timer-option-cover { width: 48px; height: 66px; }
 }
-/* Výber knihy pre stopky */
+/* Book picker for the timer */
 .timer-search-row { display: flex; align-items: center; gap: 8px; margin: 0 22px 13px; }
 .timer-search-row .timer-book-search { flex: 1; margin: 0; }
 .timer-secondary { flex-wrap: wrap; }
@@ -123,3 +123,5 @@
 .end-page-field { justify-content: center; padding: 18px 26px 0; }
 .end-page-field input { width: 130px; height: 56px; flex: 0 0 130px; font-size: 22px; font-weight: 700; text-align: center; }
 .end-page-error { margin: 10px 26px 0; color: var(--t-a04c3f); font-size: 13px; line-height: 1.45; text-align: center; }
+/* Under the open reading screen nothing is seen, so nothing pulses there. */
+.is-covered .now-live-dot, .is-covered .timer-state-dot, .is-covered .timer-display { animation-play-state: paused !important; }
