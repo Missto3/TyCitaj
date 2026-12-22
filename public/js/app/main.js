@@ -21,6 +21,7 @@ import { setupLoans } from "../features/loans.js";
 import { setupRatings } from "../features/ratings.js";
 import { setupShelves } from "../features/shelves.js";
 import { setupShelf3d } from "../features/shelf-3d.js";
+import { setupShelfDrag } from "../features/shelf-drag.js";
 import { setupBook3d } from "../features/book-3d.js";
 import { setupShelfSharing } from "../features/shelf-sharing.js";
 import { setupBookList } from "../features/book-list.js";
@@ -65,6 +66,7 @@ for (const setup of [
   setupRatings,
   setupShelves,
   setupShelf3d,
+  setupShelfDrag,
   setupBook3d,
   setupShelfSharing,
   setupBookList,

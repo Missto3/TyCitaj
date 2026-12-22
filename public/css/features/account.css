@@ -25,6 +25,14 @@
 .profile-avatar { display: grid; width: 50px; height: 50px; flex: 0 0 50px; place-items: center; overflow: hidden; border: 1px solid var(--l-dbe3d6); border-radius: 50%; background: var(--b-e6ede1); color: var(--t-49624d); }
 .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .profile-avatar svg { width: 23px; height: 23px; fill: currentColor; stroke: none; }
+/* The picture is a button: a tap chooses the reader's own photo. The small camera says so. */
+.profile-photo { position: relative; flex: none; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; transition: transform .12s; }
+.profile-photo:active { transform: scale(.95); }
+.profile-photo:focus-visible { outline: 3px solid var(--l-78927555); outline-offset: 2px; }
+.profile-photo-badge { position: absolute; right: -3px; bottom: -3px; display: grid; width: 24px; height: 24px; place-items: center; border: 2px solid var(--l-fffefa); border-radius: 50%; background: var(--b-49624d); color: var(--t-ffffff); }
+.profile-photo-badge svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.profile-photo-remove { justify-self: start; padding: 0; border: 0; background: transparent; color: var(--t-49624d); font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.profile-photo-remove[hidden] { display: none; }
 .profile-card-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .profile-name-line { display: flex; min-width: 0; align-items: center; gap: 6px; }
 .profile-name-line strong { min-width: 0; }

@@ -32,6 +32,8 @@ module.exports = defineConfig({
       GOOGLE_CLIENT_ID: "ui-test",
       GOOGLE_CLIENT_SECRET: "ui-test",
       GOOGLE_ALLOWED_EMAIL: "ui-test@example.com",
+      // The tests run with the content policy switched on, so a script or style it would stop fails a test.
+      CSP_MODE: "enforce",
       DATA_FILE: path.join(os.tmpdir(), "tycitaj-ui-test", "library.json")
     },
     reuseExistingServer: !process.env.CI,

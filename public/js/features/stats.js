@@ -98,11 +98,15 @@ function renderStatsInsights(period, sessions, completedList, allSessions) {
       }
       shownDays += days;
       shownMinutes += minutes;
-      const level = !minutes ? 0 : minutes < 120 ? 1 : minutes < 480 ? 2 : minutes < 1200 ? 3 : 4;
+      // The tile shows the number of days with reading, so its colour follows that number: every count has its own
+      // shade between the lightest and the darkest green (12 and 25 days used to look the same).
+      const monthDays = new Date(shownYear, month + 1, 0).getDate();
+      const share = days ? Math.round(((days - 1) / (monthDays - 1)) * 100) : 0;
+      const level = !days ? 0 : share < 45 ? 1 : 3;
       const title = new Date(shownYear, month, 1).toLocaleDateString(uiLocale(), { month: "long", year: "numeric" });
       const tip = minutes ? `${title}: ${formatReadingDuration(minutes)} · ${formatDayCount(days)} s čítaním` : `${title}: bez čítania`;
       const isNow = shownYear === today.getFullYear() && month === today.getMonth();
-      return `<button type="button" data-level="${level}" data-cal-month="${month}"${isNow ? ' class="is-today"' : ""} title="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}"><strong>${label}</strong><small>${days ? formatDayCount(days) : "—"}</small></button>`;
+      return `<button type="button" data-level="${level}" style="--share:${share}%" data-cal-month="${month}"${isNow ? ' class="is-today"' : ""} title="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}"><strong>${label}</strong><small>${days ? formatDayCount(days) : "—"}</small></button>`;
     });
     shownHtml = `<div class="cal-year">${tiles.join("")}</div>`;
   }
@@ -161,17 +165,20 @@ function renderStatsInsights(period, sessions, completedList, allSessions) {
     }
     return [...totals.values()].sort((left, right) => right.books - left.books || right.minutes - left.minutes);
   };
+  // Authors are compared by the time spent with them: with one book each, bars by the number of books were all full.
+  const byTime = (items) => items.some((item) => item.minutes) ? [...items].sort((left, right) => right.minutes - left.minutes || right.books - left.books) : items;
   const rankMarkup = (items, emptyText, kind) => {
     if (!items.length) return `<p class="stats-empty">${escapeHtml(emptyText)}</p>`;
-    const max = Math.max(...items.map((item) => item.books));
+    const measure = kind === "author" && items.some((item) => item.minutes) ? "minutes" : "books";
+    const max = Math.max(...items.map((item) => item[measure]));
     return items.map((item) =>
-      `<button class="stats-rank" type="button" data-rank-kind="${kind}" data-rank-key="${escapeHtml(item.key)}" aria-haspopup="dialog"><div class="stats-rank-copy"><strong>${escapeHtml(item.key)}</strong><span>${escapeHtml(formatBookCount(item.books))}${item.minutes ? ` · ${escapeHtml(formatReadingDuration(item.minutes))}` : ""}</span></div><div class="stats-rank-track"><span style="width:${Math.max(4, Math.round((item.books / max) * 100))}%"></span></div></button>`
+      `<button class="stats-rank" type="button" data-rank-kind="${kind}" data-rank-key="${escapeHtml(item.key)}" aria-haspopup="dialog"><div class="stats-rank-copy"><strong>${escapeHtml(item.key)}</strong><span>${escapeHtml(formatBookCount(item.books))}${item.minutes ? ` · ${escapeHtml(formatReadingDuration(item.minutes))}` : ""}</span></div><div class="stats-rank-track"><span style="width:${Math.max(4, Math.round((item[measure] / max) * 100))}%"></span></div></button>`
     ).join("");
   };
   const anyGenres = books.some((book) => bookGenres(book).length);
   $("#stats-genres").innerHTML = rankMarkup(rank((book) => bookGenres(book)).slice(0, 6),
     anyGenres ? "V tomto období nie sú knihy so žánrom." : "Knihy zatiaľ nemajú žánre. Doplníš ich v profile cez „Údaje o knihách“.", "genre");
-  $("#stats-authors").innerHTML = rankMarkup(rank((book) => book.author ? [book.author] : []).slice(0, 5),
+  $("#stats-authors").innerHTML = rankMarkup(byTime(rank((book) => book.author ? [book.author] : [])).slice(0, 5),
     "V tomto období zatiaľ nie sú žiadne knihy.", "author");
 
   // ---- Records and curiosities ----

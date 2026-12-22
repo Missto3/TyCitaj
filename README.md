@@ -16,7 +16,7 @@ Pri prvej návšteve sa existujúci spoločný `./data/library.json` skopíruje 
 
 ## Lokálny vývoj
 
-Vyžaduje Node.js 20 alebo novší; Capacitor CLI (`npm run android:sync`, `npm run android:debug`) vyžaduje Node.js 24 alebo novší.
+Vyžaduje Node.js 24 alebo novší (Docker beží na Node.js 24).
 
 ```sh
 npm install
@@ -37,11 +37,13 @@ Premenné prostredia: `PORT` (predvolene `3000`), `DATA_FILE` (predvolene `./dat
 
 Na lokálnom počítači funguje OAuth cez `http://localhost`. Pri prístupe z telefónu alebo cez internet použi HTTPS adresu (napríklad Cloudflare Tunnel) a tú istú adresu nastav ako `APP_BASE_URL` aj v Google Cloud Console. Nepoužívaj HTTP LAN IP pre Google callback. Súbor `.env` obsahuje tajný kľúč a nesmie sa zdieľať ani commitovať.
 
-Prihlásenie povoľuje iba overené e-mailové adresy uvedené v `GOOGLE_ALLOWED_EMAIL`; viac adries oddeľ čiarkou. Po zmene `.env` reštartuj aplikáciu. Martinus, Goodreads, Databáze knih a načítanie knihy z odkazu na inú stránku než Google Books čítajú cudzie stránky, preto ich môžu používať len účty v `BRAND_SOURCES_EMAIL` (čiarkou oddelené; bez nastavenia iba prvý účet z `GOOGLE_ALLOWED_EMAIL`). Ostatní majú Google Books a Open Library a server im tieto zdroje odmietne (403). Google Books bez kľúča zdieľa denný limit so všetkými aplikáciami a často vracia HTTP 429; nastav preto `GOOGLE_BOOKS_API_KEY` (Google Cloud Console → zapnúť „Books API“ → Credentials → API key, odporúčané obmedziť len na Books API). Vyhľadávanie v Google Books ide cez server, kľúč sa do prehliadača nedostane.
+Prihlásenie povoľuje iba overené e-mailové adresy uvedené v `GOOGLE_ALLOWED_EMAIL`; viac adries oddeľ čiarkou. Po zmene `.env` reštartuj aplikáciu. Knihu smie na Martinuse a Databáze knih vyhľadať každý prihlásený účet (bežný účet do denného limitu; obálku potom dáva náš server). Názov zdroja, odkaz naň, jeho hodnotenie, Goodreads a načítanie z ľubovoľného odkazu mimo Google Books a Martinusu vidia a môžu používať len účty v `BRAND_SOURCES_EMAIL` (čiarkou oddelené; bez nastavenia iba prvý účet z `GOOGLE_ALLOWED_EMAIL`). Google Books bez kľúča zdieľa denný limit so všetkými aplikáciami a často vracia HTTP 429; nastav preto `GOOGLE_BOOKS_API_KEY` (Google Cloud Console → zapnúť „Books API“ → Credentials → API key, odporúčané obmedziť len na Books API). Vyhľadávanie v Google Books ide cez server, kľúč sa do prehliadača nedostane.
 
 Hľadanie podľa ISBN ide v poradí: vlastná knižnica (kniha, ktorú už máš, sa rovno otvorí), spoločný katalóg TyCitaj na serveri, až potom Google Books a Open Library. Katalóg je súbor `catalog.json` vedľa knižníc v dátovom priečinku. Pri štarte servera sa doplní z kníh s ISBN, ktoré už sú v knižniciach, a potom z každej uloženej knihy a z odpovedí Google Books. Obsahuje len názov, autora, ISBN, počet strán, obálku (iba odkaz https) a žánre; stav čítania, poznámky, hodnotenia ani výpožičky do neho nejdú.
 
-Stránky `/privacy` a `/terms` (SK aj EN, šablóny v priečinku `legal/`) potrebujú pre Google overenie OAuth meno prevádzkovateľa a kontakt: nastav `TYCITAJ_OPERATOR` (napr. meno a priezvisko) a `TYCITAJ_CONTACT_EMAIL`. Neprihlásený návštevník vidí na `/` úvodnú stránku s popisom aplikácie a tlačidlom „Vyskúšať bez prihlásenia“: ukážka beží celá v prehliadači s vymyslenou knižnicou, nič neukladá na server ani do offline úložiska a po zatvorení zmizne. Relácie platia najviac 7 dní a po reštarte servera sa z bezpečnostných dôvodov zrušia.
+Stránky `/privacy` a `/terms` (SK aj EN, šablóny v priečinku `legal/`) potrebujú pre Google overenie OAuth meno prevádzkovateľa a kontakt: nastav `TYCITAJ_OPERATOR` (napr. meno a priezvisko) a `TYCITAJ_CONTACT_EMAIL`. Neprihlásený návštevník vidí na `/` úvodnú stránku s popisom aplikácie a tlačidlom „Vyskúšať bez prihlásenia“: ukážka beží celá v prehliadači s vymyslenou knižnicou, nič neukladá na server ani do offline úložiska a po zatvorení zmizne. Relácie platia najviac 7 dní a prežijú reštart servera: sú v súbore `data/sessions.json`, v ktorom je len odtlačok identifikátora relácie, takže sa ním nedá prihlásiť.
+
+Server posiela bezpečnostné hlavičky (`nosniff`, zákaz vkladania do rámca, HSTS pri HTTPS) a pravidlá obsahu stránok (CSP). Premenná `CSP_MODE` určuje, čo CSP robí: `report` (predvolené) nič neblokuje a porušenia zapisuje do logu servera ako riadky `CSP: …`, `enforce` blokuje, `off` pravidlá neposiela. Po nasadení otestuj web aj Android appku; ak v logu (`docker logs tycitaj | grep CSP`) nie sú riadky z bežného používania, nastav v `.env` `CSP_MODE=enforce` a nasaď znova.
 
 ## Funkcie
 
@@ -142,6 +144,6 @@ git pull --ff-only
 docker compose up -d --build
 ```
 
-Nasadenie reštartuje server a všetkých odhlási. Android APK sa zostavuje samostatne cez GitHub Actions.
+Nasadenie reštartuje server; prihlásenia ostanú zachované. Android APK sa zostavuje samostatne cez GitHub Actions.
 
 Mapovanie portu je určené na domácu sieť. Pred vystavením cez Cloudflare Tunnel nastav HTTPS `APP_BASE_URL` a zodpovedajúce autorizované Google OAuth URL. Mobilný skener kamery vyžaduje HTTPS a povolený prístup ku kamere; cez obyčajnú HTTP adresu lokálnej siete nemusí byť dostupný. Gemini API integrácia zatiaľ nie je súčasťou projektu.

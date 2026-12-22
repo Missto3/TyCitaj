@@ -342,6 +342,7 @@ button.stats-rank:hover, button.stats-rank:focus-visible { outline: 0; backgroun
 .cal-year [data-level="2"] { background: var(--b-a3bd9c); color: var(--t-2f4434); }
 .cal-year [data-level="3"] { background: var(--b-76996f); color: var(--t-ffffff); }
 .cal-year [data-level="4"] { background: var(--b-49624d); color: var(--t-ffffff); }
+.cal-year button:not([data-level="0"]) { background: color-mix(in oklab, var(--b-cfdcc9), var(--b-49624d) var(--share, 0%)); }
 .cal-year button.is-today { box-shadow: inset 0 0 0 2px var(--s-c99a3a); }
 .cal-year button:hover, .cal-year button:focus-visible { outline: 2px solid var(--l-242822); outline-offset: 1px; }
 @media (max-width: 420px) {

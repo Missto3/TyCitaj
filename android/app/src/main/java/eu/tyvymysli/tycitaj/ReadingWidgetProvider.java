@@ -101,22 +101,35 @@ public class ReadingWidgetProvider extends AppWidgetProvider {
         String action = preferences.getString("action", "");
         if (!label.isEmpty()) views.setTextViewText(R.id.widget_label, label);
         if (!action.isEmpty()) views.setTextViewText(R.id.widget_action, action);
-        views.setViewVisibility(R.id.widget_timer, timed ? View.VISIBLE : View.GONE);
         // What fits. Heights in dp, counted generously: first what must always be seen (label with the percentage,
         // one line of the title, the clock, one line of text, the progress bar), then the extras by importance.
         int padding = narrow ? 12 : 16;
         int titleSize = narrow ? 16 : 20;
         int timerSize = narrow ? 20 : 24;
         int titleLine = titleSize + 7;
-        int needed = 2 * padding + 18 + titleLine + (timed ? timerSize + 8 : 0) + 22 + 16;
+        int needed = 2 * padding + 18 + titleLine + 22 + 16;
+        // A widget two rows high has no room for the clock on a line of its own (it was cut there): the clock then
+        // stands at the right end of the title's line, where there is room.
+        boolean sideTimer = timed && needed + timerSize + 8 > height;
+        if (timed && !sideTimer) needed += timerSize + 8;
         if (needed > height) {
             padding = 8;
             needed -= narrow ? 8 : 16;
         }
+        // Still too low: the line of text goes, the title, the clock and the progress bar stay.
+        boolean showLine = needed <= height;
+        if (!showLine) needed -= 22;
+        if (sideTimer) {
+            timerSize = narrow ? 16 : 22;
+            if (narrow) titleSize = 15;
+        }
+        views.setViewVisibility(R.id.widget_timer, timed && !sideTimer ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.widget_timer_side, sideTimer ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.widget_line, showLine ? View.VISIBLE : View.GONE);
         int room = height - needed;
         boolean secondTitleLine = !timed && room >= titleLine;
         if (secondTitleLine) room -= titleLine;
-        boolean secondTextLine = narrow && room >= 17;
+        boolean secondTextLine = narrow && showLine && room >= 17;
         if (secondTextLine) room -= 17;
         boolean showAction = room >= 44;
         if (showAction) room -= 44;
@@ -124,6 +137,7 @@ public class ReadingWidgetProvider extends AppWidgetProvider {
         views.setViewPadding(R.id.widget_content, dp(context, padding + 2), dp(context, padding), dp(context, padding + 2), dp(context, padding));
         views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, titleSize);
         views.setTextViewTextSize(R.id.widget_timer, TypedValue.COMPLEX_UNIT_SP, timerSize);
+        views.setTextViewTextSize(R.id.widget_timer_side, TypedValue.COMPLEX_UNIT_SP, timerSize);
         views.setInt(R.id.widget_title, "setMaxLines", thirdTitleLine ? 3 : secondTitleLine ? 2 : 1);
         views.setInt(R.id.widget_line, "setMaxLines", secondTextLine ? 2 : 1);
         views.setViewVisibility(R.id.widget_action, showAction ? View.VISIBLE : View.GONE);
@@ -131,8 +145,9 @@ public class ReadingWidgetProvider extends AppWidgetProvider {
             long passed = running
                 ? Math.max(0L, System.currentTimeMillis() - preferences.getLong("timerStart", System.currentTimeMillis()))
                 : preferences.getLong("timerElapsed", 0L) * 1000L;
-            views.setChronometer(R.id.widget_timer, SystemClock.elapsedRealtime() - passed, null, running);
-            views.setTextColor(R.id.widget_timer, accent);
+            int clock = sideTimer ? R.id.widget_timer_side : R.id.widget_timer;
+            views.setChronometer(clock, SystemClock.elapsedRealtime() - passed, null, running);
+            views.setTextColor(clock, accent);
         }
         Intent intent = new Intent(context, MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);

@@ -141,3 +141,123 @@ test("books at rest on the 3D shelf are flat (no graphics layer per book)", asyn
   // The strip of page tops is still drawn above every book.
   expect(await page.locator(".spine-shelf .spine .sp-top").first().evaluate((top) => top.getBoundingClientRect().height)).toBeGreaterThan(4);
 });
+
+test("lights can hang as icicles; a figure can sit on the edge and a lamp glows", async ({ page }) => {
+  const errors = await openDemo(page);
+  await openShelfSheet(page);
+  const shelf = page.locator(".spine-shelf");
+  await page.locator('[data-figure="gnome-sit"]').click();
+  await shelf.locator(".spine").first().click();
+  await page.locator('[data-figure="moon-lamp"]').click();
+  await shelf.locator(".spine").first().click();
+  await expect(shelf.locator(".shelf-decor.is-sitting")).toHaveCount(1);
+  await expect(shelf.locator(".shelf-decor[data-glow]")).toHaveCount(1);
+  // The sitting figure reaches below the top of the board it sits on.
+  const sitting = await shelf.locator(".shelf-decor.is-sitting").boundingBox();
+  const standing = await shelf.locator(".shelf-decor[data-glow]").boundingBox();
+  expect(sitting.y + sitting.height).toBeGreaterThan(standing.y + standing.height + 8);
+  await page.locator('[data-sheet-tab="lights"]').click();
+  // Choosing a shape switches the lights on.
+  await page.locator('[data-shelf-light-shape="icicle"]').click();
+  await expect(shelf).toHaveAttribute("data-light-shape", "icicle");
+  await expect(shelf).toHaveAttribute("data-lights", "warm");
+  await expect(page.locator('[data-shelf-light-shape="icicle"]')).toHaveAttribute("aria-checked", "true");
+  expect(errors).toEqual([]);
+});
+
+// Presses on the middle of the first element, moves in steps to a point and lets go, like a hand with a mouse.
+async function dragTo(page, from, x, y) {
+  await from.scrollIntoViewIfNeeded();
+  const box = await from.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 12, box.y + box.height / 2 - 6, { steps: 3 });
+  await page.mouse.move(x, y, { steps: 8 });
+}
+
+test("a book is dragged to a new place and does not open", async ({ page }) => {
+  const errors = await openDemo(page);
+  await openView(page, "shelf");
+  await page.locator("#shelf-chips .shelf-chip", { hasText: "Prečítané" }).click();
+  await openShelfSheet(page);
+  await tab(page, "order").click();
+  const before = await spineIds(page);
+  expect(before.length).toBeGreaterThan(2);
+  const last = await page.locator(".spine-shelf .spine").nth(2).boundingBox();
+  // The first book is carried behind the third one.
+  await dragTo(page, page.locator(".spine-shelf .spine").first(), last.x + last.width - 3, last.y + last.height / 2);
+  await expect(page.locator(".shelf-drag-ghost")).toHaveCount(1);
+  await expect(page.locator(".spine-shelf .shelf-drop-mark")).toBeVisible();
+  await page.mouse.up();
+  await expect(page.locator(".shelf-drag-ghost")).toHaveCount(0);
+  await expect.poll(() => spineIds(page)).toEqual([before[1], before[2], before[0], ...before.slice(3)]);
+  await expect(page.locator("#book3d-dialog")).toBeHidden();
+  await expect(page.locator(".spine-shelf .spine.is-moving")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("a figure is dragged from the panel onto the shelf, along the shelf and off it", async ({ page }) => {
+  const errors = await openDemo(page);
+  await openView(page, "shelf");
+  await page.locator("#shelf-chips .shelf-chip", { hasText: "Prečítané" }).click();
+  await openShelfSheet(page);
+  await tab(page, "decor").click();
+  const order = () => page.locator(".spine-shelf > :is(.spine, .shelf-decor)").evaluateAll((items) => items.map((item) => item.classList.contains("spine") ? "book" : "figure"));
+  const second = await page.locator(".spine-shelf .spine").nth(1).boundingBox();
+  await dragTo(page, page.locator('#shelf-sheet [data-figure="moon-lamp"]'), second.x + second.width - 2, second.y + second.height / 2);
+  await page.mouse.up();
+  await expect(page.locator(".spine-shelf .shelf-decor")).toHaveCount(1);
+  expect((await order()).slice(0, 4)).toEqual(["book", "book", "figure", "book"]);
+  // Along the shelf: in front of the first book.
+  await page.locator(".spine-shelf .shelf-decor").scrollIntoViewIfNeeded();
+  const first = await page.locator(".spine-shelf .spine").first().boundingBox();
+  await dragTo(page, page.locator(".spine-shelf .shelf-decor"), first.x + 2, first.y + first.height / 2);
+  await page.mouse.up();
+  await expect.poll(async () => (await order())[0]).toBe("figure");
+  await expect(page.locator(".spine-shelf .shelf-decor")).toHaveCount(1);
+  // Let go over the panel: the figure leaves the shelf.
+  const sheet = await page.locator("#shelf-sheet").boundingBox();
+  await dragTo(page, page.locator(".spine-shelf .shelf-decor"), sheet.x + sheet.width / 2, sheet.y + 120);
+  await page.mouse.up();
+  await expect(page.locator(".spine-shelf .shelf-decor")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test.describe("finger", () => {
+  test.use({ hasTouch: true });
+
+  test("a finger carries a book after a short hold; a quick swipe still scrolls", async ({ page }) => {
+    const errors = await openDemo(page);
+    await openView(page, "shelf");
+  await page.locator("#shelf-chips .shelf-chip", { hasText: "Prečítané" }).click();
+    await openShelfSheet(page);
+    await tab(page, "order").click();
+    const before = await spineIds(page);
+    const touch = await page.context().newCDPSession(page);
+    const finger = (type, x, y) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    const from = await page.locator(".spine-shelf .spine").first().boundingBox();
+    const to = await page.locator(".spine-shelf .spine").nth(1).boundingBox();
+    const startX = from.x + from.width / 2;
+    const startY = from.y + from.height / 2;
+    // A swipe without a hold picks nothing up.
+    await finger("touchStart", startX, startY);
+    await finger("touchMove", startX, startY - 40);
+    await finger("touchEnd");
+    await expect(page.locator(".shelf-drag-ghost")).toHaveCount(0);
+    expect(await spineIds(page)).toEqual(before);
+    // The swipe leaves the page gliding for a moment; a touch during the glide belongs to the scroll.
+    await page.waitForTimeout(800);
+    const again = await page.locator(".spine-shelf .spine").first().boundingBox();
+    const target = await page.locator(".spine-shelf .spine").nth(1).boundingBox();
+    await finger("touchStart", again.x + again.width / 2, again.y + again.height / 2);
+    await page.waitForTimeout(350);
+    await expect(page.locator(".shelf-drag-ghost")).toHaveCount(1);
+    for (const step of [0.3, 0.6, 1]) {
+      await finger("touchMove", again.x + again.width / 2 + (target.x + target.width - 3 - again.x - again.width / 2) * step, again.y + again.height / 2);
+    }
+    await finger("touchEnd");
+    await expect.poll(() => spineIds(page)).toEqual([before[1], before[0], ...before.slice(2)]);
+    expect(to.width).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+  });
+});

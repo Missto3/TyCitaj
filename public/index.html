@@ -74,6 +74,7 @@
   <link rel="modulepreload" href="/js/features/shelves.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/shelf-figures.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/shelf-3d.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/shelf-drag.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/book-3d.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/shelf-sharing.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/book-list.js?v=__ASSET_VERSION__">
@@ -131,8 +132,9 @@
       <nav class="nav" aria-label="Hlavná navigácia">
         <button class="active" data-view="reading"><span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5c2.8-1 5.3-.5 7.5 1.5 2.2-2 4.7-2.5 7.5-1.5v12c-2.8-1-5.3-.5-7.5 1.5-2.2-2-4.7-2.5-7.5-1.5zM12 7v12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Čítanie</span></button>
         <button data-view="shelf"><span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M8 8v12M12 6v14M16 6l4 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Polička</span></button>
-        <button data-view="list"><span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Všetky knihy</span></button>
         <button data-view="stats"><span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5M3 20h18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Štatistiky</span></button>
+        <button data-view="list"><span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Všetky knihy</span></button>
+        <button class="profile-button" id="profile-button" type="button" aria-label="Otvoriť profil, nedávne čítanie a zálohu" aria-haspopup="dialog" aria-controls="profile-dialog" aria-expanded="false" title="Profil"><img id="account-avatar" alt="" aria-hidden="true" hidden><svg id="account-avatar-placeholder" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"></circle><path d="M5 20.5c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"></path></svg></button>
       </nav>
       <div class="side-bottom"><div class="side-note"><strong>Každá stránka sa počíta.</strong>Malý kúsok príbehu každý deň je stále pokrok.</div></div>
     </aside>
@@ -152,7 +154,6 @@
 
         </section>
         <div class="actions">
-          <div class="account" id="account" hidden><button class="profile-button" id="profile-button" type="button" aria-label="Otvoriť profil, nedávne čítanie a zálohu" aria-haspopup="dialog" aria-controls="profile-dialog" aria-expanded="false" title="Profil"><img id="account-avatar" alt="" aria-hidden="true" hidden><svg id="account-avatar-placeholder" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"></circle><path d="M5 20.5c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"></path></svg></button></div>
           <button class="add-plus" id="add-button" type="button" title="Pridať knihu" aria-label="Pridať knihu"><span aria-hidden="true">+</span></button>
         </div>
       </header>
@@ -323,7 +324,7 @@
     </div>
     <div class="profile-content">
       <section class="profile-card" aria-label="Informácie o účte">
-        <span class="profile-avatar"><img id="profile-avatar" alt="" aria-hidden="true" hidden><svg id="profile-avatar-placeholder" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"></circle><path d="M5 20.5c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"></path></svg></span>
+        <button class="profile-photo" id="profile-photo-button" type="button" aria-label="Zmeniť fotku" title="Zmeniť fotku"><span class="profile-avatar"><img id="profile-avatar" alt="" aria-hidden="true" hidden><svg id="profile-avatar-placeholder" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"></circle><path d="M5 20.5c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"></path></svg></span><span class="profile-photo-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"></path><circle cx="12" cy="13" r="3.5"></circle></svg></span></button><input id="profile-photo-input" type="file" accept="image/*" hidden>
         <span class="profile-card-copy">
           <span class="profile-name-line" id="profile-name-line"><strong id="profile-name"></strong><button class="profile-name-edit" id="profile-name-edit" type="button" title="Zmeniť zobrazované meno" aria-label="Zmeniť zobrazované meno"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"></path></svg></button></span>
           <form class="profile-name-form" id="profile-name-form" hidden>
@@ -332,6 +333,7 @@
             <span class="profile-name-actions"><button class="button" id="profile-name-cancel" type="button">Zrušiť</button><button class="button primary" type="submit">Uložiť</button></span>
           </form>
           <small id="profile-email"></small>
+          <button class="profile-photo-remove" id="profile-photo-remove" type="button" hidden>Vrátiť fotku z Google účtu</button>
         </span>
       </section>
       <div class="profile-stats" id="profile-stats" role="group" aria-label="Čitateľský súhrn"></div>
@@ -963,7 +965,7 @@
   <!-- Platform scripts are classic scripts and run first; the app itself is one module that imports the rest. See docs/ARCHITECTURE.md. -->
   <script src="/js/platform/offline-store.js?v=__ASSET_VERSION__"></script>
   <script src="/js/i18n/en.js?v=__ASSET_VERSION__"></script>
-  <script src="/capacitor.js?v=9.0.0"></script>
+  <script src="/capacitor.js?v=__CAPACITOR_VERSION__"></script>
   <script src="/js/platform/native-android.js?v=__ASSET_VERSION__"></script>
   <script type="module" src="/js/app/main.js?v=__ASSET_VERSION__"></script>
 </body>

@@ -14,7 +14,12 @@ const THEMES = [
   { id: "ocean", name: "Oceán", hue: 212, sat: 1.9, darkHue: 214 },
   { id: "rose", name: "Ruža", hue: 342, sat: 2.5, darkHue: 336 },
   { id: "lavender", name: "Levanduľa", hue: 266, sat: 1.8, darkHue: 262 },
-  { id: "terracotta", name: "Terakota", hue: 16, sat: 2.6, darkHue: 18 }
+  { id: "terracotta", name: "Terakota", hue: 16, sat: 2.6, darkHue: 18 },
+  { id: "teal", name: "Tyrkys", hue: 180, sat: 2.2, darkHue: 184 },
+  { id: "amber", name: "Jantár", hue: 38, sat: 3, darkHue: 40 },
+  { id: "plum", name: "Slivka", hue: 304, sat: 1.9, darkHue: 300 },
+  { id: "olive", name: "Oliva", hue: 78, sat: 2, darkHue: 82 },
+  { id: "graphite", name: "Grafit", hue: 218, sat: 0.45, darkHue: 220 }
 ];
 
 // Colours of the night reading mode; they go through the same hue change as the rest of the theme.

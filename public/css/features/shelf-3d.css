@@ -196,8 +196,10 @@ body.shelf-room main { background: var(--room-bg); }
 body.shelf-room #shelf-view .shelf-heading h2 { color: var(--room-ink); }
 body.shelf-room #shelf-view #result-count { color: var(--room-soft); }
 body.shelf-room #shelf-view .loan-banner, body.shelf-room #shelf-view .shelf-search-label { display: none; }
-body.shelf-room #shelf-view .shelf-view-toggle, body.shelf-room #shelf-view .shelf-heading-actions .button.quiet, body.shelf-room #shelf-view .search, body.shelf-room #shelf-view .shelf-scan-button, body.shelf-room #shelf-view .shelf-chip:not([aria-pressed="true"]) { border-color: var(--room-line); background: var(--room-glass); color: var(--room-ink); }
-body.shelf-room #shelf-view .search input { background: transparent; color: var(--room-ink); }
+body.shelf-room #shelf-view .shelf-view-toggle, body.shelf-room #shelf-view .shelf-heading-actions .button.quiet, body.shelf-room #shelf-view .search input, body.shelf-room #shelf-view .shelf-scan-button, body.shelf-room #shelf-view .shelf-chip:not([aria-pressed="true"]) { border-color: var(--room-line); background: var(--room-glass); color: var(--room-ink); }
+/* The glass of the room is on the round field itself; on the label around it it showed as a square behind the pill. */
+body.shelf-room #shelf-view .search input { color: var(--room-ink); }
+body.shelf-room #shelf-view .search > span { color: var(--room-soft); }
 body.shelf-room #shelf-view .search input::placeholder { color: var(--room-soft); }
 body.shelf-room #shelf-view .shelf-chip[aria-pressed="true"] { border-color: var(--room-ink); background: var(--room-ink); color: var(--room-bg); }
 body.shelf-room #shelf-view .spine-shelf { min-height: calc(100vh - 220px); margin: 0 calc(-1 * clamp(20px, 4vw, 58px)) -55px; padding-bottom: 70px; border-right: 0; border-bottom: 0; border-left: 0; border-radius: 0; }
@@ -254,3 +256,78 @@ body.shelf-room #shelf-view .empty .button.primary { border-color: transparent; 
 @media (min-width: 1100px) {
   body.shelf-room #shelf-view .spine-shelf { margin-right: 0; margin-left: 0; border-right: 12px solid var(--wood-frame); border-left: 12px solid var(--wood-frame); border-radius: 14px 14px 0 0; }
 }
+
+/* Figures that sit on the edge are taller than the others: the part under the board line hangs over its front. */
+.shelf-decor.is-sitting { height: 66px; margin-bottom: -14px; z-index: 2; }
+.shelf-decor.is-sitting svg { height: 63px; }
+.shelf-decor.is-sitting::after { bottom: 13px; }
+.decor-grid button svg[viewBox="0 0 48 66"] { width: 34px; height: 46px; }
+/* Figures that give light: a soft halo of their own colour around them and on the wood behind. */
+.shelf-decor[data-glow] { filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .5)) drop-shadow(0 0 9px var(--glow)) drop-shadow(0 0 22px color-mix(in srgb, var(--glow) 55%, transparent)); }
+.decor-grid button[data-glow] svg { filter: drop-shadow(0 0 5px var(--glow)); }
+/* Icicles and a curtain: the same bulbs as the garland, hung on straight strands from a wire along the top. The
+   picture repeats every 152px like the garland; it is written by a script, one bulb a line. */
+.spine-shelf[data-light-shape="icicle"]::before { background:
+  radial-gradient(circle at 19px 14px, #fff 0 1.7px, var(--l1) 3.4px, color-mix(in srgb, var(--l1) 46%, transparent) 6.5px, color-mix(in srgb, var(--l1) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 19px 29px, #fff 0 1.7px, var(--l1) 3.4px, color-mix(in srgb, var(--l1) 46%, transparent) 6.5px, color-mix(in srgb, var(--l1) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(ellipse .7px 13px at 19px 16px, rgba(255, 232, 196, .42) 96%, transparent) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 57px 14px, #fff 0 1.7px, var(--l2) 3.4px, color-mix(in srgb, var(--l2) 46%, transparent) 6.5px, color-mix(in srgb, var(--l2) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 57px 29px, #fff 0 1.7px, var(--l2) 3.4px, color-mix(in srgb, var(--l2) 46%, transparent) 6.5px, color-mix(in srgb, var(--l2) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 57px 44px, #fff 0 1.7px, var(--l2) 3.4px, color-mix(in srgb, var(--l2) 46%, transparent) 6.5px, color-mix(in srgb, var(--l2) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 57px 59px, #fff 0 1.7px, var(--l2) 3.4px, color-mix(in srgb, var(--l2) 46%, transparent) 6.5px, color-mix(in srgb, var(--l2) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(ellipse .7px 28px at 57px 31px, rgba(255, 232, 196, .42) 96%, transparent) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 95px 14px, #fff 0 1.7px, var(--l3) 3.4px, color-mix(in srgb, var(--l3) 46%, transparent) 6.5px, color-mix(in srgb, var(--l3) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(ellipse .7px 5.5px at 95px 8.5px, rgba(255, 232, 196, .42) 96%, transparent) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 133px 14px, #fff 0 1.7px, var(--l4) 3.4px, color-mix(in srgb, var(--l4) 46%, transparent) 6.5px, color-mix(in srgb, var(--l4) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 133px 29px, #fff 0 1.7px, var(--l4) 3.4px, color-mix(in srgb, var(--l4) 46%, transparent) 6.5px, color-mix(in srgb, var(--l4) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 133px 44px, #fff 0 1.7px, var(--l4) 3.4px, color-mix(in srgb, var(--l4) 46%, transparent) 6.5px, color-mix(in srgb, var(--l4) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(ellipse .7px 20.5px at 133px 23.5px, rgba(255, 232, 196, .42) 96%, transparent) 0 0 / 152px var(--row) repeat,
+  linear-gradient(180deg, transparent 2.4px, rgba(255, 232, 196, .34) 2.4px 3.6px, transparent 3.6px) 0 0 / 152px var(--row) repeat; }
+.spine-shelf[data-light-shape="curtain"]::before { background:
+  radial-gradient(circle at 19px 14px, #fff 0 1.7px, var(--l1) 3.4px, color-mix(in srgb, var(--l1) 46%, transparent) 6.5px, color-mix(in srgb, var(--l1) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 19px 29px, #fff 0 1.7px, var(--l1) 3.4px, color-mix(in srgb, var(--l1) 46%, transparent) 6.5px, color-mix(in srgb, var(--l1) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 19px 44px, #fff 0 1.7px, var(--l1) 3.4px, color-mix(in srgb, var(--l1) 46%, transparent) 6.5px, color-mix(in srgb, var(--l1) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 19px 59px, #fff 0 1.7px, var(--l1) 3.4px, color-mix(in srgb, var(--l1) 46%, transparent) 6.5px, color-mix(in srgb, var(--l1) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(ellipse .7px 28px at 19px 31px, rgba(255, 232, 196, .42) 96%, transparent) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 57px 14px, #fff 0 1.7px, var(--l2) 3.4px, color-mix(in srgb, var(--l2) 46%, transparent) 6.5px, color-mix(in srgb, var(--l2) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 57px 29px, #fff 0 1.7px, var(--l2) 3.4px, color-mix(in srgb, var(--l2) 46%, transparent) 6.5px, color-mix(in srgb, var(--l2) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 57px 44px, #fff 0 1.7px, var(--l2) 3.4px, color-mix(in srgb, var(--l2) 46%, transparent) 6.5px, color-mix(in srgb, var(--l2) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 57px 59px, #fff 0 1.7px, var(--l2) 3.4px, color-mix(in srgb, var(--l2) 46%, transparent) 6.5px, color-mix(in srgb, var(--l2) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(ellipse .7px 28px at 57px 31px, rgba(255, 232, 196, .42) 96%, transparent) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 95px 14px, #fff 0 1.7px, var(--l3) 3.4px, color-mix(in srgb, var(--l3) 46%, transparent) 6.5px, color-mix(in srgb, var(--l3) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 95px 29px, #fff 0 1.7px, var(--l3) 3.4px, color-mix(in srgb, var(--l3) 46%, transparent) 6.5px, color-mix(in srgb, var(--l3) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 95px 44px, #fff 0 1.7px, var(--l3) 3.4px, color-mix(in srgb, var(--l3) 46%, transparent) 6.5px, color-mix(in srgb, var(--l3) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 95px 59px, #fff 0 1.7px, var(--l3) 3.4px, color-mix(in srgb, var(--l3) 46%, transparent) 6.5px, color-mix(in srgb, var(--l3) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(ellipse .7px 28px at 95px 31px, rgba(255, 232, 196, .42) 96%, transparent) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 133px 14px, #fff 0 1.7px, var(--l4) 3.4px, color-mix(in srgb, var(--l4) 46%, transparent) 6.5px, color-mix(in srgb, var(--l4) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 133px 29px, #fff 0 1.7px, var(--l4) 3.4px, color-mix(in srgb, var(--l4) 46%, transparent) 6.5px, color-mix(in srgb, var(--l4) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 133px 44px, #fff 0 1.7px, var(--l4) 3.4px, color-mix(in srgb, var(--l4) 46%, transparent) 6.5px, color-mix(in srgb, var(--l4) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(circle at 133px 59px, #fff 0 1.7px, var(--l4) 3.4px, color-mix(in srgb, var(--l4) 46%, transparent) 6.5px, color-mix(in srgb, var(--l4) 16%, transparent) 13px, transparent 24px) 0 0 / 152px var(--row) repeat,
+  radial-gradient(ellipse .7px 28px at 133px 31px, rgba(255, 232, 196, .42) 96%, transparent) 0 0 / 152px var(--row) repeat,
+  linear-gradient(180deg, transparent 2.4px, rgba(255, 232, 196, .34) 2.4px 3.6px, transparent 3.6px) 0 0 / 152px var(--row) repeat; }
+.look-light-shape { display: grid; width: 100%; margin: 0 0 14px; }
+.decor-grid + .look-title { margin-top: 16px; }
+
+/* Dragging while the look is edited (js/features/shelf-drag.js). The copy under the finger stands in a bare stand-in
+   of the shelf, lifted and a little tilted; the place it would land is a glowing line between two things. */
+body.shelf-editing :is(.spine, .shelf-decor), .decor-grid button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.spine-shelf.shelf-drag-ghost { position: fixed; z-index: 2147483000; top: 0; left: 0; display: block; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; pointer-events: none; will-change: transform; }
+.spine-shelf.shelf-drag-ghost::before, .spine-shelf.shelf-drag-ghost::after { content: none; }
+.shelf-drag-copy { display: block; rotate: -5deg; scale: 1.1; filter: drop-shadow(0 16px 14px rgba(0, 0, 0, .55)); animation: shelf-pick-up .18s cubic-bezier(.3, 1.5, .5, 1); }
+.shelf-drag-copy.shelf-decor { display: grid; }
+.shelf-drag-copy.shelf-decor::before, .shelf-drag-copy.shelf-decor::after { content: none; }
+@keyframes shelf-pick-up { from { rotate: 0deg; scale: 1; } }
+.spine-shelf :is(.spine, .shelf-decor).is-dragged, .decor-grid button.is-dragged { opacity: .28; }
+.shelf-drop-mark { position: absolute; z-index: 4; top: 0; left: 0; width: 4px; height: 150px; border-radius: 4px; background: #ffe2aa; box-shadow: 0 0 12px 3px rgba(255, 226, 170, .7); pointer-events: none; transition: transform .12s ease-out; }
+.shelf-drop-mark[hidden] { display: none; }
+body.shelf-dragging { cursor: grabbing; }
+.spine-shelf.is-editing .shelf-decor { cursor: grab; }
+@media (prefers-reduced-motion: reduce) {
+  .shelf-drag-copy { animation: none; }
+  .shelf-drop-mark { transition: none; }
+}
+/* While the look is edited the books stay flat also under the mouse: a book that turned into a solid covered the
+   figure next to it with its side, and the figure could not be taken. */
+.spine-shelf.is-editing .spine { transform: none; transform-style: flat; }
+.spine-shelf.is-editing .spine :is(.sp-side, .sp-back) { display: none; }
+.spine-shelf.is-editing .spine .sp-top { height: calc(var(--bd, 76px) * .15); transform: none; background: linear-gradient(180deg, rgba(0, 0, 0, .28), transparent 70%), repeating-linear-gradient(90deg, #f1e8d6 0 1px, #d4c6ac 1px 2px); }

@@ -10,7 +10,10 @@ test("the app starts whatever order the modules load in", async ({ page }) => {
     const files = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((match) => match[1]).reverse();
     expect(files.length).toBeGreaterThan(40);
     const early = `<script type="module">${files.map((file) => `import "${file}";`).join("")}window.__reversed = true;</script>`;
-    await route.fulfill({ response, body: html.replace('<script type="module" src=', `${early}<script type="module" src=`) });
+    // The script added by this test is not in the content policy, so the changed page is sent without it.
+    const headers = { ...response.headers() };
+    delete headers["content-security-policy"];
+    await route.fulfill({ response, headers, body: html.replace('<script type="module" src=', `${early}<script type="module" src=`) });
   });
   const errors = await openDemo(page);
   expect(await page.evaluate(() => window.__reversed)).toBe(true);

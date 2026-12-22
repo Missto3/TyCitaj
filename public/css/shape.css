@@ -21,7 +21,11 @@
   .library-backup-actions select) { border-radius: var(--r-field); }
 /* Tiles: choices shown as small cards. */
 :root:root :is(.choice-button, .add-method, .look-tile, .decor-grid button, .filter-option, .confirm-choice, .title-result, .timer-book-option, .shelf-pick,
-  .timer-book-trigger, .auth-app-offer, .book-details-metric, .reading-history-item, .book-details-session, .look-switch, .cal-year button, .cal-year i) { border-radius: var(--r-tile); }
+  .timer-book-trigger, .auth-app-offer, .book-details-metric, .reading-history-item, .book-details-session, .look-switch, .cal-year button, .cal-year i,
+  .profile-stat, .scanner-view, .passage-stage) { border-radius: var(--r-tile); }
+/* Notes and status lines inside a dialog are soft boxes like the fields; small icon badges are round like the menu icons. */
+:root:root :is(.lookup-status, .import-confirm-warning, .scanner-frame) { border-radius: var(--r-field); }
+:root:root :is(.reading-stat-icon, .reading-streak-icon, .reading-challenge-icon) { border-radius: 50%; }
 /* Cards: blocks of content. */
 :root:root :is(.now-hero, .timer, .reader-level, .reading-challenge, .stats-block, .profile-card, .profile-panel, .library-backup, .form-hero,
   .book-details-intro, .bd-notes, .bd-loan, .bd-dnf, .bd-more-info, .bd-my-rating, .bd-rating, .loan-banner, .loan-fields, .shelf-heading.is-custom-shelf,
@@ -32,7 +36,7 @@
 :root:root .reading-streaks { border-radius: var(--r-card) var(--r-card) 0 0; }
 :root:root .reading-stats-grid { border-radius: 0 0 var(--r-card) var(--r-card); }
 :root:root dialog { border-radius: var(--r-dialog); }
-:root:root .toast { border-radius: var(--r-tile); }
+:root:root .toast { border-radius: var(--r-card); }
 
 /* A switch between a few choices is a small copy of the bottom menu: a track with one pill that flies to the chosen
    option. The options are equal columns; --n is how many there are and --slot which one is chosen, both read from

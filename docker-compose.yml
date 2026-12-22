@@ -17,5 +17,6 @@ services:
       GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
       TYCITAJ_OPERATOR: ${TYCITAJ_OPERATOR:-}
       TYCITAJ_CONTACT_EMAIL: ${TYCITAJ_CONTACT_EMAIL:-}
+      CSP_MODE: ${CSP_MODE:-}
     volumes:
       - ./data:/app/data

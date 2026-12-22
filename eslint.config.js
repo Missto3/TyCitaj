@@ -4,6 +4,16 @@ const globals = require("globals");
 
 module.exports = [
   {
+    // The server: a name used in one file of server/ and not required there fails only when that line runs.
+    files: ["server.js", "bookmory.js", "server/**/*.js"],
+    languageOptions: { ecmaVersion: "latest", sourceType: "commonjs", globals: { ...globals.node } },
+    rules: {
+      "no-undef": "error",
+      "no-unused-vars": ["error", { args: "none", caughtErrors: "none", ignoreRestSiblings: true }],
+      "no-const-assign": "error"
+    }
+  },
+  {
     files: ["public/js/core/**/*.js", "public/js/features/**/*.js", "public/js/app/**/*.js"],
     languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: { ...globals.browser } },
     rules: {

@@ -186,3 +186,11 @@ test("saving the timer always asks for the page, also after a reading written in
   await expect(page.locator("#end-page-input")).toHaveValue(String(startPage + 11));
   expect(errors).toEqual([]);
 });
+
+test("the goal bell is as high as the switch next to it and its filled part as high as the chosen option", async ({ page }) => {
+  await openDemo(page);
+  await openReadingScreen(page);
+  const height = (selector, pseudo) => page.locator(selector).evaluate((element, part) => part ? parseFloat(getComputedStyle(element, part).height) : element.getBoundingClientRect().height, pseudo);
+  expect(await height(".rs-goal-sound")).toBe(await height(".rs-goal-mode"));
+  expect(await height(".rs-goal-sound", "::before")).toBe(await height(".rs-goal-mode", "::before"));
+});

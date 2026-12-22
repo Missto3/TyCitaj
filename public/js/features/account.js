@@ -1,4 +1,4 @@
-// Sign-in, account profile and nickname.
+// Sign-in, account profile, nickname and the reader's own photo.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
 import { $ } from "../core/dom.js";
@@ -43,12 +43,18 @@ function applyAccountProfile(user) {
   });
   $("#profile-email").textContent = currentAccount.email;
   renderAccountName();
+}
+
+// The picture in the menu and in the profile: the reader's own photo, otherwise the one from the Google account.
+function renderAccountPhoto() {
+  const own = accountPhoto();
+  const picture = own || currentAccount.picture;
   [["#account-avatar", "#account-avatar-placeholder"], ["#profile-avatar", "#profile-avatar-placeholder"]]
     .forEach(([imageSelector, placeholderSelector]) => {
       const image = $(imageSelector);
       const placeholder = $(placeholderSelector);
       image.onerror = null;
-      if (currentAccount.picture) {
+      if (picture) {
         image.hidden = false;
         placeholder.hidden = true;
         image.onerror = () => {
@@ -56,14 +62,67 @@ function applyAccountProfile(user) {
           placeholder.hidden = false;
           image.onerror = null;
         };
-        image.src = currentAccount.picture;
+        if (image.getAttribute("src") !== picture) image.src = picture;
       } else {
         image.hidden = true;
         image.removeAttribute("src");
         placeholder.hidden = false;
       }
     });
-  $("#account").hidden = false;
+  $("#profile-photo-remove").hidden = !own;
+}
+
+// The reader's own photo is a small picture (192 px) kept like the nickname: in the library on Google Drive, so every
+// device has it, with a copy in this device. In the demo it lives only until the page is closed.
+function photoKey() {
+  return `tycitaj-photo:${currentAccount ? currentAccount.email : ""}`;
+}
+
+function accountPhoto() {
+  if (!currentAccount) return "";
+  if (demoMode) return demoPhoto;
+  const synced = localLibrary && localLibrary.profile;
+  if (synced && typeof synced.photo === "string") return synced.photo;
+  return localStorage.getItem(photoKey()) || "";
+}
+
+async function saveAccountPhoto(photo) {
+  if (!currentAccount) return;
+  if (demoMode) demoPhoto = photo;
+  else {
+    try {
+      if (photo) localStorage.setItem(photoKey(), photo);
+      else localStorage.removeItem(photoKey());
+    } catch { /* storage is full: the photo still goes to the library below */ }
+    if (driveMode && localLibrary) {
+      localLibrary.profile = { ...(localLibrary.profile || {}), nickname: accountNickname(), photo, updatedAt: new Date().toISOString() };
+      await commitLocalLibrary();
+    }
+  }
+  renderAccountPhoto();
+}
+
+// Cuts the middle square out of the chosen picture and makes it 192 px, so it is a few kilobytes whatever was chosen.
+function readPhotoFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      URL.revokeObjectURL(url);
+      const side = Math.min(image.naturalWidth, image.naturalHeight);
+      if (!side) return reject(new Error("empty picture"));
+      const canvas = document.createElement("canvas");
+      canvas.width = 192;
+      canvas.height = 192;
+      canvas.getContext("2d").drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, 192, 192);
+      resolve(canvas.toDataURL("image/jpeg", 0.84));
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("not a picture"));
+    };
+    image.src = url;
+  });
 }
 
 // Display name: the nickname the user chose, otherwise the name from the Google account.
@@ -94,6 +153,8 @@ export function renderAccountName() {
   if (nickname) localStorage.setItem(nicknameKey(), nickname);
   else localStorage.removeItem(nicknameKey());
   $("#profile-name").textContent = nickname || currentAccount.name;
+  // The photo is stored with the nickname, so it is drawn whenever the name is: after sign-in and after the library loads.
+  renderAccountPhoto();
   const greeting = nickname || googleFirstName();
   $("#welcome-heading").textContent = greeting ? `Vitaj späť, ${greeting}.` : "Vitaj späť.";
 }
@@ -105,7 +166,7 @@ async function saveNickname(value) {
   if (nickname) localStorage.setItem(nicknameKey(), nickname);
   else localStorage.removeItem(nicknameKey());
   if (driveMode && localLibrary && !demoMode) {
-    localLibrary.profile = { nickname, updatedAt: new Date().toISOString() };
+    localLibrary.profile = { ...(localLibrary.profile || {}), nickname, updatedAt: new Date().toISOString() };
     await commitLocalLibrary();
   }
   renderAccountName();
@@ -214,6 +275,8 @@ export async function initializeAuth() {
   }
 }
 
+let demoPhoto = "";
+
 // Display name (nickname) in the profile.
 const closeNicknameForm = () => {
   $("#profile-name-form").hidden = true;
@@ -258,6 +321,23 @@ export function setupAccount() {
   });
 
   $("#profile-name-cancel").addEventListener("click", closeNicknameForm);
+
+  $("#profile-photo-button").addEventListener("click", () => $("#profile-photo-input").click());
+  $("#profile-photo-input").addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      await saveAccountPhoto(await readPhotoFile(file));
+      showToast("Fotka je uložená.", "ok");
+    } catch {
+      showToast("Fotku sa nepodarilo načítať. Vyber obrázok JPG alebo PNG.", "warn");
+    }
+  });
+  $("#profile-photo-remove").addEventListener("click", async () => {
+    await saveAccountPhoto("");
+    showToast("Fotka z Google účtu je späť.", "ok");
+  });
 
   $("#profile-name-form").addEventListener("submit", async (event) => {
     event.preventDefault();

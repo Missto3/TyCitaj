@@ -5,7 +5,7 @@ nothing is built twice. It was written on 2026-12-22, when the single 12 900-lin
 
 ## How the app is built and served
 
-- `server.js` (Express) serves `public/` and the `/api` routes. There is no build step: the browser loads the files in `public/` as they are.
+- `server.js` (Express 5, Node 24) serves `public/` and the `/api` routes. There is no build step: the browser loads the files in `public/` as they are.
 - The Android app (Capacitor, `android/`) is a shell that loads the same web app from the server (`server.url` in `capacitor.config.json`).
 - `public/index.html` is markup only. Styles are in `public/css/`, scripts in `public/js/`.
 - **Asset versions are automatic.** `server.js` hashes all files in `public/` and puts the hash in place of `__ASSET_VERSION__` in `index.html` and `service-worker.js`; it also fills the offline file list (`__APP_SHELL__`) and the import map (`__IMPORT_MAP__`) from what `index.html` loads. Never write a version number by hand. In production the hash is computed at start, so a deploy needs a server restart (the Docker rebuild does that).
@@ -24,10 +24,11 @@ public/
     core/               shared building blocks: no feature depends on another feature through these
     features/           one file per feature: its functions, its state and its event listeners
     app/                whole-app pieces: render, navigation, start-up
-server.js               API, sign-in, book lookup, static files
+server.js               the list of routes, in the order they are tried
+server/                 what the routes do, one file per concern (see "Server")
 bookmory.js             Bookmory import and export
 android/                Capacitor Android project (Java plugin, widget, notifications)
-test/                   node --test: Bookmory, native sign-in, file structure, lint
+test/                   node --test: Bookmory, native sign-in, server (sessions, headers, body limits), file structure, lint
 e2e/                    Playwright: real clicks in Chrome against the demo mode
 docs/                   this file, upravy.md (change log in Slovak)
 ```
@@ -59,13 +60,13 @@ they run first and publish what they offer on `window`.
 | `js/core/date-picker.js` | The app's own calendar dialog over every `<input type="date">` (the field keeps its value, a button shows it). |
 | `js/core/ruler.js` | Finger-dragged ruler input (reading goal in minutes or as a clock time, end page). |
 | `js/core/rest.js` | Resting state: no touch for a while stops decorative motion and slows background checks. |
-| `js/core/appearance.js` | Light and dark mode and colour themes computed from the design tokens. |
+| `js/core/appearance.js` | Light and dark mode and the ten colour themes computed from the design tokens (a theme is a hue and a saturation in `THEMES`). |
 | `js/core/book-model.js` | Pure helpers over a book record: status, progress, ownership, tags, activity times. |
 | `js/core/offline-queue.js` | Offline cache, queued changes, sync status and service worker registration. |
 | `js/core/drive-sync.js` | Library stored on the device and synced to the user's Google Drive. |
 | `js/core/api.js` | api(): one entry point for server and local library requests. |
 | `js/core/android-bridge.js` | Calls into the Android app: system bar colour, home screen widget. |
-| `js/features/account.js` | Sign-in, account profile and nickname. |
+| `js/features/account.js` | Sign-in, account profile, nickname and the reader's own photo (kept with the nickname in the library's `profile`). |
 | `js/features/library-repair.js` | Recovery of lost books and merging of duplicate books. |
 | `js/features/sync-conflicts.js` | Dialog for conflicts between the device and the server. |
 | `js/features/catalog-sync.js` | Background refresh of book data and ratings from shop catalogues. |
@@ -73,9 +74,9 @@ they run first and publish what they offer on `window`.
 | `js/features/loans.js` | Borrowed and lent books: labels, due banner, reminders, return. |
 | `js/features/ratings.js` | Star rating: display, drag input, external rating sources. |
 | `js/features/shelves.js` | Shelves and tags: selection, shelf dialog, book picker. |
-| `js/features/shelf-figures.js` | Drawn figures for the 3D shelf (SVG pictures, mostly things from books). |
-| `js/features/shelf-figures.js` | Drawn figures for the 3D shelf (SVG pictures, mostly things from books). |
-| `js/features/shelf-3d.js` | 3D shelf with spines, its look (wood, wall, lights, figures, order) and the look sheet. |
+| `js/features/shelf-figures.js` | Drawn figures for the 3D shelf (SVG pictures): things from books and things people keep between books at home. A figure has a kind: it stands, sits on the edge of the board (`sit`, drawn in a taller box) or gives light (`glow:<colour>`); `FIGURE_GROUPS` is the order in the look sheet. |
+| `js/features/shelf-3d.js` | 3D shelf with spines, its look (wood, wall, lights and how they hang: garland, icicles, curtain; figures, order) and the look sheet. |
+| `js/features/shelf-drag.js` | Dragging on the 3D shelf while its look is edited: a book to a new place, a figure along the shelf or off it, a figure from the look sheet onto the shelf. A finger picks up after a short hold (a swipe still scrolls), a mouse at once; a tap keeps working. |
 | `js/features/book-3d.js` | 3D book dialog. |
 | `js/features/shelf-sharing.js` | Sharing a shelf by link, followed shelves, import of a shared list. |
 | `js/features/book-list.js` | All books list: filters, selection and bulk edit. |
@@ -123,9 +124,49 @@ Measured on 2026-12-22 with a 211-book library and a slowed-down processor; thes
 3. **Reuse before writing.** Dialog confirmation is `askConfirm`, messages are `showToast`, a finger slider is `createRuler`, dropdowns are `syncDropdown`, a date is a plain `<input type="date">` (the calendar of `core/date-picker.js` attaches itself; no system picker of the phone is ever opened, also not for a time), formatting is in `core/format.js`, book facts (progress, status, ownership) are in `core/book-model.js`.
 4. **Timer changes** go through `persistTimer()`; never write the timer to localStorage directly.
 5. **Texts** are written in Slovak in the code and translated at render time; every new visible text needs an entry in `js/i18n/en.js`.
-6. **Naming:** files `kebab-case.js` named after the feature; functions `verbNoun` in camelCase (`renderShelfSheet`, `openBookDetails`); constants `UPPER_SNAKE`; DOM ids and CSS classes `kebab-case` with the feature prefix (`shelf-sheet-done`). Names, comments and documents are in English (the comments in `public/js` modules and `public/css` were translated on 2026-12-22; `server.js` and the classic scripts still have Slovak ones). Slovak stays only where it is the text the user sees.
+6. **Naming:** files `kebab-case.js` named after the feature; functions `verbNoun` in camelCase (`renderShelfSheet`, `openBookDetails`); constants `UPPER_SNAKE`; DOM ids and CSS classes `kebab-case` with the feature prefix (`shelf-sheet-done`). Names, comments and documents are in English (the comments in `public/js` modules and `public/css` were translated on 2026-12-22; the files in `server/` and the classic scripts still have Slovak ones, new comments there are English). Slovak stays only where it is the text the user sees.
 7. **No keyboard unless asked for.** A dialog whose value is set with a ruler or a slider does not focus its number field (no `autofocus`, no `focus()`): on a phone the keyboard comes up only when the number is tapped.
 8. **A reload keeps the place.** The only reload the app asks for is the change of language (the translation rewrites texts in place); `resumeAfterReload` in `app/navigation.js` puts the reader back on the same tab with the profile open.
+9. **The profile is in the menu.** `#profile-button` is the last item of `.nav` and has no `data-view`: code that walks the tabs uses `.nav button[data-view]`.
+
+## Server
+
+`server.js` is the route table: every `app.get(path, handler)` line in the order Express tries them, in sections
+(every request, pages without sign-in, sign-in, signed-in accounts only). The handlers and everything they need are in
+`server/`, CommonJS modules. It was one 2 800-line file until 2026-12-22; a script split it by top-level statement, so
+the code inside the functions is unchanged.
+
+| File | What lives there |
+| --- | --- |
+| `server/config.js` | Settings read from the environment once at start: paths, Google sign-in, allowed accounts, keys, `CSP_MODE`. |
+| `server/security.js` | Security headers of every answer, the content policy (CSP) of the pages, size limits of request bodies. |
+| `server/static.js` | The app shell (asset version, import map, offline file list), legal pages, Android links. |
+| `server/auth.js` | Sign-in with Google (web and Android), sessions kept in `data/sessions.json`, cookies, the guard of `/api`. |
+| `server/drive.js` | Google Drive link of an account: the encrypted refresh token and the short-lived access token. |
+| `server/storage.js` | Where a user's files live, reading a library file, the one queue all library writes go through. |
+| `server/library.js` | The library that was stored on the server before the move to Google Drive, and its routes. |
+| `server/timer.js` | Reading timer state kept with the account. |
+| `server/book-model.js` | The book record: allowed values, clean-up of a book, tags, shelves, duplicates. |
+| `server/text.js` | Pure text helpers: ISBN, comparing titles and authors, HTML entities. |
+| `server/outbound.js` | Requests to other sites: public addresses only, one scrape at a time, daily limit, catalogue JSON. |
+| `server/scrapers.js` | Book data read from pages: Martinus, Databáze knih, Goodreads, any page with schema.org or Open Graph. |
+| `server/open-catalogs.js` | Google Books and Open Library. |
+| `server/lookup.js` | Routes of `/api/lookup` and what a regular account may see of a result. |
+| `server/covers.js` | Covers downloaded from the bookshop sites and served from this server. |
+| `server/shared-catalog.js` | TyCitaj's own catalogue of books by ISBN (`catalog.json`). |
+| `server/shares.js` | Shelves shared by link (`/s/<code>`): stored list, public page, routes of the owner. |
+| `server/enrich-job.js` | Background job that fills in missing book data and ratings. |
+| `server/import-export.js` | Export to JSON, CSV and Bookmory ZIP, import of backups. |
+
+### Rules for the server
+
+1. **A new route is one line in `server.js`** in the right section, with a named handler exported from the file of its concern. Everything after `app.use("/api", requireSession)` needs a signed-in account.
+2. **No circle of requires.** A file requires only files that do not require it back (CommonJS would hand out an empty object). Helpers that two files need go down a level: `text.js`, `book-model.js`, `storage.js`, `outbound.js`.
+3. **Request bodies are small (200 kB)** unless the route is in `largeBodyRoutes` in `server/security.js`; those read up to 40 MB and only after sign-in. A new route that carries a whole library is added to that list.
+4. **Content policy.** The app page may run only script files from this server and the import map (allowed by its hash, computed in `server/static.js`): no script written in `index.html`, no `onclick=` attributes, no `eval`. A new outside address the app fetches from is added to `connect-src` in `server/security.js`. The UI tests run with the policy enforced; production follows `CSP_MODE` (`report` until the Android app is confirmed with it, then `enforce`).
+5. **A file that is written is written through a temporary file and a rename**, and writes of the same file go one after another (`serializedWrite`, the queue in `writeDriveAccount`).
+6. **A new environment variable** is read in `server/config.js` and listed in `docker-compose.yml`, `.env.example` and the README.
+7. The service worker waits at most 3 seconds for the app page from the network, then opens the saved one; sign-in addresses are never answered from the cache.
 
 ## Styles
 
@@ -136,7 +177,7 @@ A later file wins over an earlier one at equal specificity, so generic rules go 
 | --- | --- |
 | `css/tokens.css` | Design tokens: every colour as a custom property of `:root`. |
 | `css/base.css` | Reset, fonts, typography and shared primitives: buttons, fields, form controls, status labels. |
-| `css/layout.css` | App shell: sidebar and bottom navigation, top bar, views, floating add button. |
+| `css/layout.css` | App shell: the floating bottom menu (four tabs and the round profile button at its end), top bar, views, floating add button. |
 | `css/components/dialog.css` | Dialogs: base dialog, header, confirmation dialog, small form dialogs, open and close motion. |
 | `css/components/toast.css` | Toast messages. |
 | `css/components/dropdown.css` | Custom dropdown over native selects. |
@@ -176,7 +217,7 @@ A later file wins over an earlier one at equal specificity, so generic rules go 
 
 ## Checks before reporting a change as done
 
-- `npm test`: Bookmory, native sign-in, the structure checks (every file linked once, no inline style or script, every import matches an export, `main.js` calls every setup function in order) and lint of the modules (missing and unused imports, no code that runs at load).
+- `npm test`: Bookmory, native sign-in, the server started as its own process (a session survives a restart, security headers and content policy, body size limits), the structure checks (every file linked once, no inline style or script, every import matches an export, `main.js` calls every setup function in order) and lint of the modules (missing and unused imports, no code that runs at load) and of the server files (nothing used without a `require`).
 - `npm run test:ui`: Playwright clicks through the demo mode in the installed Chrome: views in light and dark, English, reading mode (goal ruler, night switch, reset, save with the end page), the shelf look sheet, dialogs, modules loaded in reverse order and the offline start. `e2e/import-export.spec.js` signs in through the real server (`e2e/fake-google.js` is loaded into the test server and answers its calls to Google) and checks export and import of JSON, CSV and ZIP files end to end. `e2e/signed-in.js` plays a signed-in session (server answers and Google Drive are played by the test), so the real sign-in, Drive sync and offline code runs: library from Drive, saved reading on a second device, first book of a new reader, edit and delete, new shelf, offline change sent after reconnecting, repair of wrong completion dates. It starts its own server on port 3100 with made-up settings and an empty data folder. The tests use only what a person sees; they never read the app's variables.
 - Look at the change in a browser. The demo mode (button on the sign-in screen) needs no Google sign-in.
 - Java and XML in `android/` compile only in GitHub Actions.
@@ -193,6 +234,8 @@ What is left, each step with its own test round:
 2. CSS cascade layers (`@layer tokens, base, layout, components, features`). Not a mechanical step: today a rule in an earlier file can win by specificity over a later file, and layers would reverse that (and the 12 `!important` declarations). Do it component by component when a component is restyled, with a look at hover, focus and disabled states.
 3. Large files (`stats.js`, `book-form.js`, `reading-timer.js`, about 700 lines each) split by concern when they are next reworked.
 4. Shelf sharing has no UI test yet (it can use the real-server sign-in of `e2e/import-export.spec.js`).
+5. The page readers in `server/scrapers.js` have no tests with saved pages; the Slovak comments in `server/` are not translated yet.
+6. `CSP_MODE=enforce` in production once the Android app has been used with the policy in report mode.
 
 Decided against for now:
 

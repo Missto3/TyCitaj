@@ -286,3 +286,69 @@ test("selecting all books does not move the buttons of the selection bar", async
   await expect(page.locator("#list-select-all")).toHaveText("Zrušiť výber");
   expect(await places()).toEqual(before);
 });
+
+test("the profile is in the menu on every tab and the menu ends with all books", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const errors = await openDemo(page);
+  expect(await page.locator(".nav button[data-view]").evaluateAll((items) => items.map((item) => item.dataset.view))).toEqual(["reading", "shelf", "stats", "list"]);
+  for (const view of ["shelf", "stats", "list", "reading"]) {
+    await openView(page, view);
+    // The name of the open tab fits even on a small phone.
+    const label = page.locator(".nav button.active span:last-child");
+    expect(await label.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await page.locator(".nav #profile-button").click();
+    await expect(page.locator("#profile-dialog")).toBeVisible();
+    await page.locator("#profile-close").click();
+    await expect(page.locator("#profile-dialog")).toBeHidden();
+    await expect(page.locator(`.nav button[data-view="${view}"]`)).toHaveClass(/active/);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("a reader can use an own photo instead of the one from the Google account", async ({ page }) => {
+  await openDemo(page);
+  await page.locator("#profile-button").click();
+  await expect(page.locator("#profile-photo-remove")).toBeHidden();
+  const picture = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+  await page.locator("#profile-photo-input").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: picture });
+  await expect(page.locator("#profile-avatar")).toHaveAttribute("src", /^data:image\/jpeg/);
+  await expect(page.locator("#account-avatar")).toHaveAttribute("src", /^data:image\/jpeg/);
+  await page.locator("#profile-photo-remove").click();
+  await expect(page.locator("#profile-avatar")).toBeHidden();
+  await expect(page.locator("#profile-photo-remove")).toBeHidden();
+});
+
+test("ten colour themes are offered and a new one recolours the app", async ({ page }) => {
+  await openDemo(page);
+  await page.locator("#profile-button").click();
+  await expect(page.locator("#theme-swatches .theme-swatch")).toHaveCount(10);
+  const before = await page.locator(".nav").evaluate((nav) => getComputedStyle(nav, "::before").backgroundColor);
+  await page.locator('[data-theme-choice="teal"]').click();
+  await expect(page.locator("#theme-name")).toHaveText("Tyrkys");
+  expect(await page.locator(".nav").evaluate((nav) => getComputedStyle(nav, "::before").backgroundColor)).not.toBe(before);
+});
+
+test("statistics tell more from less: author bars by reading time, months of the year by reading days", async ({ page }) => {
+  await openDemo(page);
+  await openView(page, "stats");
+  await page.locator('[data-stats-period="year"]').click();
+  const bars = await page.locator("#stats-authors .stats-rank-track span").evaluateAll((items) => items.map((item) => item.getBoundingClientRect().width));
+  expect(bars.length).toBeGreaterThan(2);
+  // Every author here has one book; the bars still differ, because the time spent with them differs.
+  expect(new Set(bars.map((width) => Math.round(width))).size).toBeGreaterThan(1);
+  const months = await page.locator('.cal-year button:not([data-level="0"])').evaluateAll((items) => items.map((item) => [item.querySelector("small").textContent, getComputedStyle(item).backgroundColor]));
+  const shades = new Map(months);
+  // As many shades as there are different numbers of days.
+  expect(new Set(shades.values()).size).toBe(shades.size);
+});
+
+test("a message is a round floating card, not a box with a coloured edge", async ({ page }) => {
+  await openDemo(page);
+  await page.locator("#profile-button").click();
+  await page.locator("#profile-photo-input").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64") });
+  const toast = page.locator("#toast.show");
+  await expect(toast).toBeVisible();
+  const look = await toast.evaluate((element) => { const style = getComputedStyle(element); return [style.borderLeftWidth, style.borderTopWidth, parseFloat(style.borderTopLeftRadius)]; });
+  expect(look[0]).toBe(look[1]);
+  expect(look[2]).toBeGreaterThanOrEqual(26);
+});

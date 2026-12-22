@@ -83,7 +83,13 @@ html.is-native-app { --safe-top: 0px; }
 .rs-goal-head > span { color: var(--rs-muted); font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
 .rs-goal-head > strong { font: 600 26px/1.15 "Playfair Display", serif; font-variant-numeric: tabular-nums lining-nums; }
 .rs-goal-sound { display: grid; width: 46px; height: 46px; flex: 0 0 46px; place-items: center; padding: 0; border: 1px solid var(--rs-line); border-radius: 50%; background: var(--rs-soft); color: var(--rs-muted); transition: transform .12s, background .2s, color .2s; }
-.rs-goal-sound[aria-pressed="true"] { border-color: var(--rs-accent); background: var(--rs-accent); color: var(--rs-on-accent); }
+/* The bell is built like the switch next to it: a soft track of the same height with a filled pill inside. A bell
+   filled to its edge looked bigger than the chosen option of the switch. */
+.rs-goal-sound { position: relative; }
+.rs-goal-sound::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--rs-accent); box-shadow: var(--lift); opacity: 0; transform: scale(.6); transition: opacity .2s, transform .3s cubic-bezier(.3, 1.45, .45, 1); }
+.rs-goal-sound .ui-icon { position: relative; }
+.rs-goal-sound[aria-pressed="true"] { color: var(--rs-on-accent); }
+.rs-goal-sound[aria-pressed="true"]::before { opacity: 1; transform: scale(1); }
 .rs-goal-sound:active { transform: scale(.94); }
 .rs-goal-ruler { margin: 8px 0 0; --tick: 20px; --major: 60px; }
 /* Reading mode cannot be dragged sideways: the content is always exactly as wide as the screen. */

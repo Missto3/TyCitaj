@@ -27,6 +27,38 @@ self.addEventListener("notificationclick", (event) => {
   );
 });
 
+// A page comes from the network, so a new version shows at once. On a dead connection the saved page is used.
+// On a slow one the app itself does not wait longer than APP_PAGE_WAIT: the saved page opens and the fresh one is
+// kept for the next start. Only the app page has this limit; sign-in addresses must always get the server's answer.
+const APP_PAGE_WAIT = 3000;
+
+async function openPage(event, request, url) {
+  const isAppPage = url.pathname === "/" || url.pathname === "/index.html";
+  const savedPage = async () => (await caches.match(request)) || (await caches.match("/index.html"));
+  const fromNetwork = fetch(request).then((response) => {
+    if (response.ok && isAppPage) {
+      const copy = response.clone();
+      event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put("/index.html", copy)));
+    }
+    return response;
+  });
+  let timer;
+  try {
+    if (!isAppPage) return await fromNetwork;
+    const slow = new Promise((resolve) => { timer = setTimeout(resolve, APP_PAGE_WAIT, null); });
+    const first = await Promise.race([fromNetwork, slow]);
+    if (first) return first;
+    const saved = await savedPage();
+    if (!saved) return await fromNetwork;
+    event.waitUntil(fromNetwork.catch(() => {}));
+    return saved;
+  } catch {
+    return (await savedPage()) || Response.error();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
@@ -38,17 +70,7 @@ self.addEventListener("fetch", (event) => {
   ) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok && (url.pathname === "/" || url.pathname === "/index.html")) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put("/index.html", copy));
-          }
-          return response;
-        })
-        .catch(async () => (await caches.match(request)) || (await caches.match("/index.html")))
-    );
+    event.respondWith(openPage(event, request, url));
     return;
   }
 
