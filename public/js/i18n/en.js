@@ -920,6 +920,7 @@ window.TYCITAJ_EN = {
   "Teraz ťukni na miesto, kam má kniha prísť.": "Now tap the spot where the book should go.",
   "Vyber si knihu a začni čítať": "Pick a book and start reading",
   "Dekorácie": "Decorations",
+  "Figúrky": "Figures",
   "Svetielka": "Lights",
   "Knihy": "Books",
   "Bez svetielok": "No lights",

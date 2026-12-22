@@ -640,6 +640,11 @@ export function setupStats() {
 
   $("#stats-period-label").addEventListener("click", () => openPeriodPicker("stats"));
 
+  // The period switch is glued to the top edge once the page has scrolled past it (the sentinel sits just above it).
+  new IntersectionObserver(([entry]) => {
+    $("#stats-period-block").classList.toggle("is-stuck", entry.intersectionRatio < 1 && entry.boundingClientRect.top < 0);
+  }, { threshold: 1 }).observe($("#stats-period-sentinel"));
+
   // The calendar is collapsed by default; the arrow next to the period picker expands it.
   setCalendarCollapsed(localStorage.getItem("tycitaj-calendar-collapsed") !== "0");
 

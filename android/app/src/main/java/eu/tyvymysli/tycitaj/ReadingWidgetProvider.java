@@ -10,13 +10,17 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
 /**
  * Home screen widget: the book being read and its progress. The page sends the data through the plugin.
  * While a reading is on the timer the widget is in reading mode: a clock that runs by itself (or stands when paused).
+ * The widget fits itself to its size on the home screen: on a narrow or low one the texts get smaller, a long line
+ * wraps and the parts that matter least are left out, so that nothing is ever cut off.
  */
 public class ReadingWidgetProvider extends AppWidgetProvider {
     private static final String PREFERENCES = "tycitaj_widget";
@@ -49,15 +53,31 @@ public class ReadingWidgetProvider extends AppWidgetProvider {
             .apply();
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, ReadingWidgetProvider.class));
-        for (int id : ids) manager.updateAppWidget(id, build(context));
+        for (int id : ids) manager.updateAppWidget(id, build(context, manager.getAppWidgetOptions(id)));
     }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
-        for (int id : appWidgetIds) manager.updateAppWidget(id, build(context));
+        for (int id : appWidgetIds) manager.updateAppWidget(id, build(context, manager.getAppWidgetOptions(id)));
     }
 
-    private static RemoteViews build(Context context) {
+    // The widget was resized on the home screen: it is laid out again for the new size.
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int appWidgetId, Bundle newOptions) {
+        manager.updateAppWidget(appWidgetId, build(context, newOptions));
+    }
+
+    private static int dp(Context context, int value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
+    private static RemoteViews build(Context context, Bundle options) {
+        // Size in dp as the launcher reports it for an upright phone; a launcher that reports nothing gets the full layout.
+        int width = options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+        int height = options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        if (width <= 0) width = 250;
+        if (height <= 0) height = 250;
+        boolean narrow = width < 200;
         SharedPreferences preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_reading);
         views.setTextViewText(R.id.widget_title, preferences.getString("title", "TyCitaj"));
@@ -82,7 +102,31 @@ public class ReadingWidgetProvider extends AppWidgetProvider {
         if (!label.isEmpty()) views.setTextViewText(R.id.widget_label, label);
         if (!action.isEmpty()) views.setTextViewText(R.id.widget_action, action);
         views.setViewVisibility(R.id.widget_timer, timed ? View.VISIBLE : View.GONE);
-        views.setInt(R.id.widget_title, "setMaxLines", timed ? 1 : 2);
+        // What fits. Heights in dp, counted generously: first what must always be seen (label with the percentage,
+        // one line of the title, the clock, one line of text, the progress bar), then the extras by importance.
+        int padding = narrow ? 12 : 16;
+        int titleSize = narrow ? 16 : 20;
+        int timerSize = narrow ? 20 : 24;
+        int titleLine = titleSize + 7;
+        int needed = 2 * padding + 18 + titleLine + (timed ? timerSize + 8 : 0) + 22 + 16;
+        if (needed > height) {
+            padding = 8;
+            needed -= narrow ? 8 : 16;
+        }
+        int room = height - needed;
+        boolean secondTitleLine = !timed && room >= titleLine;
+        if (secondTitleLine) room -= titleLine;
+        boolean secondTextLine = narrow && room >= 17;
+        if (secondTextLine) room -= 17;
+        boolean showAction = room >= 44;
+        if (showAction) room -= 44;
+        boolean thirdTitleLine = narrow && secondTitleLine && room >= titleLine;
+        views.setViewPadding(R.id.widget_content, dp(context, padding + 2), dp(context, padding), dp(context, padding + 2), dp(context, padding));
+        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, titleSize);
+        views.setTextViewTextSize(R.id.widget_timer, TypedValue.COMPLEX_UNIT_SP, timerSize);
+        views.setInt(R.id.widget_title, "setMaxLines", thirdTitleLine ? 3 : secondTitleLine ? 2 : 1);
+        views.setInt(R.id.widget_line, "setMaxLines", secondTextLine ? 2 : 1);
+        views.setViewVisibility(R.id.widget_action, showAction ? View.VISIBLE : View.GONE);
         if (timed) {
             long passed = running
                 ? Math.max(0L, System.currentTimeMillis() - preferences.getLong("timerStart", System.currentTimeMillis()))

@@ -61,7 +61,9 @@
 .list-toolbar.is-filters-open .list-filters { padding: 14px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: var(--b-fffefa); }
 .list-filter-toggle { display: inline-flex; min-height: 44px; flex: 0 0 auto; align-items: center; gap: 7px; padding: 0 14px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-fffefa); color: var(--t-242822); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .list-filter-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.9; }
-.list-filter-toggle.is-active, .list-toolbar.is-filters-open #list-filter-toggle { border-color: var(--l-49624d); background: var(--b-edf2e9); }
+/* An open or used toggle is filled like the chosen pill of the menu (a pale tint read as a glow of another colour in some themes). */
+.list-filter-toggle.is-active, .list-toolbar.is-filters-open #list-filter-toggle { border-color: var(--l-49624d); background: var(--b-49624d); color: var(--t-ffffff); }
+.list-filter-toggle.is-active b, .list-toolbar.is-filters-open #list-filter-toggle b { background: var(--b-fffefa); color: var(--t-49624d); }
 .list-filter-toggle b { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 5px; border-radius: 999px; background: var(--b-49624d); color: var(--t-ffffff); font-size: 11px; }
 @media (max-width: 520px) {
   .list-filter-toggle span { display: none; }
@@ -88,6 +90,16 @@
 .list-select-bar { position: sticky; z-index: 5; top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--l-49624d); border-radius: 14px; background: var(--b-edf2e9); }
 .list-select-bar strong { margin-right: auto; color: var(--t-242822); font-size: 13px; }
 .list-select-bar .button { min-height: 36px; padding: 0 12px; font-size: 13px; }
+/* The bar keeps its layout whatever is selected: the count and the select-all switch share the first row, the three
+   actions the second. As a wrapping row the buttons jumped to other places when the texts changed length. */
+.list-select-bar { display: grid; grid-template-columns: auto auto 1fr; }
+.list-select-bar strong { grid-column: 1; margin: 0; white-space: nowrap; }
+#list-select-all { grid-column: 2 / 4; justify-self: end; }
+#list-select-done { justify-self: end; }
+:root:root .list-select-bar .button { min-width: 0; min-height: 40px; padding-inline: 12px; white-space: nowrap; }
+@media (max-width: 380px) {
+  :root:root .list-select-bar .button { padding-inline: 8px; font-size: 12px; }
+}
 .book-list-card.is-selected, .book-list-card.is-selected:hover { background: var(--b-edf2e9); }
 .book-list-check { display: grid; width: 24px; height: 24px; justify-self: center; place-items: center; border: 2px solid var(--l-c4cfbf); border-radius: 8px; color: var(--t-ffffff); font-size: 15px; font-weight: 700; line-height: 1; }
 .book-list-card.is-selected .book-list-check { border-color: var(--l-49624d); background: var(--b-49624d); }

@@ -120,6 +120,9 @@
 @media (max-width: 600px) {
   .timer-search-row { margin: 0 14px 10px; }
 }
+/* The book whose reading is being saved stands at the top of the dialog (a question mark in a circle used to). */
+.end-page-cover { display: grid; width: 62px; aspect-ratio: 2 / 3; place-items: center; overflow: hidden; margin: 0 auto 14px; border-radius: 9px; background: var(--b-e8e1d5); box-shadow: 0 10px 22px var(--s-24282226); }
+.end-page-cover img { width: 100%; height: 100%; object-fit: cover; }
 .end-page-field { justify-content: center; padding: 18px 26px 0; }
 .end-page-field input { width: 130px; height: 56px; flex: 0 0 130px; font-size: 22px; font-weight: 700; text-align: center; }
 .end-page-error { margin: 10px 26px 0; color: var(--t-a04c3f); font-size: 13px; line-height: 1.45; text-align: center; }

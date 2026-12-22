@@ -220,3 +220,69 @@ test("a date is chosen in the app's own calendar and an open dialog dims the top
   await expect.poll(() => themeColor(page)).toBe(resting);
   expect(errors).toEqual([]);
 });
+
+test("the period switch is glued to the top edge once the statistics scroll past it", async ({ page }) => {
+  await openDemo(page);
+  await openView(page, "stats");
+  const block = page.locator("#stats-period-block");
+  await expect(block).not.toHaveClass(/is-stuck/);
+  await page.mouse.wheel(0, 900);
+  await expect(block).toHaveClass(/is-stuck/);
+  // Glued: its top is at the top edge of the screen and the bar behind it has round corners only at the bottom.
+  await expect.poll(() => block.evaluate((element) => Math.round(element.getBoundingClientRect().top))).toBe(0);
+  const corners = await block.evaluate((element) => {
+    const style = getComputedStyle(element, "::before");
+    return [style.borderTopLeftRadius, style.borderBottomLeftRadius];
+  });
+  expect(corners[0]).toBe("0px");
+  expect(corners[1]).not.toBe("0px");
+  await page.mouse.wheel(0, -2000);
+  await expect(block).not.toHaveClass(/is-stuck/);
+});
+
+test("the period and the buttons of its switch are in one font", async ({ page }) => {
+  await openDemo(page);
+  await openView(page, "stats");
+  const font = (selector) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).fontFamily);
+  expect(await font("#stats-period-label")).toBe(await font(".stats-period-button"));
+});
+
+test("changing the language keeps the reader in the open profile", async ({ page }) => {
+  const errors = await openDemo(page);
+  await page.locator("#profile-button").click();
+  const english = page.locator('#profile-dialog [data-lang="en"]');
+  await english.scrollIntoViewIfNeeded();
+  await english.click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  // Still the demo, the profile is open again and English is the chosen option.
+  await expect(page.locator("#profile-dialog")).toBeVisible();
+  await expect(page.locator("#profile-title")).toHaveText("Profile");
+  await expect(english).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator(".demo-bar")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a switch in the profile has one pill that moves to the chosen option", async ({ page }) => {
+  await openDemo(page);
+  await page.locator("#profile-button").click();
+  const group = page.locator("#export-format-switch");
+  await group.scrollIntoViewIfNeeded();
+  const pillLeft = () => group.evaluate((element) => new DOMMatrix(getComputedStyle(element, "::before").transform).m41);
+  const before = await pillLeft();
+  await group.locator("button").nth(2).click();
+  await expect.poll(pillLeft).toBeGreaterThan(before + 50);
+});
+
+test("selecting all books does not move the buttons of the selection bar", async ({ page }) => {
+  await openDemo(page);
+  await openView(page, "list");
+  await page.locator("#list-select-toggle").click();
+  const places = () => page.locator("#list-select-bar button").evaluateAll((buttons) => buttons.map((button) => {
+    const box = button.getBoundingClientRect();
+    return [Math.round(box.right), Math.round(box.top)].join(":");
+  }));
+  const before = await places();
+  await page.locator("#list-select-all").click();
+  await expect(page.locator("#list-select-all")).toHaveText("Zrušiť výber");
+  expect(await places()).toEqual(before);
+});

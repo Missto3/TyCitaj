@@ -41,7 +41,7 @@ import { setupPassageOcr } from "../features/passage-ocr.js";
 import { setupImportExport } from "../features/import-export.js";
 import { checkAppUpdate, setupAppUpdate } from "../features/app-update.js";
 import { startDemo } from "../features/demo.js";
-import { setupNavigation } from "./navigation.js";
+import { resumeAfterReload, setupNavigation } from "./navigation.js";
 import { setupEvents } from "./events.js";
 
 // Every file's setup, in the order the files used to load. One failing does not stop the others.
@@ -102,6 +102,9 @@ void registerServiceWorker();
 
 setTimeout(() => { void checkAppUpdate(); }, 1500);
 
-initializeAuth();
+// A change of language reloads the page; the reader returns to the same place, the demo to the demo.
+const resumed = resumeAfterReload();
+if (resumed && resumed.demo) startDemo();
+else initializeAuth();
 
 setInterval(tickTimer, 1000);

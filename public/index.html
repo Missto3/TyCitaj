@@ -248,7 +248,8 @@
             <div class="stats-feature-copy"><small>Najnovšie v období</small><strong id="stats-feature-title">Tvoj ďalší príbeh</strong></div>
           </div>
         </div>
-        <div class="stats-period-block">
+        <div class="stats-period-sentinel" id="stats-period-sentinel" aria-hidden="true"></div>
+        <div class="stats-period-block" id="stats-period-block">
           <p class="stats-period-caption">Vyber si čitateľské obdobie</p>
           <div class="stats-period-selector" role="group" aria-label="Obdobie štatistík">
             <button class="stats-period-button" type="button" data-stats-period="month" aria-pressed="true"><span class="stats-period-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 10h16M6.5 5h11A2.5 2.5 0 0 1 20 7.5v10a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-10A2.5 2.5 0 0 1 6.5 5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>Mesiac</button>
@@ -902,12 +903,12 @@
     <form id="end-page-form" novalidate>
       <div class="confirm-body">
         <button class="modal-close confirm-close" id="end-page-close" type="button" aria-label="Zavrieť">×</button>
-        <span class="confirm-icon" aria-hidden="true"></span>
+        <span class="end-page-cover" id="end-page-cover" aria-hidden="true"></span>
         <h2 id="end-page-title">Na ktorej strane sa skončilo?</h2>
         <p id="end-page-message"></p>
       </div>
       <div class="session-page end-page-field">
-        <input class="form-control" id="end-page-input" type="number" min="1" step="1" inputmode="numeric" aria-labelledby="end-page-title" aria-describedby="end-page-error" autofocus>
+        <input class="form-control" id="end-page-input" type="number" min="1" step="1" inputmode="numeric" aria-labelledby="end-page-title" aria-describedby="end-page-error">
         <span id="end-page-total"></span>
       </div>
       <div class="rs-ruler end-page-ruler" id="end-page-slider-row"><div class="rs-ruler-scroll" id="end-page-ruler" aria-hidden="true"><div class="rs-ruler-ticks" id="end-page-ticks"></div></div></div>
@@ -937,9 +938,11 @@
           <div class="rs-goal-head">
             <span>Cieľ čítania</span>
             <strong id="reading-goal-value">Voľne</strong>
+          </div>
+          <div class="rs-goal-set">
+            <div class="rs-goal-mode" role="radiogroup" aria-label="Ako nastaviť cieľ"><button type="button" role="radio" data-goal-mode="length" aria-checked="true">Minúty</button><button type="button" role="radio" data-goal-mode="until" aria-checked="false">Do času</button></div>
             <button class="rs-goal-sound" type="button" id="reading-goal-sound" aria-pressed="true" aria-label="Zvuk pri splnení cieľa" title="Zvuk pri splnení cieľa"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
           </div>
-          <div class="rs-goal-mode" role="radiogroup" aria-label="Ako nastaviť cieľ"><button type="button" role="radio" data-goal-mode="length" aria-checked="true">Minúty</button><button type="button" role="radio" data-goal-mode="until" aria-checked="false">Do času</button></div>
           <div class="rs-ruler rs-goal-ruler"><div class="rs-ruler-scroll" id="reading-goal-ruler" aria-hidden="true"><div class="rs-ruler-ticks" id="reading-goal-ticks"></div></div></div>
           <input class="sr-only" id="reading-goal-range" type="range" min="0" max="180" step="5" value="0" aria-label="Cieľ čítania v minútach">
         </div>

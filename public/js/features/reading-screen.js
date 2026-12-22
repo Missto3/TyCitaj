@@ -98,6 +98,42 @@ function animateReadingRect(rect, duration, opening, hold) {
   return main;
 }
 
+// With a running reading the screen opens from the pressed button and closes back into it as one piece: the whole
+// screen grows and fades in from the button. (Uncovering it through a growing window, as the open book does, showed
+// cut-outs of the screen flashing by, because a button is far smaller than a book.)
+function zoomReadingScreen(rect, duration, opening) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const originX = (Math.max(0, rect.left) + Math.min(vw, rect.right)) / 2;
+  const originY = (Math.max(0, rect.top) + Math.min(vh, rect.bottom)) / 2;
+  const small = { transform: "scale(.24)", opacity: 0, borderRadius: "90px" };
+  const full = { transform: "scale(1)", opacity: 1, borderRadius: "0px" };
+  const depth = document.createElement("div");
+  depth.setAttribute("aria-hidden", "true");
+  depth.style.cssText = "position:fixed;inset:0;z-index:69;pointer-events:none;background:rgba(0,0,0,.28);will-change:opacity;";
+  document.body.append(depth);
+  const fade = depth.animate(opening ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration, easing: "ease", fill: "forwards" });
+  readingScreen.style.transformOrigin = `${originX.toFixed(1)}px ${originY.toFixed(1)}px`;
+  readingScreen.style.overflow = "hidden";
+  readingScreen.style.willChange = "transform, opacity";
+  const main = readingScreen.animate(
+    opening ? [small, { opacity: 1, offset: .5 }, full] : [full, { opacity: 1, offset: .45 }, small],
+    { duration, easing: opening ? "cubic-bezier(.2, .85, .25, 1)" : "cubic-bezier(.55, 0, .8, .35)", fill: opening ? "none" : "forwards" }
+  );
+  let cleaned = false;
+  const clean = () => {
+    if (cleaned) return;
+    cleaned = true;
+    fade.cancel();
+    depth.remove();
+    ["transformOrigin", "overflow", "willChange"].forEach((name) => { readingScreen.style[name] = ""; });
+  };
+  // On closing, the clean-up comes after the animation is cancelled (the caller hides the screen first).
+  main.addEventListener(opening ? "finish" : "cancel", clean);
+  if (opening) main.addEventListener("cancel", clean);
+  return main;
+}
+
 function growReadingScreen(rect, radius, duration, after) {
   readingScreen.style.visibility = "";
   readingScreen.style.zIndex = "70";
@@ -123,7 +159,10 @@ function playBookOpening(book, done, quick = false) {
   if (quick) {
     done();
     if (!source) return;
-    return growReadingScreen(source.button, 14, 620);
+    readingScreen.style.zIndex = "70";
+    const zoom = zoomReadingScreen(source.button, 440, true);
+    zoom.onfinish = zoom.oncancel = () => { readingScreen.style.zIndex = ""; };
+    return;
   }
   const layer = document.createElement("div");
   // is-placing: until the book is placed on the cover it must not animate (it would first fly out of the centre).
@@ -282,7 +321,7 @@ function shrinkReadingScreen(book, finish) {
     { left: vw * .3, right: vw * .7, top: vh * .35, bottom: vh * .65 };
   readingClosing = true;
   readingScreen.style.zIndex = "70";
-  const shrink = shrinkScreenTo(rect, 22, 600, .6);
+  const shrink = zoomReadingScreen(rect, 360, false);
   const end = () => {
     readingScreen.style.zIndex = "";
     finish();

@@ -59,6 +59,9 @@ for (const mode of ["light", "dark"]) {
     // A reading is never saved without a page: the dialog comes first, prefilled with the start page.
     const dialog = page.locator("#end-page-dialog");
     await expect(dialog).toBeVisible();
+    // The page is set with the ruler: the number field is not focused, so no keyboard comes up on a phone.
+    await expect(page.locator("#end-page-input")).not.toBeFocused();
+    await expect(page.locator("#end-page-cover")).toBeVisible();
     const start = Number(await page.locator("#end-page-input").inputValue());
     expect(start).toBeGreaterThan(0);
 

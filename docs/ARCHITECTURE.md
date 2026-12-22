@@ -124,6 +124,8 @@ Measured on 2026-12-22 with a 211-book library and a slowed-down processor; thes
 4. **Timer changes** go through `persistTimer()`; never write the timer to localStorage directly.
 5. **Texts** are written in Slovak in the code and translated at render time; every new visible text needs an entry in `js/i18n/en.js`.
 6. **Naming:** files `kebab-case.js` named after the feature; functions `verbNoun` in camelCase (`renderShelfSheet`, `openBookDetails`); constants `UPPER_SNAKE`; DOM ids and CSS classes `kebab-case` with the feature prefix (`shelf-sheet-done`). Names, comments and documents are in English (the comments in `public/js` modules and `public/css` were translated on 2026-12-22; `server.js` and the classic scripts still have Slovak ones). Slovak stays only where it is the text the user sees.
+7. **No keyboard unless asked for.** A dialog whose value is set with a ruler or a slider does not focus its number field (no `autofocus`, no `focus()`): on a phone the keyboard comes up only when the number is tapped.
+8. **A reload keeps the place.** The only reload the app asks for is the change of language (the translation rewrites texts in place); `resumeAfterReload` in `app/navigation.js` puts the reader back on the same tab with the profile open.
 
 ## Styles
 
@@ -160,11 +162,11 @@ A later file wins over an earlier one at equal specificity, so generic rules go 
 | `css/features/scanner.css` | ISBN scanner and passage photo. |
 | `css/features/celebration.css` | Full-screen celebration. |
 | `css/features/sharing.css` | Shelf sharing dialog. |
-| `css/shape.css` | Shape of controls for the whole app, linked last: one radius and shadow for pills, fields, tiles, cards and dialogs; the flying pill of switches; the light top edge that gives depth in dark mode. |
+| `css/shape.css` | Shape of controls for the whole app, linked last: one radius and shadow for pills, fields, tiles, cards and dialogs; the flying pill of every switch (`.segmented`, the tabs of the shelf look sheet, the goal mode in reading mode, the statistics period). |
 
 ### Rules for styles
 
-0. **One look, taken from the bottom menu** (2026-12-22): buttons are pills, a chosen option is filled green, a switch between a few choices has one pill that flies to the chosen one, cards and dialogs are soft and round. The shape of a control is decided in `css/shape.css`: a new button, field, tile or card is added to the right list there and gets no `border-radius` of its own. The static pages (`legal/*.html`, `public/android.html`) carry the same radii in their own styles.
+0. **One look, taken from the bottom menu** (2026-12-22): buttons are pills, a chosen option is filled green, a switch between a few choices has one pill that flies to the chosen one, cards and dialogs are soft and round. The shape of a control is decided in `css/shape.css`: a new button, field, tile or card is added to the right list there and gets no `border-radius` of its own. The static pages (`legal/*.html`, `public/android.html`) carry the same radii in their own styles. Depth is soft and flat: a shadow under what floats (menu, chosen pill, dialog), never a glossy inner edge, and dark mode has exactly the shadows of light mode (lit top edges were tried on 2026-12-22 and read as an older app). A new switch between a few choices is a row of equal buttons with `aria-checked` or `aria-selected`, added to the switch list in `shape.css`: the pill and its flight come from there, with no script.
 
 1. **Colours are tokens.** Use an existing variable from `tokens.css` (`--b-` background, `--t-` text, `--l-` line, `--s-` shadow, `--g-` gradient, followed by the light-theme hex). Dark mode and the colour themes are computed from the tokens in `js/core/appearance.js`; a raw hex value does not change in dark mode. Raw colours are allowed only for pictures of objects (wood, book spines, lights) and are marked by a comment.
 2. **One component, one file.** A class is styled in the file of its prefix (`.shelf-sheet-*` in `features/shelf-3d.css`). Shared pieces (`.button`, `.field`, `.form-control`, dialogs, toast) are in `base.css` and `components/`; reuse them instead of styling a new button.

@@ -57,7 +57,7 @@ dialog.book-details-dialog { width: min(660px, calc(100vw - 24px)); }
   .import-confirm-actions { flex-direction: column-reverse; padding: 8px 17px 17px; }
   .import-confirm-actions .button { width: 100%; min-height: 44px; }
 }
-/* Confirmation dialogs with depth: the dialog pops up, the background dims, the icon has a ring and a shadow, the close button stands out. */
+/* Confirmation dialogs: the dialog pops up, the background dims, the icon has a soft ring (flat, no gloss), the close button stands out. */
 dialog.confirm-dialog { border-radius: 26px; box-shadow: 0 30px 80px var(--s-24282230), 0 4px 14px var(--s-24282216); }
 dialog.confirm-dialog[open] { animation: confirm-pop .3s cubic-bezier(.2, .9, .3, 1.25); }
 dialog.confirm-dialog::backdrop { background: rgba(20, 22, 18, .58); }
@@ -66,7 +66,7 @@ dialog.confirm-dialog::backdrop { background: rgba(20, 22, 18, .58); }
   dialog.confirm-dialog[open] { animation: none; }
 }
 .confirm-body { padding-top: 34px; }
-.confirm-icon { width: 70px; height: 70px; margin-bottom: 18px; font: 800 32px "DM Sans", sans-serif; box-shadow: 0 0 0 9px color-mix(in srgb, currentColor 9%, transparent), 0 12px 24px color-mix(in srgb, currentColor 26%, transparent), inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -3px 0 color-mix(in srgb, currentColor 12%, transparent); }
+.confirm-icon { width: 70px; height: 70px; margin-bottom: 18px; font: 800 32px "DM Sans", sans-serif; box-shadow: 0 0 0 9px color-mix(in srgb, currentColor 9%, transparent); }
 .confirm-body h2 { font-size: 24px; }
 .modal-close { border: 1px solid var(--l-e3dccb); background: var(--b-fffefa); color: var(--t-242822); font-weight: 600; box-shadow: 0 3px 9px var(--s-24282216); transition: background .15s, transform .1s; }
 .modal-close:hover { background: var(--b-f4f2ec); }

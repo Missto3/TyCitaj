@@ -79,10 +79,10 @@ html.is-native-app { --safe-top: 0px; }
 .reading-screen-state::before { width: 9px; height: 9px; border-radius: 50%; background: var(--rs-accent); content: ""; }
 .reading-screen.is-running .reading-screen-state::before { animation: timer-pulse 1.2s ease-in-out infinite; }
 .rs-goal { width: min(420px, 100%); margin-top: 16px; padding: 12px 0 4px; border: 1px solid var(--rs-line); border-radius: 20px; background: var(--rs-card); }
-.rs-goal-head { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; padding: 0 10px; }
-.rs-goal-head > span { grid-column: 2; grid-row: 1; color: var(--rs-muted); font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
-.rs-goal-head > strong { grid-column: 2; grid-row: 2; font: 600 26px/1.15 "Playfair Display", serif; font-variant-numeric: tabular-nums lining-nums; }
-.rs-goal-sound { display: grid; width: 44px; height: 44px; grid-column: 3; grid-row: 1 / 3; place-items: center; padding: 0; border: 1px solid var(--rs-line); border-radius: 50%; background: transparent; color: var(--rs-muted); transition: transform .12s; }
+.rs-goal-head { display: grid; padding: 0 10px; }
+.rs-goal-head > span { color: var(--rs-muted); font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.rs-goal-head > strong { font: 600 26px/1.15 "Playfair Display", serif; font-variant-numeric: tabular-nums lining-nums; }
+.rs-goal-sound { display: grid; width: 46px; height: 46px; flex: 0 0 46px; place-items: center; padding: 0; border: 1px solid var(--rs-line); border-radius: 50%; background: var(--rs-soft); color: var(--rs-muted); transition: transform .12s, background .2s, color .2s; }
 .rs-goal-sound[aria-pressed="true"] { border-color: var(--rs-accent); background: var(--rs-accent); color: var(--rs-on-accent); }
 .rs-goal-sound:active { transform: scale(.94); }
 .rs-goal-ruler { margin: 8px 0 0; --tick: 20px; --major: 60px; }
@@ -180,6 +180,14 @@ dialog.rs-themed .button, dialog.rs-themed .modal-close { border-color: var(--rs
 dialog.rs-themed .button.primary, dialog.rs-themed .button.danger-fill { border-color: transparent; background: var(--rs-accent); color: var(--rs-on-accent); }
 dialog.rs-themed .confirm-icon { background: var(--rs-soft); color: var(--rs-accent); box-shadow: 0 0 0 6px var(--rs-soft); }
 dialog.rs-themed .rs-ruler { color: var(--rs-ink); }
+/* Every control of a themed dialog takes the colours of reading mode, so no green of the app is left among them. */
+dialog.rs-themed .duration-part { border-color: var(--rs-line); background: var(--rs-soft); }
+dialog.rs-themed .duration-part input.form-control { background: transparent; }
+dialog.rs-themed .duration-part:focus-within { border-color: var(--rs-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rs-accent) 22%, transparent); }
+dialog.rs-themed .session-chips button { border-color: var(--rs-line); background: var(--rs-soft); color: var(--rs-ink); }
+dialog.rs-themed .session-chips button:hover { border-color: var(--rs-accent); }
+dialog.rs-themed .form-control:focus { border-color: var(--rs-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rs-accent) 22%, transparent); outline: 0; }
+dialog.rs-themed .button:focus-visible, dialog.rs-themed .session-chips button:focus-visible, dialog.rs-themed .modal-close:focus-visible { outline: 3px solid color-mix(in srgb, var(--rs-accent) 45%, transparent); outline-offset: 2px; }
 dialog.rs-themed .end-page-error { color: var(--rs-accent); }
 /* Text and background of the four looks as variables: dialogs copy them (a colour read in the middle of the
    day and night transition would be a mix of both). */
@@ -188,6 +196,8 @@ dialog.rs-themed .end-page-error { color: var(--rs-accent); }
 .reading-screen.has-book-color { --rs-ink: #242822; --rs-bg: var(--bk-bg); }
 .reading-screen.has-book-color.is-dim { --rs-ink: #f3ece0; --rs-bg: var(--bk-dim-bg); }
 /* Minutes or a clock time: a small switch above the ruler, in the colours of reading mode. */
-.rs-goal-mode { display: grid; width: min(260px, calc(100% - 28px)); grid-template-columns: 1fr 1fr; gap: 4px; margin: 10px auto 0; padding: 4px; border: 1px solid var(--rs-line); background: var(--rs-soft); }
+/* The sound of the goal is one more setting of the goal, so its bell stands in the same row as the switch, as high as the switch. */
+.rs-goal-set { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; padding: 0 14px; }
+.rs-goal-mode { display: grid; width: min(260px, 100%); min-width: 0; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0; padding: 4px; border: 1px solid var(--rs-line); background: var(--rs-soft); }
 .rs-goal-mode button { min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: var(--rs-muted); font-size: 13px; font-weight: 700; transition: background .2s, color .2s; }
-.rs-goal-mode button[aria-checked="true"] { background: var(--rs-accent); color: var(--rs-on-accent); box-shadow: 0 4px 10px var(--s-24282226); }
+.rs-goal-mode button[aria-checked="true"] { color: var(--rs-on-accent); }

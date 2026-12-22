@@ -34,9 +34,31 @@
 :root:root dialog { border-radius: var(--r-dialog); }
 :root:root .toast { border-radius: var(--r-tile); }
 
-/* A switch between a few choices is a small copy of the bottom menu: a track with a pill for the chosen one. */
+/* A switch between a few choices is a small copy of the bottom menu: a track with one pill that flies to the chosen
+   option. The options are equal columns; --n is how many there are and --slot which one is chosen, both read from
+   the markup, so a new switch needs no script. The squash on arrival is the nav-fly-* animation of the menu. */
 :root:root .segmented { gap: 4px; padding: 5px; border-radius: var(--r-pill); }
 :root:root .segmented button { min-height: 40px; border-radius: var(--r-pill); font-weight: 700; }
+:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode) { position: relative; --n: 2; --slot: 0; --pad: 5px; --gap: 4px; }
+.rs-goal-mode { --pad: 4px; --pill: var(--rs-accent); }
+:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(3)) { --n: 3; }
+:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(4)) { --n: 4; }
+:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(5)) { --n: 5; }
+:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(2):is([aria-checked="true"], [aria-selected="true"])) { --slot: 1; }
+:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(3):is([aria-checked="true"], [aria-selected="true"])) { --slot: 2; }
+:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(4):is([aria-checked="true"], [aria-selected="true"])) { --slot: 3; }
+:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(5):is([aria-checked="true"], [aria-selected="true"])) { --slot: 4; }
+:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode)::before { content: ""; position: absolute; top: var(--pad); bottom: var(--pad); left: var(--pad); width: calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n)); border-radius: var(--r-pill); background: var(--pill, var(--b-49624d)); box-shadow: var(--lift);
+  transform: translateX(calc(var(--slot) * (100% + var(--gap)))); transition: transform .42s cubic-bezier(.3, 1.45, .45, 1), background .2s; animation: nav-fly-0 .42s ease-out; }
+:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(2):is([aria-checked="true"], [aria-selected="true"]))::before { animation-name: nav-fly-1; }
+:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(3):is([aria-checked="true"], [aria-selected="true"]))::before { animation-name: nav-fly-2; }
+:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(4):is([aria-checked="true"], [aria-selected="true"]))::before { animation-name: nav-fly-3; }
+:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(5):is([aria-checked="true"], [aria-selected="true"]))::before { animation-name: nav-fly-0; }
+:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):not(:has(> button:is([aria-checked="true"], [aria-selected="true"])))::before { opacity: 0; }
+:root:root :is(.segmented, .shelf-sheet-tabs, .rs-goal-mode) > button { position: relative; background: transparent; box-shadow: none; transition: color .2s; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.segmented, .shelf-sheet-tabs, .rs-goal-mode)::before { animation: none; transition: none; }
+}
 
 /* The period switch of the statistics works like the bottom menu: one green pill flies to the chosen period. */
 :root:root .stats-period-selector { position: relative; gap: 4px; padding: 5px; border-radius: var(--r-pill); --slot: 0; }
@@ -52,19 +74,18 @@
 @media (prefers-reduced-motion: reduce) {
   .stats-period-selector::before, .stats-period-button .stats-period-icon { animation: none; transition: none; }
 }
+/* On a small phone the three periods still stand on one line each. */
+@media (max-width: 380px) {
+  :root:root .stats-period-button { gap: 4px; padding-inline: 4px; font-size: 12px; white-space: nowrap; }
+}
 
 /* A chosen tile is filled like the pill of the menu, so the choice is seen at a glance. */
 :root:root .choice-button[aria-checked="true"] { border-color: transparent; background: var(--b-49624d); color: var(--t-ffffff); box-shadow: var(--lift); }
 :root:root .choice-button[aria-checked="true"] :is(svg, .ui-icon, small, span) { color: inherit; }
-:root:root .segmented button[aria-checked="true"] { background: var(--b-49624d); color: var(--t-ffffff); box-shadow: var(--lift); }
+:root:root .segmented button[aria-checked="true"] { color: var(--t-ffffff); }
 /* Buttons in a row keep their words on one line. */
 :root:root .shelf-heading.is-custom-shelf .shelf-heading-actions { flex-wrap: wrap; }
 :root:root .shelf-heading-actions .button { padding-inline: 16px; white-space: nowrap; }
 
-/* Dark mode: depth. A shadow alone is weak on a dark page, so what is raised also gets a thin light edge on top,
-   as if lit from above. The white is fixed on purpose: a token would flip in dark mode. */
-:root:root[data-mode="dark"] { --lift: 0 6px 14px var(--s-24282226), inset 0 1px 0 rgba(255, 255, 255, .16); --edge: inset 0 1px 0 rgba(255, 255, 255, .07); }
-:root:root[data-mode="dark"] :is(.button:not(.primary, .danger-fill, .quiet), .list-filter-toggle, .shelf-view-toggle, .shelf-scan-button, .stats-step, .stats-period-pick, .modal-close,
-  .form-control, .dd-trigger, .search input, .choice-button:not([aria-checked="true"]), .book-card, .book-list-card, .timer, .reader-level, .reading-challenge, .stats-block,
-  .profile-card, .profile-panel, .filter-panel, .reading-stats-actions, .reading-streaks, .segmented, .stats-period-selector, .level-now) { box-shadow: var(--edge), 0 8px 18px var(--s-24282226); }
-:root:root[data-mode="dark"] dialog { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 24px 60px rgba(0, 0, 0, .6); }
+/* Dark mode has the same depth as light mode: the same things float (the menu, the chosen pill, dialogs) and nothing
+   else. Lit top edges and a shadow under every control were tried on 2026-12-22 and read as a different, older app. */

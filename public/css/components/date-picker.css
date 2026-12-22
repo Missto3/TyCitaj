@@ -9,7 +9,7 @@ dialog.date-dialog { width: min(360px, calc(100vw - 28px)); padding: 16px; }
 .date-step { display: grid; width: 44px; height: 44px; place-items: center; padding: 0; border: 1px solid var(--l-e9e6de); background: var(--b-fffefa); color: var(--t-49624d); transition: transform .1s; }
 .date-step:active { transform: scale(.94); }
 .date-step svg { width: 18px; height: 18px; }
-.date-title { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--t-242822); font: 600 18px "Playfair Display", serif; cursor: pointer; }
+.date-title { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--t-242822); font: 700 15px "DM Sans", sans-serif; cursor: pointer; }
 .date-title::first-letter { text-transform: uppercase; }
 .date-title:hover { background: var(--b-edf2e9); }
 .date-week, .date-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }

@@ -170,7 +170,7 @@ export function setShelfDecor(list) {
 
 export function renderShelfSheet() {
   const style = shelfStyle();
-  const tabs = [["decor", "Dekorácie"], ["order", "Poradie"], ["wood", "Drevo"], ["lights", "Svetielka"], ["books", "Knihy"]];
+  const tabs = [["decor", "Figúrky"], ["order", "Poradie"], ["wood", "Drevo"], ["lights", "Svetielka"], ["books", "Knihy"]];
   $("#shelf-sheet-tabs").innerHTML = tabs.map(([id, name]) =>
     `<button type="button" role="tab" data-sheet-tab="${id}" aria-selected="${id === shelfSheetTab}">${escapeHtml(name)}</button>`).join("");
   const chip = (attribute, id, name, pressed) => `<button class="bulk-chip" type="button" ${attribute}="${id}" aria-pressed="${pressed}">${escapeHtml(name)}</button>`;

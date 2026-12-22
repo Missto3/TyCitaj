@@ -3,6 +3,7 @@
 
 import { $, escapeHtml } from "./dom.js";
 import { uiLanguage } from "./i18n.js";
+import { demoMode } from "./state.js";
 import { syncSystemBars } from "./android-bridge.js";
 
 // ---- Appearance: dark mode and the colour themes are computed from one base palette ----
@@ -137,6 +138,15 @@ export function setupAppearance() {
       applyAppearance();
     } else if (langChoice && langChoice.dataset.lang !== uiLanguage) {
       localStorage.setItem("tycitaj-lang", langChoice.dataset.lang);
+      // The translation rewrites the texts in place, so a change of language needs a reload. The place the reader is
+      // at is kept for it (resumeAfterReload in app/navigation.js): the tab, the open profile and how far it is scrolled.
+      const tab = document.querySelector(".nav button.active");
+      const profile = $("#profile-dialog");
+      if (!$("#app-shell").hidden) {
+        sessionStorage.setItem("tycitaj-resume", JSON.stringify({
+          view: tab ? tab.dataset.view : "", profile: profile.open, scroll: profile.open ? profile.querySelector(".profile-content").scrollTop : 0, demo: demoMode
+        }));
+      }
       window.location.reload();
     }
   });

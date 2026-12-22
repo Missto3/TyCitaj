@@ -15,6 +15,37 @@ export function showView(view) {
   if (button) button.click();
 }
 
+// After a reload that the app asked for itself (change of language) the reader is put back where they were: the same
+// tab, the profile open and scrolled to the same place, with no opening animation. Returns what was saved, or null.
+export function resumeAfterReload() {
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem("tycitaj-resume") || "null"); } catch { saved = null; }
+  sessionStorage.removeItem("tycitaj-resume");
+  if (!saved) return null;
+  const shell = $("#app-shell");
+  const restore = () => {
+    document.documentElement.classList.add("is-resuming");
+    if (saved.view && saved.view !== "reading") showView(saved.view);
+    if (saved.profile) {
+      $("#profile-button").click();
+      $("#profile-dialog .profile-content").scrollTop = saved.scroll || 0;
+      // Opened without a touch, the dialog would show a keyboard focus ring on its close button.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    }
+    setTimeout(() => document.documentElement.classList.remove("is-resuming"), 400);
+  };
+  if (!shell.hidden) restore();
+  else {
+    const shown = new MutationObserver(() => {
+      if (shell.hidden) return;
+      shown.disconnect();
+      restore();
+    });
+    shown.observe(shell, { attributes: true, attributeFilter: ["hidden"] });
+  }
+  return saved;
+}
+
 // The back gesture or button closes the topmost dialog or reading mode.
 // While a dialog is open there is one extra history entry; back uses it up instead of leaving the app.
 const backStack = [];

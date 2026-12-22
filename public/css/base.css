@@ -98,6 +98,8 @@ textarea.form-control { min-height: 96px; }
 /* ---- States: did not finish ---- */
 .status.dnf { background: var(--b-ead9d4); color: var(--t-8d4a3e); }
 html, body { overflow-x: clip; }
+/* Coming back after a reload (change of language): everything is in place at once, nothing opens or flies in again. */
+.is-resuming *, .is-resuming *::before, .is-resuming *::after, .is-resuming ::backdrop { animation: none !important; transition: none !important; }
 
 /* Resting (core/rest.js): no touch for a while, so decorative motion stops and the phone can stop drawing frames.
    The lights on the 3D shelf twinkle in steps for the same reason: a smooth fade redraws the whole shelf 60 times a second. */

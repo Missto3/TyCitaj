@@ -49,6 +49,7 @@ export function askEndPage({ book, start, allowLower = false }) {
   const total = Number(book.totalPages) > 0 ? Number(book.totalPages) : 0;
   endPageContext = { start, total, allowLower };
   $("#end-page-message").textContent = `Čítanie sa začalo na strane ${start}.`;
+  $("#end-page-cover").innerHTML = timerBookCover(book);
   $("#end-page-input").value = String(start);
   // The page ruler starts at the start page; without a page count it is open ahead.
   const rulerMax = total || Math.max(300, Math.ceil((start + 150) / 100) * 100);
@@ -88,7 +89,7 @@ function submitEndPage(event) {
       page === start || (page < start && !allowLower) ? `Zadaj vyššiu stranu než ${start}.` : "";
   $("#end-page-error").textContent = error;
   $("#end-page-error").hidden = !error;
-  if (error) return $("#end-page-input").focus();
+  if (error) return;
   closeEndPageDialog({ page, finished: Boolean(total) && page >= total });
 }
 

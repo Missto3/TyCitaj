@@ -292,10 +292,10 @@ button.stats-record:hover { border-color: var(--l-b7c8b3); background: var(--b-f
 button.stats-rank { display: block; width: 100%; padding: 8px 10px; margin: 0 -10px; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; box-sizing: content-box; transition: background .15s; }
 button.stats-rank:hover, button.stats-rank:focus-visible { outline: 0; background: var(--b-f0eee7); }
 .stats-detail-all { width: 100%; margin-top: 14px; }
-.stats-period-pick { min-width: 150px; min-height: 44px; padding: 0 14px; border: 1px solid transparent; border-radius: 14px; background: transparent; color: var(--t-242822); font: 600 18px "Playfair Display", serif; text-align: center; text-decoration: underline dotted var(--t-81847b); text-underline-offset: 5px; transition: background .15s, border-color .15s; }
+.stats-period-pick { min-width: 150px; min-height: 44px; padding: 0 14px; border: 1px solid transparent; border-radius: 14px; background: transparent; color: var(--t-242822); font: 700 15px "DM Sans", sans-serif; text-align: center; text-decoration: underline dotted var(--t-81847b); text-underline-offset: 5px; transition: background .15s, border-color .15s; }
 .stats-period-pick::first-letter { text-transform: uppercase; }
 .stats-period-pick:hover, .stats-period-pick:focus-visible { outline: 0; border-color: var(--l-e9e6de); background: var(--b-fffefa); }
-.cal-head .stats-period-pick { min-width: 0; font-size: 17px; }
+.cal-head .stats-period-pick { min-width: 0; }
 .period-picker { padding: 6px 22px 22px; }
 .period-year { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .period-year strong { font: 600 20px "Playfair Display", serif; }
@@ -425,9 +425,18 @@ button.stats-rank:hover, button.stats-rank:focus-visible { outline: 0; backgroun
 .level-now .reader-level-bar { margin-top: 8px; }
 .celebrate-icon { display: grid; place-items: center; }
 .celebrate-icon .ui-icon { width: 84px; height: 84px; stroke-width: 1.4; }
-/* The period switch stays in view while the statistics scroll, so it is always clear which period the numbers are for. */
-.stats-period-block { position: sticky; z-index: 6; top: calc(8px + var(--safe-top)); }
-.stats-period-selector { box-shadow: 0 0 0 6px var(--b-f5f2eb), 0 10px 18px -6px var(--s-24282226); }
+/* The period switch stays in view while the statistics scroll, so it is always clear which period the numbers are for.
+   When it reaches the top it is glued to the edge: a bar across the screen, round only at the bottom, slides in
+   behind it and the track of the switch melts into the bar. stats.js sets is-stuck from the sentinel above the block. */
+.stats-period-sentinel { height: calc(var(--safe-top) + 1px); margin-top: calc(-1px - var(--safe-top)); visibility: hidden; pointer-events: none; }
+.stats-period-block { position: sticky; z-index: 6; top: var(--safe-top); margin: -8px 0; padding: 8px 0; }
+.stats-period-block::before { content: ""; position: absolute; top: calc(-40px - var(--safe-top)); bottom: 0; left: 50%; width: 100vw; margin-left: -50vw; border-radius: 0 0 var(--r-card) var(--r-card); background: var(--b-fffefa); box-shadow: 0 10px 24px var(--s-24282226); opacity: 0; transform: translateY(-18px); transition: opacity .22s ease, transform .34s cubic-bezier(.2, .8, .25, 1); pointer-events: none; }
+.stats-period-block.is-stuck::before { opacity: 1; transform: none; }
+.stats-period-selector { transition: background .25s, border-color .25s, box-shadow .25s; }
+:root:root .stats-period-block.is-stuck .stats-period-selector { border-color: transparent; background: transparent; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .stats-period-block::before { transition: none; }
+}
 /* Room between the period row (or the open calendar) and the first card. */
 .stats-stepper { margin-bottom: 16px; }
 .stats-calendar { margin-bottom: 16px; }
