@@ -9,7 +9,7 @@ import { syncSystemBars } from "../core/android-bridge.js";
 import { bookLastReadTime } from "../core/book-model.js";
 import { coverColorKey, coverColors, loadCoverColor } from "./cover-color.js";
 import { COVER_PALETTE, coverTone } from "./reading-screen.js";
-import { FIGURE_ALIASES, FIGURE_GROUPS, SHELF_FIGURES } from "./shelf-figures.js";
+import { FIGURE_ALIASES, FIGURE_GROUPS, FIGURE_SIZES, SHELF_FIGURES } from "./shelf-figures.js";
 import { render } from "../app/render.js";
 
 // ---- 3D shelf: books as spines on wooden shelves ----
@@ -70,15 +70,22 @@ export function placeShelfBook(id, position) {
 }
 
 // Everyone sets the look of the 3D shelf for themselves (wood, lights, figures and their places); it is stored in the device.
-const SHELF_WOODS = [["oak", "Dub", "#c09468"], ["walnut", "Orech", "#7c5236"], ["pine", "Borovica", "#dcb876"], ["cherry", "Čerešňa", "#a4553a"], ["white", "Biela", "#f1ebde"], ["grey", "Sivé drevo", "#98938a"], ["black", "Čierna", "#3c3c40"], ["sage", "Šalviová", "#8ea58a"], ["navy", "Námornícka", "#3f5374"], ["rose", "Púdrová", "#d6a39c"]];
+const SHELF_WOODS = [["oak", "Dub", "#c09468"], ["walnut", "Orech", "#7c5236"], ["pine", "Borovica", "#dcb876"], ["cherry", "Čerešňa", "#a4553a"], ["white", "Biela", "#f1ebde"], ["grey", "Sivé drevo", "#98938a"], ["black", "Čierna", "#3c3c40"], ["sage", "Šalviová", "#8ea58a"], ["navy", "Námornícka", "#3f5374"], ["rose", "Púdrová", "#d6a39c"],
+  ["birch", "Breza", "#e3cfa8"], ["mahogany", "Mahagón", "#6e2f25"], ["teal", "Petrolejová", "#2f6f73"], ["mustard", "Horčicová", "#c99a3a"]];
 
-const SHELF_WALLS = [["plain", "Hladká"], ["boards", "Dosky"], ["bricks", "Tehly"], ["dots", "Bodky"], ["stripes", "Pásiky"], ["diamonds", "Mriežka"]];
+const SHELF_WALLS = [["plain", "Hladká"], ["boards", "Dosky"], ["bricks", "Tehly"], ["dots", "Bodky"], ["stripes", "Pásiky"], ["diamonds", "Mriežka"],
+  ["herringbone", "Rybia kosť"], ["stars", "Hviezdičky"]];
 
 // How the boards are made; the colour comes from the wood.
-const SHELF_GRAINS = [["classic", "Klasická"], ["flat", "Moderná"], ["grain", "S kresbou"], ["rustic", "Rustikálna"]];
+const SHELF_GRAINS = [["classic", "Klasická"], ["flat", "Moderná"], ["rustic", "Rustikálna"], ["brass", "Mosadzná lišta"]];
+// Styles that were removed because they looked like another one; a shelf saved with one of them gets the nearest.
+const SHELF_GRAIN_ALIASES = { grain: "rustic", plywood: "classic" };
 
 // How the lights hang: a garland from bulb to bulb, icicles of different lengths, a curtain of equal strands.
 const SHELF_LIGHT_SHAPES = [["garland", "Girlanda"], ["icicle", "Cencúle"], ["curtain", "Záves"]];
+
+// The shape of a bulb. Round bulbs are drawn as before; the others are cut out of the colours by a picture.
+const SHELF_LIGHT_BULBS = [["round", "Guľky"], ["star", "Hviezdy"], ["heart", "Srdiečka"], ["snow", "Vločky"]];
 
 const SHELF_LIGHTS = [["off", "Bez svetielok"], ["warm", "Teplé"], ["xmas", "Vianočné"], ["ice", "Ľadové"], ["candy", "Farebné"], ["sunset", "Západ slnka"], ["forest", "Lesné"], ["violet", "Fialové"]];
 
@@ -86,7 +93,7 @@ const SHELF_LIGHTS = [["off", "Bez svetielok"], ["warm", "Teplé"], ["xmas", "Vi
 const SHELF_LIGHT_COLORS = { off: ["#6b6259", "#6b6259", "#6b6259", "#6b6259"], warm: ["#ffc86e", "#ffc86e", "#ffc86e", "#ffc86e"], xmas: ["#ff5a4f", "#4fd46b", "#ffd24a", "#58a6ff"], ice: ["#cfe9ff", "#9fd0ff", "#e8f4ff", "#9fd0ff"],
   candy: ["#ff8fc7", "#b79bff", "#6fe0d0", "#ffd98a"], sunset: ["#ff9a5a", "#ff6f91", "#ffc75f", "#ff8066"], forest: ["#9be564", "#ffd166", "#6fcf97", "#e9f5a1"], violet: ["#c9a7ff", "#9d7bff", "#f0c6ff", "#7fb0ff"] };
 
-export const SHELF_ROOM_COLORS = { oak: "#3a2a1c", walnut: "#241710", white: "#e9e2d4", black: "#1d1d1f", pine: "#3d2f1a", cherry: "#2c1510", grey: "#262523", sage: "#1f2b22", navy: "#131a27", rose: "#35201f" };
+export const SHELF_ROOM_COLORS = { oak: "#3a2a1c", walnut: "#241710", white: "#e9e2d4", black: "#1d1d1f", pine: "#3d2f1a", cherry: "#2c1510", grey: "#262523", sage: "#1f2b22", navy: "#131a27", rose: "#35201f", birch: "#3a3020", mahogany: "#1f0e0b", teal: "#10262a", mustard: "#33270f" };
 
 export const SHELF_LIGHT_ROOMS = ["white"];
 
@@ -153,8 +160,9 @@ function shelfStyle() {
     wood: SHELF_WOODS.some(([id]) => id === saved.wood) ? saved.wood : "oak",
     lights: SHELF_LIGHTS.some(([id]) => id === saved.lights) ? saved.lights : saved.lights === true ? "warm" : "off",
     lightShape: SHELF_LIGHT_SHAPES.some(([id]) => id === saved.lightShape) ? saved.lightShape : "garland",
+    lightBulb: SHELF_LIGHT_BULBS.some(([id]) => id === saved.lightBulb) ? saved.lightBulb : "round",
     wall: SHELF_WALLS.some(([id]) => id === saved.wall) ? saved.wall : "plain",
-    grain: SHELF_GRAINS.some(([id]) => id === saved.grain) ? saved.grain : "classic",
+    grain: SHELF_GRAINS.some(([id]) => id === saved.grain) ? saved.grain : SHELF_GRAIN_ALIASES[saved.grain] || "classic",
     faceout: saved.faceout === true,
     even: saved.even === true,
     decor: saved.decor && typeof saved.decor === "object" && !Array.isArray(saved.decor) ? saved.decor : {},
@@ -191,9 +199,10 @@ function figureGroups() {
   ]]);
 }
 
-// A figure that gives light carries its colour; the glow itself is drawn by the styles.
-function figureLook(kind) {
-  return String(kind || "").startsWith("glow:") ? ` data-glow style="--glow:${kind.slice(5)}"` : "";
+// What the styles need to know about a figure: its size on the shelf and, when it gives light, the colour of the glow.
+export function figureLook(kind, id) {
+  const size = Object.keys(FIGURE_SIZES).find((key) => FIGURE_SIZES[key].includes(id)) || "m";
+  return ` data-size="${size}"${String(kind || "").startsWith("glow:") ? ` data-glow style="--glow:${kind.slice(5)}"` : ""}`;
 }
 
 export function renderShelfSheet() {
@@ -209,7 +218,7 @@ export function renderShelfSheet() {
   let html = "";
   if (shelfSheetTab === "decor") {
     html = `${hint(shelfFigure ? "Ťukni na knihu a figúrka sa postaví hneď za ňu. Môžeš ich postaviť viac." : "Podrž figúrku a potiahni ju na poličku tam, kde má stáť. Na poličke ju potiahnutím presunieš a ťuknutím odstrániš.")}${figureGroups().map(([title, figures]) => `<h3 class="look-title">${escapeHtml(title)}</h3><div class="decor-grid">${figures.map(([id, picture, name, kind]) =>
-          `<button type="button" data-figure="${id}" aria-pressed="${id === shelfFigure}" aria-label="${escapeHtml(name)}" title="${escapeHtml(name)}"${figureLook(kind)}>${picture}</button>`).join("")}</div>`).join("")}${shelfDecorList(style).length ? `<p class="shelf-sheet-hint" style="margin-top:12px"><button class="bulk-chip" type="button" data-decor-clear>Odstrániť všetky z tejto poličky</button></p>` : ""}`;
+          `<button type="button" data-figure="${id}" aria-pressed="${id === shelfFigure}" aria-label="${escapeHtml(name)}" title="${escapeHtml(name)}"${figureLook(kind, id)}>${picture}</button>`).join("")}</div>`).join("")}${shelfDecorList(style).length ? `<p class="shelf-sheet-hint" style="margin-top:12px"><button class="bulk-chip" type="button" data-decor-clear>Odstrániť všetky z tejto poličky</button></p>` : ""}`;
   } else if (shelfSheetTab === "wood") {
     html = `<h3 class="look-title">Farba</h3><div class="look-tiles">${SHELF_WOODS.map(([id, name, color]) => tile("data-shelf-wood", id, name, id === style.wood, `<i class="look-swatch is-wood" style="--c:${color}"></i>`)).join("")}</div>
           <h3 class="look-title">Štýl</h3><div class="look-tiles">${SHELF_GRAINS.map(([id, name]) => tile("data-shelf-grain", id, name, id === style.grain, `<i class="look-swatch is-grain" data-grain="${id}" style="--c:${SHELF_WOODS.find(([wood]) => wood === style.wood)[2]}"></i>`)).join("")}</div>
@@ -219,6 +228,8 @@ export function renderShelfSheet() {
   } else if (shelfSheetTab === "lights") {
     html = `<div class="segmented look-light-shape" role="radiogroup" aria-label="Ako svetielka visia">${SHELF_LIGHT_SHAPES.map(([id, name]) =>
           `<button type="button" role="radio" data-shelf-light-shape="${id}" aria-checked="${id === style.lightShape}">${escapeHtml(name)}</button>`).join("")}</div>
+          <div class="segmented look-light-shape" role="radiogroup" aria-label="Tvar svetielok">${SHELF_LIGHT_BULBS.map(([id, name]) =>
+          `<button type="button" role="radio" data-shelf-light-bulb="${id}" aria-checked="${id === style.lightBulb}">${escapeHtml(name)}</button>`).join("")}</div>
           <div class="look-tiles">${SHELF_LIGHTS.map(([id, name]) => tile("data-shelf-lights", id, name, id === style.lights,
           `<i class="look-swatch is-lights${id === "off" ? " is-off" : ""}" style="${SHELF_LIGHT_COLORS[id].map((color, index) => `--l${index + 1}:${color}`).join(";")}"></i>`)).join("")}</div>`;
   } else {
@@ -290,10 +301,10 @@ export function renderSpineShelf(list) {
   shelfRenderedIds = list.map((book) => book.id);
   const decorList = shelfDecorList(style).map((item, index) => ({ item, index }));
   const spot = (after) => decorList.filter(({ item }) => item.after === after).map(({ item, index }) => {
-    const [, picture, name, kind] = SHELF_FIGURES.find(([id]) => id === item.type);
-    return `<button class="shelf-decor${kind === "sit" ? " is-sitting" : ""}" type="button" data-decor="${index}" aria-label="${escapeHtml(name)}"${figureLook(kind)}${editing ? "" : ' tabindex="-1"'}>${picture}</button>`;
+    const [figureId, picture, name, kind] = SHELF_FIGURES.find(([id]) => id === item.type);
+    return `<button class="shelf-decor${kind === "sit" ? " is-sitting" : ""}" type="button" data-decor="${index}" aria-label="${escapeHtml(name)}"${figureLook(kind, figureId)}${editing ? "" : ' tabindex="-1"'}>${picture}</button>`;
   }).join("");
-  return `<div class="spine-shelf${editing ? " is-editing" : ""}" role="list" data-wood="${style.wood}" data-grain="${style.grain}" data-wall="${style.wall}"${style.lights !== "off" ? ` data-lights="${style.lights}" data-light-shape="${style.lightShape}"` : ""}>${spot("")}${list.map((book) => {
+  return `<div class="spine-shelf${editing ? " is-editing" : ""}" role="list" data-wood="${style.wood}" data-grain="${style.grain}" data-wall="${style.wall}"${style.lights !== "off" ? ` data-lights="${style.lights}" data-light-shape="${style.lightShape}" data-light-bulb="${style.lightBulb}"` : ""}>${spot("")}${list.map((book) => {
         const look = spineCoverStyle(book);
         const pages = Number(book.totalPages) || 280;
         const spineWidth = Math.round(Math.min(54, Math.max(26, 16 + pages / 20)));
@@ -365,6 +376,8 @@ export function setupShelf3d() {
     } else if (pick("[data-shelf-light-shape]")) {
       // Choosing how the lights hang also switches them on, so the choice is seen at once.
       saveShelfStyle({ lightShape: pick("[data-shelf-light-shape]").dataset.shelfLightShape, ...(shelfStyle().lights === "off" ? { lights: "warm" } : {}) });
+    } else if (pick("[data-shelf-light-bulb]")) {
+      saveShelfStyle({ lightBulb: pick("[data-shelf-light-bulb]").dataset.shelfLightBulb, ...(shelfStyle().lights === "off" ? { lights: "warm" } : {}) });
     } else if (pick("[data-shelf-lights]")) {
       saveShelfStyle({ lights: pick("[data-shelf-lights]").dataset.shelfLights });
     } else if (pick("[data-shelf-toggle]")) {

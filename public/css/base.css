@@ -105,3 +105,7 @@ html, body { overflow-x: clip; }
    The lights on the 3D shelf twinkle in steps for the same reason: a smooth fade redraws the whole shelf 60 times a second. */
 .is-resting .spine-shelf[data-lights]::before, .is-resting .now-live-dot, .is-resting .timer-state-dot, .is-resting .timer-display,
 .is-resting .reading-screen-cover, .is-resting .reading-screen-state::before { animation-play-state: paused !important; }
+
+/* The Library theme has a wooden background: fine vertical grain over the dark brown of the theme. */
+html[data-theme="library"] body { background-image: repeating-linear-gradient(90deg, rgba(0, 0, 0, .09) 0 1px, transparent 1px 7px, rgba(255, 255, 255, .018) 7px 8px, transparent 8px 19px, rgba(0, 0, 0, .06) 19px 20px, transparent 20px 31px); }
+.segmented button:disabled { opacity: .55; cursor: default; }

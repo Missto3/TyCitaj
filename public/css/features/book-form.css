@@ -141,7 +141,7 @@
 .form-hero-media { display: grid; justify-items: center; gap: 6px; }
 #cover-preview { display: none !important; }
 .form-hero-cover { position: relative; }
-.form-hero-cover-hint { position: absolute; right: 0; bottom: 0; left: 0; padding: 7px 4px; background: var(--b-242822b3); color: var(--t-ffffff); font-size: 12px; font-weight: 600; text-align: center; }
+.form-hero-cover-hint { position: absolute; right: 0; bottom: 0; left: 0; padding: 7px 4px; background: rgba(20, 22, 19, .7); color: #fff; font-size: 12px; font-weight: 600; text-align: center; } /* a label over a photo: the same in every theme */
 .form-hero-remove { min-height: 36px; padding: 0 8px; color: var(--t-a44f43); font-size: 12px; }
 .form[data-stage="find"] .form-hero-media { display: none; }
 .form[data-stage="details"] > .title-search-field { display: none; }

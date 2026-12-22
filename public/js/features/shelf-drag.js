@@ -83,8 +83,9 @@ function pickUp() {
       copy.dataset.glow = "";
       copy.style.setProperty("--glow", drag.source.style.getPropertyValue("--glow"));
     }
-    drag.grabX = 24;
-    drag.grabY = 44;
+    copy.dataset.size = drag.source.dataset.size || "m";
+    // Held by its foot: the middle of its width, a little above its bottom edge (its size is known once it is drawn).
+    drag.grabX = null;
   } else {
     copy = drag.source.cloneNode(true);
     copy.removeAttribute("data-book3d");
@@ -100,6 +101,10 @@ function pickUp() {
   holder.appendChild(copy);
   document.body.appendChild(holder);
   drag.ghost = holder;
+  if (drag.grabX === null) {
+    drag.grabX = copy.offsetWidth / 2;
+    drag.grabY = copy.offsetHeight * .82;
+  }
   drag.source.classList.add("is-dragged");
   document.body.classList.add("shelf-dragging");
   if (drag.touch && navigator.vibrate) navigator.vibrate(10);

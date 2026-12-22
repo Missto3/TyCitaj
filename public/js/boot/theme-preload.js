@@ -3,8 +3,10 @@
 (function () {
   try {
     var mode = localStorage.getItem("tycitaj-mode") || "auto";
-    var dark = mode === "dark" || (mode !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
     var theme = localStorage.getItem("tycitaj-theme") || "forest";
+    // Themes that are always dark (the list in js/core/appearance.js, "force").
+    var dark = theme === "library" || theme === "midnight" || mode === "dark" || (mode !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.mode = dark ? "dark" : "light";
     document.documentElement.lang = localStorage.getItem("tycitaj-lang") === "en" ? "en" : "sk";
     var cached = JSON.parse(localStorage.getItem("tycitaj-theme-css") || "null");

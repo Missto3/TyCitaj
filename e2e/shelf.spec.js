@@ -162,6 +162,15 @@ test("lights can hang as icicles; a figure can sit on the edge and a lamp glows"
   await expect(shelf).toHaveAttribute("data-light-shape", "icicle");
   await expect(shelf).toHaveAttribute("data-lights", "warm");
   await expect(page.locator('[data-shelf-light-shape="icicle"]')).toHaveAttribute("aria-checked", "true");
+  // Bulbs in a shape are cut out of the colours by a picture; round ones are not.
+  expect(await shelf.evaluate((element) => getComputedStyle(element, "::before").maskImage)).toBe("none");
+  await page.locator('[data-shelf-light-bulb="star"]').click();
+  await expect(shelf).toHaveAttribute("data-light-bulb", "star");
+  expect(await shelf.evaluate((element) => getComputedStyle(element, "::before").maskImage)).toContain("svg");
+  // A lamp stands about half as high as a book, not as a crumb next to it.
+  const lamp = await shelf.locator(".shelf-decor[data-glow]").boundingBox();
+  const book = await shelf.locator(".spine").first().boundingBox();
+  expect(lamp.height).toBeGreaterThan(book.height * .45);
   expect(errors).toEqual([]);
 });
 
@@ -260,4 +269,28 @@ test.describe("finger", () => {
     expect(to.width).toBeGreaterThan(0);
     expect(errors).toEqual([]);
   });
+});
+
+test("the wood tab offers the new colours, board styles and walls, and each shows on the shelf", async ({ page }) => {
+  const errors = await openDemo(page);
+  await openShelfSheet(page);
+  await tab(page, "wood").click();
+  await expect(page.locator("#shelf-sheet [data-shelf-wood]")).toHaveCount(14);
+  await expect(page.locator("#shelf-sheet [data-shelf-grain]")).toHaveCount(4);
+  await expect(page.locator("#shelf-sheet [data-shelf-wall]")).toHaveCount(8);
+  const shelf = page.locator(".spine-shelf");
+  const board = () => shelf.evaluate((element) => getComputedStyle(element).getPropertyValue("--plank-b").trim());
+  const oak = await board();
+  await page.locator('[data-shelf-wood="teal"]').click();
+  expect(await board()).not.toBe(oak);
+  await page.locator('[data-shelf-grain="brass"]').click();
+  expect(await shelf.evaluate((element) => getComputedStyle(element).getPropertyValue("--plank-art"))).toContain("f3dc97");
+  await page.locator('[data-shelf-wall="stars"]').click();
+  expect(await shelf.evaluate((element) => getComputedStyle(element, "::after").backgroundImage)).toContain("svg");
+  // The wall keeps its pattern under bulbs in a shape (both once wanted the same layer).
+  await tab(page, "lights").click();
+  await page.locator('[data-shelf-light-bulb="heart"]').click();
+  expect(await shelf.evaluate((element) => getComputedStyle(element, "::after").backgroundImage)).toContain("svg");
+  expect(await shelf.evaluate((element) => getComputedStyle(element, "::after").maskImage)).toContain("linear-gradient");
+  expect(errors).toEqual([]);
 });

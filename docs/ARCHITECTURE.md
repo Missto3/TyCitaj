@@ -60,7 +60,7 @@ they run first and publish what they offer on `window`.
 | `js/core/date-picker.js` | The app's own calendar dialog over every `<input type="date">` (the field keeps its value, a button shows it). |
 | `js/core/ruler.js` | Finger-dragged ruler input (reading goal in minutes or as a clock time, end page). |
 | `js/core/rest.js` | Resting state: no touch for a while stops decorative motion and slows background checks. |
-| `js/core/appearance.js` | Light and dark mode and the ten colour themes computed from the design tokens (a theme is a hue and a saturation in `THEMES`). |
+| `js/core/appearance.js` | Light and dark mode and the colour themes computed from the design tokens. Most themes are a hue and a saturation in `THEMES`; two (Library, Midnight) are of another character: always dark (`force`), a coloured dark background (`paper`) and light buttons with dark text (`button`). `theme-preload.js` repeats the list of always-dark themes. |
 | `js/core/book-model.js` | Pure helpers over a book record: status, progress, ownership, tags, activity times. |
 | `js/core/offline-queue.js` | Offline cache, queued changes, sync status and service worker registration. |
 | `js/core/drive-sync.js` | Library stored on the device and synced to the user's Google Drive. |
@@ -74,8 +74,8 @@ they run first and publish what they offer on `window`.
 | `js/features/loans.js` | Borrowed and lent books: labels, due banner, reminders, return. |
 | `js/features/ratings.js` | Star rating: display, drag input, external rating sources. |
 | `js/features/shelves.js` | Shelves and tags: selection, shelf dialog, book picker. |
-| `js/features/shelf-figures.js` | Drawn figures for the 3D shelf (SVG pictures): things from books and things people keep between books at home. A figure has a kind: it stands, sits on the edge of the board (`sit`, drawn in a taller box) or gives light (`glow:<colour>`); `FIGURE_GROUPS` is the order in the look sheet. |
-| `js/features/shelf-3d.js` | 3D shelf with spines, its look (wood, wall, lights and how they hang: garland, icicles, curtain; figures, order) and the look sheet. |
+| `js/features/shelf-figures.js` | Drawn figures for the 3D shelf (SVG pictures): things from books and things people keep between books at home. A figure has a kind: it stands, sits on the edge of the board (`sit`, drawn in a taller box) or gives light (`glow:<colour>`); `FIGURE_GROUPS` is the order in the look sheet, `FIGURE_SIZES` how big a figure stands next to the books. |
+| `js/features/shelf-3d.js` | 3D shelf with spines, its look (wood, wall, lights: how they hang (garland, icicles, curtain) and the shape of a bulb (round, stars, hearts, snowflakes; the shaped ones are a mask written into `shelf-3d.css` by `TyCitaj_temp/tools/lights/bulbs.cjs`); figures, order) and the look sheet. |
 | `js/features/shelf-drag.js` | Dragging on the 3D shelf while its look is edited: a book to a new place, a figure along the shelf or off it, a figure from the look sheet onto the shelf. A finger picks up after a short hold (a swipe still scrolls), a mouse at once; a tap keeps working. |
 | `js/features/book-3d.js` | 3D book dialog. |
 | `js/features/shelf-sharing.js` | Sharing a shelf by link, followed shelves, import of a shared list. |

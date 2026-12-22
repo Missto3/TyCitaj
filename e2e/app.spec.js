@@ -313,6 +313,12 @@ test("a reader can use an own photo instead of the one from the Google account",
   await page.locator("#profile-photo-input").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: picture });
   await expect(page.locator("#profile-avatar")).toHaveAttribute("src", /^data:image\/jpeg/);
   await expect(page.locator("#account-avatar")).toHaveAttribute("src", /^data:image\/jpeg/);
+  // In the menu the photo fills its circle: the placeholder is gone and the picture is not pushed aside.
+  await expect(page.locator("#account-avatar-placeholder")).toBeHidden();
+  const circle = await page.locator("#profile-button").boundingBox();
+  const photo = await page.locator("#account-avatar").boundingBox();
+  expect(Math.abs(photo.x - circle.x) + Math.abs(photo.y - circle.y)).toBeLessThan(2);
+  expect(Math.abs(photo.width - circle.width) + Math.abs(photo.height - circle.height)).toBeLessThan(3);
   await page.locator("#profile-photo-remove").click();
   await expect(page.locator("#profile-avatar")).toBeHidden();
   await expect(page.locator("#profile-photo-remove")).toBeHidden();
@@ -321,7 +327,7 @@ test("a reader can use an own photo instead of the one from the Google account",
 test("ten colour themes are offered and a new one recolours the app", async ({ page }) => {
   await openDemo(page);
   await page.locator("#profile-button").click();
-  await expect(page.locator("#theme-swatches .theme-swatch")).toHaveCount(10);
+  await expect(page.locator("#theme-swatches .theme-swatch")).toHaveCount(11);
   const before = await page.locator(".nav").evaluate((nav) => getComputedStyle(nav, "::before").backgroundColor);
   await page.locator('[data-theme-choice="teal"]').click();
   await expect(page.locator("#theme-name")).toHaveText("Tyrkys");
@@ -351,4 +357,24 @@ test("a message is a round floating card, not a box with a coloured edge", async
   const look = await toast.evaluate((element) => { const style = getComputedStyle(element); return [style.borderLeftWidth, style.borderTopWidth, parseFloat(style.borderTopLeftRadius)]; });
   expect(look[0]).toBe(look[1]);
   expect(look[2]).toBeGreaterThanOrEqual(26);
+});
+
+test("the Library theme is a dark room with light buttons, whatever mode is set", async ({ page }) => {
+  const errors = await openDemo(page, { mode: "light" });
+  await page.locator("#profile-button").click();
+  await page.locator('[data-theme-choice="library"]').click();
+  await expect(page.locator("#theme-name")).toHaveText("Knižnica");
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
+  await expect(page.locator('[data-mode-choice="light"]')).toBeDisabled();
+  await expect(page.locator("#mode-note")).toHaveText("Táto téma je vždy tmavá.");
+  const light = (colour) => { const [red, green, blue] = colour.match(/\d+/g).map(Number); return (red + green + blue) / 3; };
+  // The page is dark, the pill of the open tab is light and the words on it are dark.
+  expect(light(await page.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor))).toBeLessThan(60);
+  expect(light(await page.locator(".nav").evaluate((nav) => getComputedStyle(nav, "::before").backgroundColor))).toBeGreaterThan(200);
+  expect(light(await page.locator(".nav button.active").evaluate((tab) => getComputedStyle(tab).color))).toBeLessThan(80);
+  // Back to a theme that follows the mode.
+  await page.locator('[data-theme-choice="forest"]').click();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
+  await expect(page.locator('[data-mode-choice="light"]')).toBeEnabled();
+  expect(errors).toEqual([]);
 });

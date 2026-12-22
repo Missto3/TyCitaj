@@ -52,21 +52,22 @@ function renderAccountPhoto() {
   [["#account-avatar", "#account-avatar-placeholder"], ["#profile-avatar", "#profile-avatar-placeholder"]]
     .forEach(([imageSelector, placeholderSelector]) => {
       const image = $(imageSelector);
+      // The placeholder is an <svg>: it has no "hidden" property, so the attribute is set (a style rule hides it).
       const placeholder = $(placeholderSelector);
       image.onerror = null;
       if (picture) {
         image.hidden = false;
-        placeholder.hidden = true;
+        placeholder.toggleAttribute("hidden", true);
         image.onerror = () => {
           image.hidden = true;
-          placeholder.hidden = false;
+          placeholder.toggleAttribute("hidden", false);
           image.onerror = null;
         };
         if (image.getAttribute("src") !== picture) image.src = picture;
       } else {
         image.hidden = true;
         image.removeAttribute("src");
-        placeholder.hidden = false;
+        placeholder.toggleAttribute("hidden", false);
       }
     });
   $("#profile-photo-remove").hidden = !own;

@@ -67,7 +67,10 @@ function animateReadingRect(rect, duration, opening, hold) {
   depth.setAttribute("aria-hidden", "true");
   depth.style.cssText = "position:fixed;inset:0;z-index:69;pointer-events:none;background:rgba(0,0,0,.28);will-change:opacity;";
   document.body.append(depth);
-  const parts = [depth.animate(opening ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration, easing: "ease", fill: "forwards" })];
+  // On opening the dimming is gone again before the screen is full. The screen slows down at the end, so for the
+  // last fifth of the time it stood almost full with a dark rim and round corners around it, and both vanished in
+  // one frame: that was the blink at the end. Without the dimming the rim has the colour of the screen itself.
+  const parts = [depth.animate(opening ? [{ opacity: 0 }, { opacity: 1, offset: .4 }, { opacity: 0, offset: .82 }, { opacity: 0 }] : [{ opacity: 1 }, { opacity: 0 }], { duration, easing: opening ? "linear" : "ease", fill: "forwards" })];
   const children = [...readingScreen.children];
   children.forEach((child) => {
     const childBox = child.getBoundingClientRect();
@@ -77,7 +80,8 @@ function animateReadingRect(rect, duration, opening, hold) {
   });
   readingScreen.style.overflow = "hidden";
   readingScreen.style.borderRadius = "28px";
-  readingScreen.style.boxShadow = "0 30px 90px rgba(0, 0, 0, .5)";
+  // The shadow would be cut off in the same frame as the corners, so only the closing screen has one.
+  readingScreen.style.boxShadow = opening ? "" : "0 30px 90px rgba(0, 0, 0, .5)";
   readingScreen.style.willChange = "transform, opacity";
   const main = readingScreen.animate(outer, timing);
   let cleaned = false;

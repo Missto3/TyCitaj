@@ -67,15 +67,24 @@ export const SHELF_FIGURES = [
   ["snow-globe", draw('<path d="M11 42h26l3 8H8z" fill="#8f3f3a"/><rect x="13" y="39" width="22" height="5" rx="2" fill="#a8504a"/><circle cx="24" cy="23" r="17" fill="#d9eef3"/><path d="M24 14l7 12H17zM24 21l8 12H16z" fill="#4f8f5d"/><rect x="22.5" y="33" width="3" height="4" fill="#7a4f2b"/><path d="M9 34c5 4 25 4 30 0-2 5-8 8-15 8s-13-3-15-8z" fill="#fff"/><circle cx="14" cy="18" r="1.2" fill="#fff"/><circle cx="33" cy="15" r="1.2" fill="#fff"/><circle cx="35" cy="27" r="1.2" fill="#fff"/><circle cx="12" cy="28" r="1.2" fill="#fff"/><circle cx="20" cy="10" r="1.2" fill="#fff"/><path d="M12 17a13 13 0 0 1 8-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>'), "Snežná guľa"],
   ["alarm-clock", draw('<circle cx="13" cy="12" r="6" fill="#c8553d"/><circle cx="35" cy="12" r="6" fill="#c8553d"/><path d="M14 46l-4 4M34 46l4 4" stroke="#8f3f3a" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="29" r="18" fill="#d9654d"/><circle cx="24" cy="29" r="14" fill="#fff8ea"/><path d="M24 20v9l6 4" fill="none" stroke="#2b2118" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="29" r="1.6" fill="#2b2118"/><rect x="22" y="5" width="4" height="6" rx="1.5" fill="#8f3f3a"/>'), "Budík"],
   ["typewriter", draw('<rect x="13" y="6" width="22" height="16" rx="1" fill="#fff8ea"/><path d="M16 11h16M16 15h12" stroke="#b9ae97" stroke-width="1.2"/><rect x="8" y="20" width="32" height="6" rx="3" fill="#2f2a33"/><path d="M8 26h32l5 20a3 3 0 0 1-3 4H6a3 3 0 0 1-3-4z" fill="#4f9d94"/><path d="M11 33h26M10 38h28M9 43h30" stroke="#fff8ea" stroke-width="3" stroke-linecap="round" stroke-dasharray=".2 4.4"/>'), "Písací stroj"],
-  ["teddy", draw('<circle cx="13" cy="9" r="5" fill="#a9744a"/><circle cx="35" cy="9" r="5" fill="#a9744a"/><circle cx="13" cy="9" r="2.4" fill="#d9a877"/><circle cx="35" cy="9" r="2.4" fill="#d9a877"/><ellipse cx="24" cy="37" rx="13" ry="12" fill="#a9744a"/><ellipse cx="24" cy="39" rx="7" ry="7.5" fill="#d9a877"/><circle cx="24" cy="18" r="12" fill="#b8824f"/><ellipse cx="24" cy="22" rx="5.5" ry="4.5" fill="#e6c59b"/><circle cx="19.5" cy="16" r="1.5" fill="#2b2118"/><circle cx="28.5" cy="16" r="1.5" fill="#2b2118"/><ellipse cx="24" cy="20.5" rx="2" ry="1.4" fill="#2b2118"/><ellipse cx="13" cy="46" rx="6" ry="4.5" fill="#8a5a34"/><ellipse cx="35" cy="46" rx="6" ry="4.5" fill="#8a5a34"/><circle cx="9" cy="33" r="4.5" fill="#a9744a"/><circle cx="39" cy="33" r="4.5" fill="#a9744a"/>'), "Medvedík"]
+  ["teddy-bear", draw('<circle cx="13" cy="9" r="5" fill="#a9744a"/><circle cx="35" cy="9" r="5" fill="#a9744a"/><circle cx="13" cy="9" r="2.4" fill="#d9a877"/><circle cx="35" cy="9" r="2.4" fill="#d9a877"/><ellipse cx="24" cy="37" rx="13" ry="12" fill="#a9744a"/><ellipse cx="24" cy="39" rx="7" ry="7.5" fill="#d9a877"/><circle cx="24" cy="18" r="12" fill="#b8824f"/><ellipse cx="24" cy="22" rx="5.5" ry="4.5" fill="#e6c59b"/><circle cx="19.5" cy="16" r="1.5" fill="#2b2118"/><circle cx="28.5" cy="16" r="1.5" fill="#2b2118"/><ellipse cx="24" cy="20.5" rx="2" ry="1.4" fill="#2b2118"/><ellipse cx="13" cy="46" rx="6" ry="4.5" fill="#8a5a34"/><ellipse cx="35" cy="46" rx="6" ry="4.5" fill="#8a5a34"/><circle cx="9" cy="33" r="4.5" fill="#a9744a"/><circle cx="39" cy="33" r="4.5" fill="#a9744a"/>'), "Medvedík"]
 ];
 
 // Figures of older versions that no longer exist stand in for the nearest one, so a decorated shelf stays decorated.
 export const FIGURE_ALIASES = { tulip: "plant", blackcat: "cat", fox: "cat", bunny: "cat", teddy: "gift", hedgehog: "mushroom", fairy: "wizard" };
 
+// How big a figure stands on the shelf, as real things do next to books: a plant or a lamp reaches to about half of a
+// book, a book nook is as tall as a book, a key or a cup is small. A figure named in no list is of the middle size.
+export const FIGURE_SIZES = {
+  xl: ["book-nook"],
+  l: ["monstera", "pampas", "plant", "cactus", "tree", "moon-lamp", "mushroom-lamp", "lightbox", "lantern", "globe", "castle", "typewriter", "vinyl", "frame",
+    "gnome-sit", "cat-sit", "reader-sit", "pothos", "wizard", "dragon", "rocket", "snowman", "owl", "cat", "trophy", "bookend", "neon-heart", "salt-lamp"],
+  s: ["key", "ring", "coffee", "succulent", "potion", "quill", "magnifier"]
+};
+
 // How the figures are offered in the look sheet. A figure that is in no group here goes to the last one.
 export const FIGURE_GROUPS = [
-  ["Ako doma", ["monstera", "succulent", "pampas", "plant", "cactus", "bookend", "frame", "vinyl", "camera", "snow-globe", "alarm-clock", "typewriter", "teddy", "candle", "coffee", "teapot", "globe", "hourglass", "books"]],
+  ["Ako doma", ["monstera", "succulent", "pampas", "plant", "cactus", "bookend", "frame", "vinyl", "camera", "snow-globe", "alarm-clock", "typewriter", "teddy-bear", "candle", "coffee", "teapot", "globe", "hourglass", "books"]],
   ["Svietia", ["moon-lamp", "mushroom-lamp", "lightbox", "salt-lamp", "lights-jar", "book-nook", "neon-heart", "lantern"]],
   ["Sedia na okraji", ["gnome-sit", "cat-sit", "reader-sit", "pothos"]],
   ["Z príbehov", []]
