@@ -72,6 +72,8 @@ function themeColor(token, dark, theme) {
       else if (light < 0.25) lightness = 0.9 - light * 0.45;
     } else if (role === "s") {
       if (light > 0.5) return "#00000000";
+      // A soft shadow that gives depth on a light page cannot be seen on a dark one: there it is black and about three times stronger.
+      if (hex.length === 8) return `#000000${Math.min(190, Math.round(Number.parseInt(hex.slice(6), 16) * 2.8)).toString(16).padStart(2, "0")}`;
       lightness *= 0.3;
     }
   }

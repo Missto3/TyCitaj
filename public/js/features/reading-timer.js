@@ -16,7 +16,7 @@ import { readDuration, setDuration } from "../core/dropdown.js";
 import { createRuler } from "../core/ruler.js";
 import { driveLastSyncAt, driveMode, driveSync, localLibrary, saveLocalLibrary, scheduleDriveSync } from "../core/drive-sync.js";
 import { api } from "../core/api.js";
-import { appIsNative, syncSystemBars } from "../core/android-bridge.js";
+import { appIsNative, syncHomeWidget, syncSystemBars } from "../core/android-bridge.js";
 import {
   checkReadingGoal, clearGoalWithoutTime, closeGoalNotification, goalSoundOn, goalState, readingGoalAt, readingGoalSeconds
 } from "./reading-goal.js";
@@ -269,6 +269,8 @@ function updateReadingRing(total) {
 }
 
 export function updateTimerDisplay() {
+  // Start, pause and save switch the home screen widget between its reading mode and the book overview.
+  syncHomeWidget();
   const total = timer.elapsed + (timer.startedAt ? Math.floor((Date.now() - timer.startedAt) / 1000) : 0);
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;

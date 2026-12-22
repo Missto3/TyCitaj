@@ -104,3 +104,11 @@
 .search-scope { margin: 2px 0 0; color: var(--t-8a6420); font-size: 12px; font-weight: 700; }
 body.shelf-room #shelf-view .search-scope { color: var(--room-soft); }
 #shelf-view.is-searching .shelf-chip[aria-pressed="true"] { opacity: .55; }
+/* Buttons in the heading of a shelf on a phone (add, edit, share, covers or 3D, look): each is as wide as its words
+   need and they wrap to a second row together; they used to be squeezed into one row until the words stuck out. */
+@media (max-width: 600px) {
+  .shelf-heading-side { flex-wrap: wrap; gap: 8px; }
+  .shelf-heading-side .shelf-heading-actions { display: contents; }
+  .shelf-heading-side .shelf-heading-actions .button, .shelf-heading-side > button { min-width: max-content; min-height: 44px; flex: 1 1 auto; justify-content: center; padding: 0 16px; }
+  .shelf-heading-side .shelf-heading-actions:empty + .shelf-view-toggle { flex: 0 1 auto; }
+}

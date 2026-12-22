@@ -425,3 +425,48 @@ button.stats-rank:hover, button.stats-rank:focus-visible { outline: 0; backgroun
 .level-now .reader-level-bar { margin-top: 8px; }
 .celebrate-icon { display: grid; place-items: center; }
 .celebrate-icon .ui-icon { width: 84px; height: 84px; stroke-width: 1.4; }
+/* The period switch stays in view while the statistics scroll, so it is always clear which period the numbers are for. */
+.stats-period-block { position: sticky; z-index: 6; top: calc(8px + var(--safe-top)); }
+.stats-period-selector { box-shadow: 0 0 0 6px var(--b-f5f2eb), 0 10px 18px -6px var(--s-24282226); }
+/* Room between the period row (or the open calendar) and the first card. */
+.stats-stepper { margin-bottom: 16px; }
+.stats-calendar { margin-bottom: 16px; }
+/* Reader level card has two doors: the level opens the path, the row of badges opens the badges. */
+.reader-level-badges { cursor: pointer; }
+.reader-level-badges:focus-visible { outline: 3px solid var(--l-78927555); outline-offset: 4px; border-radius: 12px; }
+/* Badges dialog: a ladder of medals for each kind of milestone, then the single badges. */
+.reward-summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 6px 10px; padding: 14px 18px 18px; border-radius: 22px; background: radial-gradient(ellipse at 100% 0, var(--b-f6e7c6) 0, transparent 60%), var(--b-f4f2ec); }
+.reward-summary strong { color: var(--t-8a6420); font: 700 40px/1 "Playfair Display", serif; }
+.reward-summary span { color: var(--t-656a60); font-size: 14px; }
+.reward-summary .reader-level-bar { grid-column: 1 / -1; }
+.reward-family { margin-top: 12px; padding: 16px; border: 1px solid var(--l-e9e6de); border-radius: 22px; background: var(--b-fffefa); }
+.reward-family header { display: flex; align-items: center; gap: 10px; }
+.reward-family header strong { font: 600 17px "Playfair Display", serif; }
+.reward-family header small { margin-left: auto; color: var(--t-656a60); font-size: 12px; text-align: right; }
+.reward-family header small b { color: var(--t-242822); }
+.reward-family-icon { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 50%; background: var(--b-e2ebdd); color: var(--t-49624d); }
+.reward-family-icon .ui-icon { width: 18px; height: 18px; }
+.reward-ladder { position: relative; display: flex; justify-content: space-between; margin: 18px 2px 14px; padding: 0; list-style: none; }
+.reward-ladder::before, .reward-ladder::after { content: ""; position: absolute; top: 50%; left: 20px; height: 4px; margin-top: -2px; border-radius: 2px; }
+.reward-ladder::before { right: 20px; background: var(--b-e3ded0); }
+.reward-ladder::after { width: calc((100% - 40px) * var(--reached, 0)); background: var(--b-c99a3a); }
+.reward-ladder li { position: relative; z-index: 1; }
+.reward-medal { display: grid; width: 42px; height: 42px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--b-e3ded0); color: var(--t-81847b); font: 700 13px "DM Sans", sans-serif; cursor: pointer; transition: transform .2s cubic-bezier(.3, 1.5, .5, 1); -webkit-tap-highlight-color: transparent; }
+.reward-medal.is-earned { background: var(--b-c99a3a); color: var(--t-ffffff); box-shadow: 0 0 0 4px var(--b-f6e7c6), 0 6px 12px var(--s-24282226); }
+.reward-medal.is-next { background: var(--b-fffefa); color: var(--t-8a6420); box-shadow: inset 0 0 0 2px var(--b-c99a3a); }
+.reward-medal[aria-pressed="true"] { transform: scale(1.16); }
+.reward-medal:focus-visible { outline: 3px solid var(--l-78927555); outline-offset: 3px; }
+.reward-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 14px; border-radius: 16px; background: var(--b-f4f2ec); color: var(--t-656a60); font-size: 12px; line-height: 1.4; }
+.reward-line b { color: var(--t-242822); }
+.reward-line i { flex: 0 0 auto; color: var(--t-8a6420); font-style: normal; font-weight: 700; }
+.reward-line i.reward-done { color: var(--t-49624d); }
+.reward-singles { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.reward-card { display: flex; align-items: center; gap: 14px; text-align: left; padding: 10px 12px; border-radius: 18px; background: var(--b-f4f2ec); }
+.reward-card .reward-badge { width: 44px; height: 44px; }
+.reward-card .reward-badge .ui-icon { width: 21px; height: 21px; }
+.reward-card strong { display: block; font-size: 14px; }
+.reward-card small { display: block; color: var(--t-656a60); font-size: 12px; line-height: 1.35; }
+.reward-card .reward-progress { color: var(--t-8a6420); font-weight: 700; }
+.reward-card:not(.is-earned) strong { color: var(--t-81847b); }
+.reward-card.is-earned { background: var(--b-f6e7c6); }
+@media (prefers-reduced-motion: reduce) { .reward-medal { transition: none; } }

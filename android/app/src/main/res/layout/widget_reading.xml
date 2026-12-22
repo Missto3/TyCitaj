@@ -52,6 +52,16 @@
             android:textSize="20sp"
             android:textStyle="bold" />
 
+        <Chronometer
+            android:id="@+id/widget_timer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="serif"
+            android:textColor="#E3C27A"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -89,6 +99,7 @@
             android:progressDrawable="@drawable/widget_progress" />
 
         <TextView
+            android:id="@+id/widget_action"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"

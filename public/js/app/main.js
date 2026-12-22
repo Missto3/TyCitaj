@@ -8,6 +8,7 @@ import { setupState } from "../core/state.js";
 import { setupToast } from "../core/toast.js";
 import { setupDialogs } from "../core/dialogs.js";
 import { setupDropdown } from "../core/dropdown.js";
+import { setupDatePicker } from "../core/date-picker.js";
 import { setupRest } from "../core/rest.js";
 import { applyAppearance, setupAppearance } from "../core/appearance.js";
 import { registerServiceWorker, setupOfflineQueue } from "../core/offline-queue.js";
@@ -51,6 +52,7 @@ for (const setup of [
   setupToast,
   setupDialogs,
   setupDropdown,
+  setupDatePicker,
   setupRest,
   setupAppearance,
   setupOfflineQueue,

@@ -171,7 +171,7 @@
   .now-reading-head { display: none; }
   .now-reading-row .now-hero { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 26px 18px 18px; border-radius: 34px; text-align: center; }
   .now-reading-row .now-hero .now-hero-copy { display: flex; width: 100%; flex-direction: column; align-items: center; }
-  .now-reading-row .now-hero .now-hero-cover { width: auto; height: clamp(200px, calc(100dvh - 560px), 480px); align-self: center; aspect-ratio: 2 / 3; border-radius: 14px; transform: none;
+  .now-reading-row .now-hero .now-hero-cover { width: auto; height: var(--now-cover-h, clamp(200px, calc(100dvh - 560px), 480px)); align-self: center; aspect-ratio: 2 / 3; border-radius: 14px; transform: none;
     box-shadow: 0 26px 44px rgba(0, 0, 0, .5), 0 4px 10px rgba(0, 0, 0, .3); animation: now-cover-in .5s cubic-bezier(.2, .9, .3, 1.15) both; }
   .now-reading-row .now-hero .now-hero-cover span { font-size: 84px; }
   .now-reading-row .now-hero .now-hero-eyebrow, .now-reading-row .now-hero .now-hero-facts { display: none; }

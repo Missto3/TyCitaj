@@ -175,7 +175,12 @@ public class TyCitajTimerPlugin extends Plugin {
             call.getString("line", ""),
             call.getData().optInt("percent", 0),
             call.getString("color", ""),
-            call.getString("accent", "")
+            call.getString("accent", ""),
+            call.getString("mode", "idle"),
+            call.getData().optLong("timerStart", 0L),
+            call.getData().optLong("timerElapsed", 0L),
+            call.getString("label", ""),
+            call.getString("action", "")
         );
         call.resolve();
     }

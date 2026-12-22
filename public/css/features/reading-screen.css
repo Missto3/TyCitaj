@@ -145,26 +145,30 @@ html.is-native-app { --safe-top: 0px; }
 .rs-icon:hover { transform: translateY(-1px); }
 .rs-icon .ui-icon { width: 23px; height: 23px; }
 #reading-screen-dim[aria-pressed="true"] { border-color: var(--l-d9b46a); background: var(--b-d9b46a); color: var(--t-2a2515); box-shadow: 0 0 0 5px var(--s-d9b46a2e); }
-/* Reading mode on a phone (2026-12-22): a big book and time in the middle, the goal under them and the controls in
-   a floating pill at the bottom, in the manner of the bottom menu. Nothing is left hanging in an empty middle. */
-@media (max-width: 860px) {
-  .reading-screen .rs-body { display: flex; width: 100%; min-height: 0; flex-direction: column; align-items: stretch; gap: 0; overflow-y: auto; padding: 0 14px calc(12px + env(safe-area-inset-bottom)); }
-  .reading-screen .rs-stage { width: 100%; flex: 1 0 auto; justify-content: center; padding: 6px 0 14px; }
-  .reading-screen .rs-ring { width: min(300px, 70vw, 34dvh); }
-  .reading-screen .reading-screen-cover { width: 50%; border-radius: 12px; box-shadow: 0 18px 36px var(--s-24282238); }
-  .reading-screen .reading-screen-time { margin-top: 18px; font-size: clamp(54px, 17vw, 78px); }
-  .reading-screen .rs-author { margin-top: 6px; font-size: 14px; }
-  .reading-screen .rs-goal { margin-top: 22px; border-radius: 28px; box-shadow: 0 8px 22px var(--s-24282214); }
-  .reading-screen .rs-body .rs-panel { display: flex; flex: 0 0 auto; flex-direction: column; gap: 4px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-  .reading-screen .reading-screen-tools { order: -1; gap: 10px; }
-  .reading-screen .rs-actions { position: static; display: grid; grid-template-columns: 1fr 1.2fr; gap: 6px; margin: 0; padding: 7px; border: 1px solid var(--rs-line); border-radius: 36px; background: var(--rs-card); box-shadow: 0 12px 30px var(--s-24282226), 0 2px 6px var(--s-24282214); }
-  .reading-screen .rs-toggle, .reading-screen .rs-save { min-height: 54px; border-radius: 28px; }
-  .reading-screen .rs-save { border: 0; background: var(--rs-soft); }
-}
+/* Reading mode (2026-12-22): a big book and time in the middle, the goal under them and the controls in a floating
+   pill at the bottom, in the manner of the bottom menu. One column on every screen: on a wide one the book on the
+   left and the buttons on the right looked lopsided, so there the same column sits in the middle. */
+.reading-screen .rs-body { display: flex; width: 100%; min-height: 0; flex-direction: column; align-items: stretch; gap: 0; overflow-y: auto; padding: 0 14px calc(12px + env(safe-area-inset-bottom)); }
+.reading-screen .rs-stage { width: 100%; flex: 1 0 auto; justify-content: center; padding: 6px 0 14px; }
+.reading-screen .rs-ring { width: min(300px, 70vw, 34dvh); }
+.reading-screen .reading-screen-cover { width: 50%; border-radius: 12px; box-shadow: 0 18px 36px var(--s-24282238); }
+.reading-screen .reading-screen-time { margin-top: 18px; font-size: clamp(54px, 17vw, 78px); }
+.reading-screen .rs-author { margin-top: 6px; font-size: 14px; }
+.reading-screen .rs-goal { margin-top: 22px; border-radius: 28px; box-shadow: 0 8px 22px var(--s-24282214); }
+.reading-screen .rs-body .rs-panel { display: flex; flex: 0 0 auto; flex-direction: column; gap: 4px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.reading-screen .reading-screen-tools { order: -1; gap: 10px; }
+.reading-screen .rs-actions { position: static; display: grid; grid-template-columns: 1fr 1.2fr; gap: 6px; margin: 0; padding: 7px; border: 1px solid var(--rs-line); border-radius: 36px; background: var(--rs-card); box-shadow: 0 12px 30px var(--s-24282226), 0 2px 6px var(--s-24282214); }
+.reading-screen .rs-toggle, .reading-screen .rs-save { min-height: 54px; border-radius: 28px; }
+.reading-screen .rs-save { border: 0; background: var(--rs-soft); }
 /* The ring is big enough for the whole book to sit inside it (the cover's corners used to stick out). */
-@media (max-width: 860px) {
-  .reading-screen .rs-ring { width: min(340px, 84vw, 40dvh); }
-  .reading-screen .reading-screen-cover { width: 46%; }
+.reading-screen .rs-ring { width: min(340px, 84vw, 36dvh); }
+.reading-screen .reading-screen-cover { width: 46%; }
+@media (min-width: 861px) {
+  .reading-screen .rs-body { width: min(540px, 100%); margin: 0 auto; padding-bottom: 28px; }
+  /* A computer screen is low: the book and the time give way so the buttons stay in view without scrolling. */
+  .reading-screen .rs-ring { width: min(300px, 27dvh); }
+  .reading-screen .reading-screen-time { margin-top: 10px; font-size: clamp(44px, 9dvh, 78px); }
+  .reading-screen .rs-goal { margin-top: 14px; }
 }
 /* Dialogs opened over reading mode look like it: the colour of the book, day or night (set in reading-screen.js). */
 dialog.rs-themed { border-color: var(--rs-line); background: linear-gradient(var(--rs-card), var(--rs-card)), var(--rs-bg); color: var(--rs-ink); }
@@ -183,7 +187,7 @@ dialog.rs-themed .end-page-error { color: var(--rs-accent); }
 .reading-screen.is-dim { --rs-ink: #ece6d8; --rs-bg: var(--dim-1d211c, #1d211c); }
 .reading-screen.has-book-color { --rs-ink: #242822; --rs-bg: var(--bk-bg); }
 .reading-screen.has-book-color.is-dim { --rs-ink: #f3ece0; --rs-bg: var(--bk-dim-bg); }
-/* "Read until a time": the clock button on the left of the goal, a twin of the sound button on the right. */
-.rs-goal-until { display: grid; width: 44px; height: 44px; grid-column: 1; grid-row: 1 / 3; place-items: center; padding: 0; border: 1px solid var(--rs-line); border-radius: 50%; background: transparent; color: var(--rs-muted); transition: transform .12s; }
-.rs-goal-until[aria-pressed="true"] { border-color: var(--rs-accent); background: var(--rs-accent); color: var(--rs-on-accent); }
-.rs-goal-until:active { transform: scale(.94); }
+/* Minutes or a clock time: a small switch above the ruler, in the colours of reading mode. */
+.rs-goal-mode { display: grid; width: min(260px, calc(100% - 28px)); grid-template-columns: 1fr 1fr; gap: 4px; margin: 10px auto 0; padding: 4px; border: 1px solid var(--rs-line); background: var(--rs-soft); }
+.rs-goal-mode button { min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: var(--rs-muted); font-size: 13px; font-weight: 700; transition: background .2s, color .2s; }
+.rs-goal-mode button[aria-checked="true"] { background: var(--rs-accent); color: var(--rs-on-accent); box-shadow: 0 4px 10px var(--s-24282226); }

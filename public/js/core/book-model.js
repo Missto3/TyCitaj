@@ -109,6 +109,12 @@ export function bookActivityTime(book) {
   return Math.max(bookLastSessionTime(book), Number.isFinite(created) ? created : 0);
 }
 
+// When the book was last read: the newest reading entry, or the day it was finished. Adding or editing a book does
+// not count, so a book that was never read comes last.
+export function bookLastReadTime(book) {
+  return Math.max(bookLastSessionTime(book), bookCompletedTime(book));
+}
+
 // Completion date; older imports without a date use the last reading entry.
 export function bookCompletedTime(book) {
   if (book.status !== "Prečítané") return 0;

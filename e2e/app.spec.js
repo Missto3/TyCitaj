@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { openDemo, openView } = require("./helpers");
+const { openDemo, openView, themeColor } = require("./helpers");
 
 for (const mode of ["light", "dark"]) {
   test(`every view opens without script errors (${mode})`, async ({ page }) => {
@@ -24,7 +24,7 @@ test("English shows no leftover Slovak on the main screens", async ({ page }) =>
 test("reader level opens the path dialog and closes it again", async ({ page }) => {
   const errors = await openDemo(page);
   await openView(page, "stats");
-  await page.locator("#reader-level").click();
+  await page.locator("#reader-level-number").click();
   const dialog = page.locator("#level-dialog");
   await expect(dialog).toBeVisible();
   await page.locator("#level-close").click();
@@ -78,7 +78,7 @@ test("the reader's path scrolls inside its dialog, not the page under it", async
   await page.setViewportSize({ width: 412, height: 640 });
   const errors = await openDemo(page);
   await openView(page, "stats");
-  await page.locator("#reader-level").click();
+  await page.locator("#reader-level-number").click();
   const body = page.locator("#level-body");
   await expect(body).toBeVisible();
   // Every level has its own name, the reached ones are ticked, and badges show what is earned and what is near.
@@ -87,8 +87,6 @@ test("the reader's path scrolls inside its dialog, not the page under it", async
   const names = await body.locator(".level-step strong").allTextContents();
   expect(new Set(names).size).toBe(names.length);
   expect(names.length).toBeGreaterThanOrEqual(20);
-  expect(await body.locator(".reward-card.is-earned").count()).toBeGreaterThan(0);
-  expect(await body.locator(".reward-card:not(.is-earned) .reward-progress").count()).toBeGreaterThan(0);
   expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   const pageScroll = await page.evaluate(() => window.scrollY);
   await body.hover();
@@ -155,5 +153,70 @@ test("on a computer the menu is the same floating pill and the content is a cent
   await openView(page, "shelf");
   if (await page.locator("#shelf-style-button").isHidden()) await page.locator("#shelf-view-toggle").click();
   await expect.poll(() => page.locator("aside").evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(plain);
+  expect(errors).toEqual([]);
+});
+
+test("opening the filters does not light up the select button next to it", async ({ page }) => {
+  await openDemo(page);
+  await openView(page, "list");
+  const color = (selector) => page.locator(selector).evaluate((element) => getComputedStyle(element).backgroundColor);
+  const resting = await color("#list-select-toggle");
+  await page.locator("#list-filter-toggle").click();
+  await expect(page.locator("#list-filters")).toBeVisible();
+  expect(await color("#list-select-toggle")).toBe(resting);
+  expect(await color("#list-filter-toggle")).not.toBe(resting);
+});
+
+test("badges and levels open as two separate windows", async ({ page }) => {
+  const errors = await openDemo(page);
+  await openView(page, "stats");
+  await page.locator("#reader-level-badges").click();
+  const body = page.locator("#level-body");
+  await expect(page.locator("#level-title")).toHaveText("Odznaky");
+  await expect(body.locator(".level-step")).toHaveCount(0);
+  expect(await body.locator(".reward-medal.is-earned").count()).toBeGreaterThan(0);
+  // A tapped medal says what it takes and how far it is.
+  const locked = body.locator(".reward-family").first().locator(".reward-medal:not(.is-earned)").last();
+  await locked.click();
+  await expect(body.locator(".reward-family").first().locator(".reward-line")).toContainText(/\d+ \/ \d+/);
+  await page.locator("#level-close").click();
+  await page.locator("#reader-level-number").click();
+  await expect(page.locator("#level-title")).toHaveText("Cesta čitateľa");
+  await expect(body.locator(".reward-medal")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("the period switch stays in view while the statistics scroll", async ({ page }) => {
+  await openDemo(page);
+  await openView(page, "stats");
+  await page.mouse.wheel(0, 900);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+  await expect(page.locator(".stats-period-selector")).toBeInViewport();
+});
+
+test("the book card on the Reading tab ends above the bottom menu", async ({ page }) => {
+  await openDemo(page);
+  const hero = await page.locator(".now-hero").boundingBox();
+  const menu = await page.locator(".nav").boundingBox();
+  expect(hero.y + hero.height).toBeLessThanOrEqual(menu.y);
+});
+
+test("a date is chosen in the app's own calendar and an open dialog dims the top bar too", async ({ page }) => {
+  const errors = await openDemo(page);
+  const resting = await themeColor(page);
+  await page.locator("[data-log-session]").first().click();
+  await expect(page.locator("#reading-session-dialog")).toBeVisible();
+  await expect.poll(() => themeColor(page)).not.toBe(resting);
+  await page.locator("#reading-session-date-trigger").click();
+  await expect(page.locator("#date-dialog")).toBeVisible();
+  await page.locator("#date-prev").click();
+  await page.locator('#date-grid button:has-text("15")').click();
+  await expect(page.locator("#date-dialog")).toBeHidden();
+  const expected = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 15);
+  const value = `${expected.getFullYear()}-${String(expected.getMonth() + 1).padStart(2, "0")}-15`;
+  await expect(page.locator("#reading-session-date")).toHaveValue(value);
+  await expect(page.locator("#reading-session-date-trigger")).toContainText("15.");
+  await page.keyboard.press("Escape");
+  await expect.poll(() => themeColor(page)).toBe(resting);
   expect(errors).toEqual([]);
 });

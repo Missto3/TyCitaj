@@ -5,6 +5,7 @@ import { $ } from "../core/dom.js";
 import { readingScreen } from "../core/elements.js";
 import { statsPeriod } from "../core/state.js";
 import { showToast } from "../core/toast.js";
+import { syncSystemBars } from "../core/android-bridge.js";
 import { scrollHeatmapToNow } from "../features/stats.js";
 import { closeReadingScreen } from "../features/reading-screen.js";
 import { renderPendingView } from "./render.js";
@@ -66,6 +67,7 @@ function trackOverlay(element) {
   if (open && index === -1) backStack.push(element);
   if (!open && index !== -1) backStack.splice(index, 1);
   queueBackSync();
+  syncSystemBars();
 }
 
 let overlayObserver;

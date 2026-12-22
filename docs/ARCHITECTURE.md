@@ -56,7 +56,8 @@ they run first and publish what they offer on `window`.
 | `js/core/toast.js` | Toast messages. |
 | `js/core/dialogs.js` | Confirmation dialog (askConfirm). |
 | `js/core/dropdown.js` | Custom dropdown over native selects and the hours/minutes duration input. |
-| `js/core/ruler.js` | Finger-dragged ruler input (reading goal, end page). |
+| `js/core/date-picker.js` | The app's own calendar dialog over every `<input type="date">` (the field keeps its value, a button shows it). |
+| `js/core/ruler.js` | Finger-dragged ruler input (reading goal in minutes or as a clock time, end page). |
 | `js/core/rest.js` | Resting state: no touch for a while stops decorative motion and slows background checks. |
 | `js/core/appearance.js` | Light and dark mode and colour themes computed from the design tokens. |
 | `js/core/book-model.js` | Pure helpers over a book record: status, progress, ownership, tags, activity times. |
@@ -79,7 +80,7 @@ they run first and publish what they offer on `window`.
 | `js/features/shelf-sharing.js` | Sharing a shelf by link, followed shelves, import of a shared list. |
 | `js/features/book-list.js` | All books list: filters, selection and bulk edit. |
 | `js/features/stats.js` | Statistics: period, calendar, charts, records, detail dialogs. |
-| `js/features/reader-level.js` | Rewards: reader level (every level its own name), badges, the reader's path dialog, celebration of a new level or badge. |
+| `js/features/reader-level.js` | Rewards: reader level (every level its own name), badges, the reader's path dialog and the badges dialog (two doors of one card), celebration of a new level or badge. |
 | `js/features/reading-goal.js` | Reading goal for one session: ruler, alert, sound. |
 | `js/features/reading-screen.js` | Full-screen reading mode and its opening, closing and shelving animations. |
 | `js/features/reading-timer.js` | Reading timer: start, save with the end page, sync across devices, notification. |
@@ -119,7 +120,7 @@ Measured on 2026-12-22 with a 211-book library and a slowed-down processor; thes
 
 1. **A feature owns its file.** Functions, feature state and the feature's `addEventListener` calls go into `js/features/<feature>.js`. Look in the table first; add a new file only for a new feature: add its `<link rel="modulepreload">` line to `index.html` in the right group and, if it has a setup function, add that to the list in `app/main.js` at the same place.
 2. **Shared state** (books, account, timer, filters) is declared in `core/state.js`. State used by one feature stays in that feature's file. Other files change a variable through its setter.
-3. **Reuse before writing.** Dialog confirmation is `askConfirm`, messages are `showToast`, a finger slider is `createRuler`, dropdowns are `syncDropdown`, formatting is in `core/format.js`, book facts (progress, status, ownership) are in `core/book-model.js`.
+3. **Reuse before writing.** Dialog confirmation is `askConfirm`, messages are `showToast`, a finger slider is `createRuler`, dropdowns are `syncDropdown`, a date is a plain `<input type="date">` (the calendar of `core/date-picker.js` attaches itself; no system picker of the phone is ever opened, also not for a time), formatting is in `core/format.js`, book facts (progress, status, ownership) are in `core/book-model.js`.
 4. **Timer changes** go through `persistTimer()`; never write the timer to localStorage directly.
 5. **Texts** are written in Slovak in the code and translated at render time; every new visible text needs an entry in `js/i18n/en.js`.
 6. **Naming:** files `kebab-case.js` named after the feature; functions `verbNoun` in camelCase (`renderShelfSheet`, `openBookDetails`); constants `UPPER_SNAKE`; DOM ids and CSS classes `kebab-case` with the feature prefix (`shelf-sheet-done`). Names, comments and documents are in English (the comments in `public/js` modules and `public/css` were translated on 2026-12-22; `server.js` and the classic scripts still have Slovak ones). Slovak stays only where it is the text the user sees.
@@ -137,6 +138,7 @@ A later file wins over an earlier one at equal specificity, so generic rules go 
 | `css/components/dialog.css` | Dialogs: base dialog, header, confirmation dialog, small form dialogs, open and close motion. |
 | `css/components/toast.css` | Toast messages. |
 | `css/components/dropdown.css` | Custom dropdown over native selects. |
+| `css/components/date-picker.css` | Calendar dialog and the button that stands for a date field. |
 | `css/components/choice-group.css` | Choice buttons (segmented options with icons). |
 | `css/components/duration-input.css` | Hours and minutes input. |
 | `css/components/ruler.css` | Finger-dragged ruler input. |
@@ -158,7 +160,7 @@ A later file wins over an earlier one at equal specificity, so generic rules go 
 | `css/features/scanner.css` | ISBN scanner and passage photo. |
 | `css/features/celebration.css` | Full-screen celebration. |
 | `css/features/sharing.css` | Shelf sharing dialog. |
-| `css/shape.css` | Shape of controls for the whole app, linked last: one radius and shadow for pills, fields, tiles, cards and dialogs; the flying pill of switches. |
+| `css/shape.css` | Shape of controls for the whole app, linked last: one radius and shadow for pills, fields, tiles, cards and dialogs; the flying pill of switches; the light top edge that gives depth in dark mode. |
 
 ### Rules for styles
 

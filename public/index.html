@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="/css/components/dialog.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/components/toast.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/components/dropdown.css?v=__ASSET_VERSION__">
+  <link rel="stylesheet" href="/css/components/date-picker.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/components/choice-group.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/components/duration-input.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/components/ruler.css?v=__ASSET_VERSION__">
@@ -54,6 +55,7 @@
   <link rel="modulepreload" href="/js/core/toast.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/dialogs.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/dropdown.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/core/date-picker.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/ruler.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/rest.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/appearance.js?v=__ASSET_VERSION__">
@@ -227,7 +229,7 @@
             <label class="list-filter is-extra">Hodnotenie<select id="list-filter-rating"><option value="">Všetky</option><option value="rated">Hodnotené</option><option value="unrated">Nehodnotené</option><option value="4">4 a viac hviezdičiek</option><option value="3">3 a viac hviezdičiek</option></select></label>
             <label class="list-filter is-extra">Rok dočítania<select id="list-filter-year"><option value="">Všetky roky</option></select></label>
             <label class="list-filter is-extra">Poznámky<select id="list-filter-notes"><option value="">Všetky</option><option value="yes">S poznámkami</option><option value="no">Bez poznámok</option></select></label>
-            <label class="list-filter">Zoradiť<select id="list-sort"><option value="activity">Posledná aktivita</option><option value="title">Názov A – Z</option><option value="author">Autor A – Z</option><option value="added">Najnovšie pridané</option><option value="completed">Naposledy dočítané</option><option value="pages">Počet strán</option><option value="due">Najbližší termín vrátenia</option></select></label>
+            <label class="list-filter">Zoradiť<select id="list-sort"><option value="activity">Posledná aktivita</option><option value="read">Naposledy čítané</option><option value="title">Názov A – Z</option><option value="author">Autor A – Z</option><option value="added">Najnovšie pridané</option><option value="completed">Naposledy dočítané</option><option value="pages">Počet strán</option><option value="due">Najbližší termín vrátenia</option></select></label>
             <button class="button quiet" id="list-filter-reset" type="button" hidden>Zrušiť filtre</button>
           </div>
         </div>
@@ -271,8 +273,8 @@
           <div class="reader-level-copy"><small>Čitateľská úroveň</small><strong id="reader-level-name">Začínajúci čitateľ</strong></div>
           <div class="reader-level-bar"><span id="reader-level-fill" style="width: 0%"></span></div>
           <div class="reader-level-next" id="reader-level-next"></div>
-          <div class="reader-level-badges" id="reader-level-badges"></div>
           <div class="reader-level-more">Ukázať cestu čitateľa ›</div>
+          <div class="reader-level-badges" id="reader-level-badges" role="button" tabindex="0" aria-label="Ukázať odznaky"></div>
         </section>
         <section class="reading-challenge" aria-labelledby="reading-challenge-title">
           <div class="reading-challenge-head">
@@ -519,7 +521,7 @@
         <div class="notes-scan" id="notes-scan-row" hidden><button class="button quiet" id="notes-scan" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 9h8M8 12h8M8 15h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Odfotiť úryvok zo stránky</button><input id="notes-scan-file" type="file" accept="image/*" capture="environment" hidden></div>
       </div>
       <h3 class="form-section field full form-section-ids">Podrobnosti o knihe: ISBN a odkaz</h3>
-      <div class="form-footer"><div><button class="button danger" id="delete-book" type="button" hidden>Odstrániť</button></div><div><button class="button" type="button" id="cancel-form">Zrušiť</button><button class="button primary" type="submit">Uložiť knihu</button></div></div>
+      <div class="form-footer"><div><button class="button danger" id="delete-book" type="button" title="Odstrániť" hidden><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Odstrániť</span></button></div><div><button class="button" type="button" id="cancel-form">Zrušiť</button><button class="button primary" type="submit">Uložiť knihu</button></div></div>
     </form>
   </dialog>
   <dialog class="book3d-dialog" id="book3d-dialog" aria-labelledby="b3-title">
@@ -878,6 +880,17 @@
       </div>
     </form>
   </dialog>
+  <dialog class="date-dialog" id="date-dialog" aria-labelledby="date-dialog-title">
+    <div class="date-head">
+      <button class="date-step" id="date-prev" type="button" aria-label="Predchádzajúci mesiac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+      <button class="date-title" id="date-dialog-title" type="button" title="Vybrať mesiac a rok"></button>
+      <button class="date-step" id="date-next" type="button" aria-label="Nasledujúci mesiac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+    </div>
+    <div class="date-week" id="date-week" aria-hidden="true"></div>
+    <div class="date-grid" id="date-grid"></div>
+    <div class="date-months" id="date-months" hidden></div>
+    <div class="date-actions"><button class="button quiet" id="date-clear" type="button">Bez dátumu</button><button class="button quiet" id="date-today" type="button">Dnes</button><button class="button" id="date-close" type="button">Zavrieť</button></div>
+  </dialog>
   <dialog class="timer-change-dialog level-dialog" id="level-dialog" aria-labelledby="level-title">
     <div class="modal-head">
       <h2 id="level-title">Cesta čitateľa</h2>
@@ -922,12 +935,11 @@
         <div class="rs-author" id="reading-screen-author"></div>
         <div class="rs-goal" id="reading-screen-goals" role="group" aria-label="Cieľ tohto čítania">
           <div class="rs-goal-head">
-            <button class="rs-goal-until" type="button" id="reading-goal-until" aria-pressed="false" aria-label="Čítať do určitého času" title="Čítať do určitého času"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9"></circle><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
-            <input class="sr-only" id="reading-goal-time" type="time" tabindex="-1" aria-label="Čítať do času">
             <span>Cieľ čítania</span>
             <strong id="reading-goal-value">Voľne</strong>
             <button class="rs-goal-sound" type="button" id="reading-goal-sound" aria-pressed="true" aria-label="Zvuk pri splnení cieľa" title="Zvuk pri splnení cieľa"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
           </div>
+          <div class="rs-goal-mode" role="radiogroup" aria-label="Ako nastaviť cieľ"><button type="button" role="radio" data-goal-mode="length" aria-checked="true">Minúty</button><button type="button" role="radio" data-goal-mode="until" aria-checked="false">Do času</button></div>
           <div class="rs-ruler rs-goal-ruler"><div class="rs-ruler-scroll" id="reading-goal-ruler" aria-hidden="true"><div class="rs-ruler-ticks" id="reading-goal-ticks"></div></div></div>
           <input class="sr-only" id="reading-goal-range" type="range" min="0" max="180" step="5" value="0" aria-label="Cieľ čítania v minútach">
         </div>

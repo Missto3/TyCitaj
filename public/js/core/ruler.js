@@ -5,7 +5,8 @@ import { escapeHtml } from "./dom.js";
 import { translateUi } from "./i18n.js";
 
 // Ruler dragged with a finger (on a PC with the wheel or the mouse): the value is under the mark in the middle.
-// unit = px per unit, snap = step of the value. onInput runs while dragging, onCommit after it stops.
+// unit = px per unit, snap = step of the value (a number, or a function when the step changes with the mode of the ruler).
+// onInput runs while dragging, onCommit after it stops.
 export function createRuler(scroll, ticks, { unit, snap = 1, labelEvery = 10, label = String, onInput = null, onCommit = null }) {
   const state = { min: 0, max: -1, value: 0, user: 0, silent: 0, timer: 0 };
   const place = (value) => {
@@ -18,7 +19,8 @@ export function createRuler(scroll, ticks, { unit, snap = 1, labelEvery = 10, la
   scroll.addEventListener("scroll", () => {
     if (Date.now() - state.silent < 120) return;
     state.user = Date.now();
-    const value = Math.min(state.max, state.min + Math.max(0, Math.round(scroll.scrollLeft / unit / snap) * snap));
+    const step = typeof snap === "function" ? snap() : snap;
+    const value = Math.min(state.max, state.min + Math.max(0, Math.round(scroll.scrollLeft / unit / step) * step));
     if (value !== state.value) {
       state.value = value;
       if (onInput) onInput(value);
@@ -48,8 +50,9 @@ export function createRuler(scroll, ticks, { unit, snap = 1, labelEvery = 10, la
   return {
     // While the user drags, the ruler does not move by itself (force overrides this).
     // min: the ruler starts there and cannot be dragged below it (a reading only goes forward in the book).
-    set(value, max, force = false, min = 0) {
-      if (state.max !== max || state.min !== min) {
+    // redraw: the labels changed their meaning although the range is the same.
+    set(value, max, force = false, min = 0, redraw = false) {
+      if (state.max !== max || state.min !== min || redraw) {
         state.max = max;
         state.min = min;
         // The long marks stay on round numbers although the ruler starts in between them.

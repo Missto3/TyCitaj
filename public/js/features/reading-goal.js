@@ -18,6 +18,19 @@ export let goalState;
 
 let goalAudio = null;
 
+// How the goal is set on the ruler: "length" (minutes of reading) or "until" (a clock time). The choice is kept in the device.
+let goalMode;
+
+let drawnGoalMode = "";
+
+// The ruler of clock times counts minutes from today's midnight; past midnight it goes on above 1440.
+function nowMinutes() {
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes();
+}
+
+const clockOf = (minutes) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
 function readingGoalLabel(minutes) {
   if (minutes && goalUntil()) return `Do ${goalUntil()}`;
   return minutes ? `${minutes} min` : "Voľne";
@@ -48,20 +61,52 @@ function setReadingGoalUntil(clock) {
   updateTimerDisplay();
 }
 
-// The reading goal is set by dragging the ruler in 5-minute steps; zero means reading without a goal.
+// The reading goal is set by dragging the ruler. As a length it goes in 5-minute steps and zero means reading without
+// a goal; as a clock time the same ruler shows the hours of the day minute by minute, starting at this minute.
 export function syncReadingGoalChips() {
   const ruler = syncReadingGoalChips.ruler || (syncReadingGoalChips.ruler = createRuler($("#reading-goal-ruler"), $("#reading-goal-ticks"), {
-    unit: 4, snap: 5, labelEvery: 15, label: (minutes) => minutes ? String(minutes) : "Voľne",
-    onInput: (minutes) => { $("#reading-goal-value").textContent = readingGoalLabel(minutes); },
-    onCommit: (minutes) => { if (minutes !== readingGoalMinutes) setReadingGoal(minutes); }
+    unit: 4, snap: () => goalMode === "until" ? 1 : 5, labelEvery: 15,
+    label: (minutes) => goalMode === "until" ? clockOf(minutes) : minutes ? String(minutes) : "Voľne",
+    onInput: (minutes) => {
+      $("#reading-goal-value").textContent = goalMode !== "until" ? (minutes ? `${minutes} min` : "Voľne") : minutes > nowMinutes() ? `Do ${clockOf(minutes)}` : "Voľne";
+    },
+    onCommit: (minutes) => {
+      if (goalMode !== "until") {
+        if (minutes !== readingGoalMinutes || goalUntil()) setReadingGoal(minutes);
+      } else if (minutes <= nowMinutes()) setReadingGoal(0);
+      else if (clockOf(minutes) !== goalUntil() || !readingGoalMinutes) setReadingGoalUntil(clockOf(minutes));
+    }
   }));
+  const until = goalMode === "until";
+  const redraw = drawnGoalMode !== goalMode;
   const max = Math.max(180, Math.ceil(readingGoalMinutes / 15) * 15);
-  $("#reading-goal-value").textContent = readingGoalLabel(readingGoalMinutes);
+  $("#reading-goal-value").textContent = until && !goalUntil() ? "Voľne" : readingGoalLabel(readingGoalMinutes);
   $("#reading-goal-range").max = String(max);
   $("#reading-goal-range").value = String(readingGoalMinutes);
-  if (!readingScreen.hidden) ruler.set(readingGoalMinutes, max);
+  if (!readingScreen.hidden) {
+    if (until) {
+      const base = nowMinutes();
+      const [hours, minutes] = (readingGoalMinutes && goalUntil() ? goalUntil() : clockOf(base)).split(":").map(Number);
+      const chosen = hours * 60 + minutes;
+      ruler.set(chosen < base ? chosen + 1440 : chosen, base + 600, redraw, base, redraw);
+    } else {
+      ruler.set(goalUntil() ? Math.round(readingGoalMinutes / 5) * 5 : readingGoalMinutes, max, redraw, 0, redraw);
+    }
+    drawnGoalMode = goalMode;
+  }
   $("#reading-goal-sound").setAttribute("aria-pressed", String(goalSoundOn()));
-  $("#reading-goal-until").setAttribute("aria-pressed", String(Boolean(readingGoalMinutes && goalUntil())));
+  document.querySelectorAll("[data-goal-mode]").forEach((button) => button.setAttribute("aria-checked", String(button.dataset.goalMode === goalMode)));
+}
+
+// Switching the way the goal is set keeps the goal: 40 minutes become "until 13:05" and back.
+function setGoalMode(mode) {
+  if (mode === goalMode) return;
+  goalMode = mode;
+  localStorage.setItem("tycitaj-goal-mode", mode);
+  const left = readingGoalMinutes ? readingGoalSeconds() - timerSeconds() : 0;
+  if (mode === "until" && left > 60) return setReadingGoalUntil(clockOf(nowMinutes() + Math.round(left / 60)));
+  if (mode === "length" && goalUntil()) return setReadingGoal(Math.max(5, Math.round(readingGoalMinutes / 5) * 5));
+  syncReadingGoalChips();
 }
 
 // ---- Reading goal: checked on every screen while the timer runs ----
@@ -244,16 +289,10 @@ export function setupReadingGoal() {
 
   $("#reading-goal-range").addEventListener("input", () => setReadingGoal(Number($("#reading-goal-range").value) || 0));
 
-  // The clock button opens the time picker of the phone, set half an hour ahead to start with.
-  $("#reading-goal-until").addEventListener("click", () => {
-    const field = $("#reading-goal-time");
-    const start = new Date(Date.now() + 30 * 60000);
-    field.value = goalUntil() || `${String(start.getHours()).padStart(2, "0")}:${String(Math.floor(start.getMinutes() / 5) * 5).padStart(2, "0")}`;
-    if (typeof field.showPicker === "function") field.showPicker();
-    else field.focus();
-  });
+  goalMode = goalState.until || localStorage.getItem("tycitaj-goal-mode") === "until" ? "until" : "length";
 
-  $("#reading-goal-time").addEventListener("change", () => setReadingGoalUntil($("#reading-goal-time").value));
+  // Minutes or a clock time: the switch above the ruler. No picker of the phone opens; the ruler itself shows the hours.
+  document.querySelectorAll("[data-goal-mode]").forEach((button) => button.addEventListener("click", () => setGoalMode(button.dataset.goalMode)));
 
   $("#reading-goal-sound").addEventListener("click", () => {
     localStorage.setItem("tycitaj-goal-sound", goalSoundOn() ? "0" : "1");

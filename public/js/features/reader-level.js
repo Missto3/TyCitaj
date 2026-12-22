@@ -99,7 +99,7 @@ function readerLevelState() {
   const to = levelHours(level + 1);
   const badges = BADGES.map(([id, picture, name, hint, key, goal]) => {
     const value = Math.min(goal, Math.floor(numbers[key] || 0));
-    return { id, picture, name, hint, goal, value, earned: value >= goal, share: value / goal };
+    return { id, picture, name, hint, key, goal, value, earned: value >= goal, share: value / goal };
   });
   // The nearest goal: the locked badge that is closest to done.
   const nextBadge = badges.filter((badge) => !badge.earned).sort((left, right) => right.share - left.share)[0] || null;
@@ -107,6 +107,12 @@ function readerLevelState() {
     earned: badges.filter((badge) => badge.earned).length,
     next: `Do úrovne ${level + 1} chýba ${formatReadingDuration(Math.max(1, Math.ceil((to - numbers.hours) * 60)))} čítania.` };
 }
+
+// Badges of one kind form a ladder: [number they count, name of the ladder, icon, what the number is].
+const BADGE_FAMILIES = [["finished", "Knihy", "book", "Dočítané knihy"], ["hours", "Hodiny", "clock", "Hodiny čítania"], ["streak", "Série", "flame", "Najdlhšia séria dní"],
+  ["pages", "Strany", "pages", "Prečítané strany"]];
+
+const shortNumber = (value) => value >= 1000 ? `${value / 1000}k` : String(value);
 
 const badgeMarkup = (badge, small = false) =>
   `<span class="reward-badge${badge.earned ? " is-earned" : ""}${small ? " is-small" : ""}" title="${escapeHtml(badge.name)}">${BADGE_ICONS[badge.picture]}</span>`;
@@ -120,7 +126,7 @@ export function renderReaderLevel() {
   $("#reader-level-fill").style.width = `${state.percent}%`;
   const earned = state.badges.filter((badge) => badge.earned).slice(-4);
   const next = state.nextBadge;
-  const html = `<div class="reward-row">${earned.map((badge) => badgeMarkup(badge, true)).join("")}<span class="reward-count">${escapeHtml(`Odznaky ${state.earned} z ${state.badges.length}`)}</span></div>${next ?
+  const html = `<div class="reward-row">${earned.map((badge) => badgeMarkup(badge, true)).join("")}<span class="reward-count">${escapeHtml(`Odznaky ${state.earned} z ${state.badges.length}`)} ›</span></div>${next ?
     `<div class="reward-next"><span>${escapeHtml(`Najbližší odznak: ${next.name}`)}</span><b>${next.value} / ${next.goal}</b></div>` : ""}`;
   if ($("#reader-level-badges").renderedHtml !== html) {
     $("#reader-level-badges").renderedHtml = html;
@@ -153,7 +159,36 @@ export function checkRewards() {
   }
 }
 
-// Reader's path: where the reader is, the badges, and every level with the hours it takes.
+const badgeLine = (badge) => `<span><b>${escapeHtml(badge.name)}</b> · ${escapeHtml(badge.hint)}</span>${badge.earned ? `<i class="reward-done">${escapeHtml("Získaný")}</i>` :
+  `<i>${badge.value} / ${badge.goal}</i>`}`;
+
+// Badges: one ladder for each kind of milestone (the medals in a row, the next one with its progress) and the single ones.
+function openBadgesDialog() {
+  const state = readerLevelState();
+  const families = BADGE_FAMILIES.map(([key, name, picture, label]) => {
+    const steps = state.badges.filter((badge) => badge.key === key);
+    const next = steps.find((badge) => !badge.earned);
+    const shown = next || steps[steps.length - 1];
+    const reached = steps.filter((badge) => badge.earned).length;
+    return `<section class="reward-family"><header><span class="reward-family-icon">${BADGE_ICONS[picture]}</span><strong>${escapeHtml(name)}</strong><small><span>${escapeHtml(label)}</span> <b>${Math.floor(state[key] || 0)}</b></small></header>
+        <ol class="reward-ladder" style="--reached: ${Math.max(0, reached - 1 + (next ? next.share : 0)) / Math.max(1, steps.length - 1)}">${steps.map((badge) =>
+          `<li><button class="reward-medal${badge.earned ? " is-earned" : badge === next ? " is-next" : ""}" type="button" data-badge="${badge.id}" aria-pressed="${badge === shown}" aria-label="${escapeHtml(badge.name)}">${shortNumber(badge.goal)}</button></li>`).join("")}</ol>
+        <p class="reward-line" aria-live="polite">${badgeLine(shown)}</p></section>`;
+  }).join("");
+  const singles = state.badges.filter((badge) => !BADGE_FAMILIES.some(([key]) => key === badge.key)).map((badge) =>
+    `<li class="reward-card${badge.earned ? " is-earned" : ""}">${badgeMarkup(badge)}<div><strong>${escapeHtml(badge.name)}</strong><small>${escapeHtml(badge.hint)}</small>${badge.earned || badge.goal === 1 ? "" :
+      `<small class="reward-progress">${badge.value} / ${badge.goal}</small>`}</div></li>`).join("");
+  $("#level-title").textContent = "Odznaky";
+  $("#level-body").innerHTML = `<div class="reward-summary"><strong>${state.earned}</strong><span>${escapeHtml(`z ${state.badges.length} odznakov`)}</span><div class="reader-level-bar"><span style="width: ${Math.round((state.earned / state.badges.length) * 100)}%"></span></div></div>
+        ${families}
+        <section class="reward-family"><header><span class="reward-family-icon">${BADGE_ICONS.bolt}</span><strong>Zvláštne</strong><small>${escapeHtml("Za spôsob čítania")}</small></header><ul class="reward-singles">${singles}</ul></section>
+        <p class="level-rule">Odznaky sú za knihy, hodiny, strany a série dní. Ťukni na medailu a uvidíš, čo treba.</p>`;
+  $("#level-dialog").dataset.kind = "badges";
+  $("#level-dialog").showModal();
+  $("#level-body").scrollTop = 0;
+}
+
+// Reader's path: where the reader is and every level with the hours it takes.
 function openLevelDialog() {
   const state = readerLevelState();
   const lock = icon('<path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"></path>');
@@ -164,27 +199,37 @@ function openLevelDialog() {
     return `<li class="level-step is-${step}"><span class="level-node">${step === "done" ? "✓" : step === "now" ? level : lock}</span><div><strong>${escapeHtml(levelName(level))}</strong><small>${escapeHtml(`Úroveň ${level}`)} · ${escapeHtml(hours ? `od ${hours} h čítania` : "od prvej minúty")}</small>${step === "now" ?
       `<div class="reader-level-bar"><span style="width: ${state.percent}%"></span></div><small>${escapeHtml(state.next)}</small>` : ""}</div></li>`;
   }).join("");
-  const badges = state.badges.map((badge) =>
-    `<li class="reward-card${badge.earned ? " is-earned" : ""}">${badgeMarkup(badge)}<strong>${escapeHtml(badge.name)}</strong><small>${escapeHtml(badge.hint)}</small>${badge.earned ? "" :
-      `<div class="reader-level-bar"><span style="width: ${Math.round(badge.share * 100)}%"></span></div><small class="reward-progress">${badge.value} / ${badge.goal}</small>`}</li>`).join("");
   $("#level-body").innerHTML = `<div class="level-now"><span class="reader-level-badge">${state.level}</span><div><strong>${escapeHtml(state.name)}</strong><small>${escapeHtml(`Celkový čas čítania: ${formatReadingDuration(Math.round(state.minutes))}`)}</small><div class="reader-level-bar"><span style="width: ${state.percent}%"></span></div><small>${escapeHtml(state.next)}</small></div></div>
-        <h3 class="level-heading">${escapeHtml(`Odznaky ${state.earned} z ${state.badges.length}`)}</h3>
-        <ul class="reward-grid">${badges}</ul>
-        <h3 class="level-heading">Úrovne</h3>
         <ol class="level-path">${levels}</ol>
-        <p class="level-rule">Úroveň rastie s časom, ktorý stráviš čítaním. Odznaky sú za knihy, hodiny, strany a série dní.</p>`;
+        <p class="level-rule">Úroveň rastie s časom, ktorý stráviš čítaním. Každá ďalšia chce o trochu viac hodín.</p>`;
+  $("#level-title").textContent = "Cesta čitateľa";
+  $("#level-dialog").dataset.kind = "levels";
   $("#level-dialog").showModal();
-  $("#level-body").scrollTop = 0;
+  // The path opens on the level the reader is at, not on level 1.
+  const now = $("#level-body").querySelector(".level-step.is-now");
+  $("#level-body").scrollTop = now ? Math.max(0, now.offsetTop - $("#level-body").offsetTop - 150) : 0;
 }
 
 // Runs once at start-up, called from app/main.js: listeners and first values.
 export function setupReaderLevel() {
-  $("#reader-level").addEventListener("click", openLevelDialog);
+  // The card has two doors: the level (number, name, progress) opens the path, the row of badges opens the badges.
+  $("#reader-level").addEventListener("click", (event) => event.target.closest("#reader-level-badges") ? openBadgesDialog() : openLevelDialog());
 
   $("#reader-level").addEventListener("keydown", (event) => {
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
-    openLevelDialog();
+    if (event.target.closest("#reader-level-badges")) openBadgesDialog();
+    else openLevelDialog();
+  });
+
+  // A tapped medal tells what it is for.
+  $("#level-body").addEventListener("click", (event) => {
+    const medal = event.target.closest("[data-badge]");
+    if (!medal) return;
+    const badge = readerLevelState().badges.find((item) => item.id === medal.dataset.badge);
+    const family = medal.closest(".reward-family");
+    family.querySelectorAll("[data-badge]").forEach((item) => item.setAttribute("aria-pressed", String(item === medal)));
+    family.querySelector(".reward-line").innerHTML = badgeLine(badge);
   });
 
   $("#level-close").addEventListener("click", () => $("#level-dialog").close());

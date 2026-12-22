@@ -6,7 +6,7 @@ import { books, customShelves } from "../core/state.js";
 import { showToast } from "../core/toast.js";
 import { syncDropdown } from "../core/dropdown.js";
 import {
-  bookActivityTime, bookCompletedTime, bookGenres, bookNotes, bookTags, foldText, matchesOwnership, sameName
+  bookActivityTime, bookCompletedTime, bookLastReadTime, bookGenres, bookNotes, bookTags, foldText, matchesOwnership, sameName
 } from "../core/book-model.js";
 import { createLocalId } from "../core/offline-queue.js";
 import { withLibraryBatch } from "../core/drive-sync.js";
@@ -66,6 +66,7 @@ export function filteredListBooks() {
   };
   const sorters = {
     activity: (left, right) => bookActivityTime(right) - bookActivityTime(left),
+    read: (left, right) => bookLastReadTime(right) - bookLastReadTime(left) || byText("title")(left, right),
     title: byText("title"),
     author: (left, right) => byText("author")(left, right) || byText("title")(left, right),
     added: (left, right) => (Date.parse(right.createdAt) || 0) - (Date.parse(left.createdAt) || 0),

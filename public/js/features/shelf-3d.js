@@ -6,6 +6,7 @@ import { shelfKey } from "../core/state.js";
 import { showToast } from "../core/toast.js";
 import { hexToHsl, hslToHex } from "../core/appearance.js";
 import { syncSystemBars } from "../core/android-bridge.js";
+import { bookLastReadTime } from "../core/book-model.js";
 import { coverColorKey, coverColors, loadCoverColor } from "./cover-color.js";
 import { COVER_PALETTE, coverTone } from "./reading-screen.js";
 import { FIGURE_ALIASES, SHELF_FIGURES } from "./shelf-figures.js";
@@ -76,7 +77,7 @@ export const SHELF_ROOM_COLORS = { oak: "#3a2a1c", walnut: "#241710", white: "#e
 
 export const SHELF_LIGHT_ROOMS = ["white"];
 
-const SHELF_ORDERS = [["activity", "Posledná aktivita"], ["title", "Názov"], ["author", "Autor"], ["color", "Farba"], ["thickness", "Hrúbka"], ["height", "Výška"], ["rating", "Hodnotenie"], ["series", "Séria"], ["manual", "Vlastné"]];
+const SHELF_ORDERS = [["activity", "Posledná aktivita"], ["read", "Naposledy čítané"], ["title", "Názov"], ["author", "Autor"], ["color", "Farba"], ["thickness", "Hrúbka"], ["height", "Výška"], ["rating", "Hodnotenie"], ["series", "Séria"], ["manual", "Vlastné"]];
 
 export let shelfSheetTab = "decor";
 
@@ -102,6 +103,7 @@ function sortShelfBooks(list, style) {
     return [...list].sort((left, right) => place(left) - place(right));
   }
   const sorters = {
+    read: (left, right) => bookLastReadTime(right) - bookLastReadTime(left) || text("title")(left, right),
     title: text("title"),
     author: (left, right) => text("author")(left, right) || text("title")(left, right),
     color: (left, right) => spineCoverStyle(left).hue - spineCoverStyle(right).hue || text("title")(left, right),

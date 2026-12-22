@@ -130,19 +130,31 @@ test("the goal can be a clock time: read until 40 minutes from now", async ({ pa
   const errors = await openDemo(page);
   await openReadingScreen(page);
   await setReadingMinutes(page, 10);
-  const until = new Date(Date.now() + 40 * 60000);
-  const clock = `${String(until.getHours()).padStart(2, "0")}:${String(until.getMinutes()).padStart(2, "0")}`;
-  // The button opens the phone's time picker; the test fills the time the picker would give.
-  await expect(page.locator("#reading-goal-until")).toHaveAttribute("aria-pressed", "false");
-  await page.locator("#reading-goal-time").evaluate((field, value) => { field.value = value; field.dispatchEvent(new Event("change", { bubbles: true })); }, clock);
-  await expect(page.locator("#reading-goal-value")).toHaveText(`Do ${clock}`);
-  await expect(page.locator("#reading-goal-until")).toHaveAttribute("aria-pressed", "true");
+  const clockIn = (minutes) => {
+    const at = new Date(Date.now() + minutes * 60000);
+    return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+  };
+  const lengthMode = page.locator('[data-goal-mode="length"]');
+  const untilMode = page.locator('[data-goal-mode="until"]');
+  await expect(lengthMode).toHaveAttribute("aria-checked", "true");
+  // The switch turns the same ruler into a ruler of clock times; no time picker of the phone opens.
+  await untilMode.click();
+  await expect(untilMode).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("#reading-goal-value")).toHaveText("Voľne");
+  await expect(page.locator('input[type="time"]')).toHaveCount(0);
+  // The ruler goes minute by minute, 4 px each: 160 px is 40 minutes from now.
+  await dragRuler(page, "#reading-goal-ruler", 160);
+  await expect(page.locator("#reading-goal-value")).toHaveText(new RegExp(`^Do (${clockIn(39)}|${clockIn(40)}|${clockIn(41)})$`));
   // 10 minutes are on the timer and about 40 remain: the state line counts down to the goal.
-  await expect(page.locator("#reading-screen-state")).toHaveText(/ešte (39|40) min do cieľa/);
-  // Dragging the ruler goes back to a goal in minutes.
-  await dragRuler(page, "#reading-goal-ruler", -60);
-  await expect(page.locator("#reading-goal-value")).toHaveText(/^\d+ min$|^Voľne$/);
-  await expect(page.locator("#reading-goal-until")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#reading-screen-state")).toHaveText(/ešte (38|39|40|41) min do cieľa/);
+  // Dragging on stays with clock times: it used to jump back to minutes.
+  await dragRuler(page, "#reading-goal-ruler", 40);
+  await expect(page.locator("#reading-goal-value")).toHaveText(new RegExp(`^Do (${clockIn(49)}|${clockIn(50)}|${clockIn(51)})$`));
+  await expect(untilMode).toHaveAttribute("aria-checked", "true");
+  // Back to minutes keeps the goal as a length of reading.
+  await lengthMode.click();
+  await expect(page.locator("#reading-goal-value")).toHaveText(/^\d+ min$/);
+  await expect(lengthMode).toHaveAttribute("aria-checked", "true");
   expect(errors).toEqual([]);
 });
 

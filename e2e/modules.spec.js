@@ -16,7 +16,7 @@ test("the app starts whatever order the modules load in", async ({ page }) => {
   expect(await page.evaluate(() => window.__reversed)).toBe(true);
   await openView(page, "shelf");
   await openView(page, "stats");
-  await page.locator("#reader-level").click();
+  await page.locator("#reader-level-number").click();
   await expect(page.locator("#level-dialog")).toBeVisible();
   expect(errors).toEqual([]);
 });

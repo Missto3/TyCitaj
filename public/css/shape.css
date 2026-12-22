@@ -8,7 +8,8 @@
 /* Pills: everything that is pressed. */
 :root:root :is(.button, .add-book-button, .inline-search button, .shelf-view-toggle, .shelf-scan-button, .shelf-add, .list-filter-toggle, .filter-trigger,
   .loan-banner button, .rs-steps button, .reading-screen-tools button, .timer-trigger-action, .b3-actions button, .sync-missing-list button,
-  .shelf-picker-add, .period-grid button, .book-list-edit, .shelf-follow, .timer-controls button) { border-radius: var(--r-pill); }
+  .shelf-picker-add, .period-grid button, .book-list-edit, .shelf-follow, .timer-controls button, .stats-period-pick, .rs-goal-mode, .rs-goal-mode button,
+  .date-step, .date-title, .date-grid button, .date-months button) { border-radius: var(--r-pill); }
 :root:root .button { min-height: 48px; padding-inline: 20px; font-weight: 700; transition: transform .1s, background .2s, color .2s, box-shadow .2s; }
 :root:root .button:active, :root:root .add-book-button:active { transform: scale(.97); }
 :root:root :is(.button.primary, .button.danger-fill, .add-book-button) { box-shadow: var(--lift); }
@@ -22,11 +23,14 @@
 :root:root :is(.choice-button, .add-method, .look-tile, .decor-grid button, .filter-option, .confirm-choice, .title-result, .timer-book-option, .shelf-pick,
   .timer-book-trigger, .auth-app-offer, .book-details-metric, .reading-history-item, .book-details-session, .look-switch, .cal-year button, .cal-year i) { border-radius: var(--r-tile); }
 /* Cards: blocks of content. */
-:root:root :is(.now-hero, .timer, .reader-level, .reading-challenge, .stats-block, .reading-streaks, .profile-card, .profile-panel, .library-backup, .form-hero,
+:root:root :is(.now-hero, .timer, .reader-level, .reading-challenge, .stats-block, .profile-card, .profile-panel, .library-backup, .form-hero,
   .book-details-intro, .bd-notes, .bd-loan, .bd-dnf, .bd-more-info, .bd-my-rating, .bd-rating, .loan-banner, .loan-fields, .shelf-heading.is-custom-shelf,
   .shelf-more-panel, .filter-panel, .list-select-bar, .empty, .book-list-empty, .now-empty, .now-week, .now-live, .auth-card, .demo-bar, .sync-banner,
   .faq-list details, .reading-session-form, .reading-stats-actions, .stats-feature, .level-now) { border-radius: var(--r-card); }
 :root:root :is(.book-card, .book-list-card) { border-radius: var(--r-tile); }
+/* The streaks and the numbers below them are one card drawn in two parts. */
+:root:root .reading-streaks { border-radius: var(--r-card) var(--r-card) 0 0; }
+:root:root .reading-stats-grid { border-radius: 0 0 var(--r-card) var(--r-card); }
 :root:root dialog { border-radius: var(--r-dialog); }
 :root:root .toast { border-radius: var(--r-tile); }
 
@@ -56,3 +60,11 @@
 /* Buttons in a row keep their words on one line. */
 :root:root .shelf-heading.is-custom-shelf .shelf-heading-actions { flex-wrap: wrap; }
 :root:root .shelf-heading-actions .button { padding-inline: 16px; white-space: nowrap; }
+
+/* Dark mode: depth. A shadow alone is weak on a dark page, so what is raised also gets a thin light edge on top,
+   as if lit from above. The white is fixed on purpose: a token would flip in dark mode. */
+:root:root[data-mode="dark"] { --lift: 0 6px 14px var(--s-24282226), inset 0 1px 0 rgba(255, 255, 255, .16); --edge: inset 0 1px 0 rgba(255, 255, 255, .07); }
+:root:root[data-mode="dark"] :is(.button:not(.primary, .danger-fill, .quiet), .list-filter-toggle, .shelf-view-toggle, .shelf-scan-button, .stats-step, .stats-period-pick, .modal-close,
+  .form-control, .dd-trigger, .search input, .choice-button:not([aria-checked="true"]), .book-card, .book-list-card, .timer, .reader-level, .reading-challenge, .stats-block,
+  .profile-card, .profile-panel, .filter-panel, .reading-stats-actions, .reading-streaks, .segmented, .stats-period-selector, .level-now) { box-shadow: var(--edge), 0 8px 18px var(--s-24282226); }
+:root:root[data-mode="dark"] dialog { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 24px 60px rgba(0, 0, 0, .6); }

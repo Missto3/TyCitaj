@@ -1,0 +1,29 @@
+/* Date picker: the app's own calendar instead of the system one of the phone. See docs/ARCHITECTURE.md. */
+/* The real date field stays in the page for its value, hidden; the button next to it shows the date in words. */
+.date-native { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.date-trigger { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; text-align: left; cursor: pointer; }
+.date-trigger .ui-icon { width: 18px; height: 18px; flex: 0 0 18px; color: var(--t-49624d); }
+.date-trigger.is-empty span { color: var(--t-81847b); }
+dialog.date-dialog { width: min(360px, calc(100vw - 28px)); padding: 16px; }
+.date-head { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; }
+.date-step { display: grid; width: 44px; height: 44px; place-items: center; padding: 0; border: 1px solid var(--l-e9e6de); background: var(--b-fffefa); color: var(--t-49624d); transition: transform .1s; }
+.date-step:active { transform: scale(.94); }
+.date-step svg { width: 18px; height: 18px; }
+.date-title { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--t-242822); font: 600 18px "Playfair Display", serif; cursor: pointer; }
+.date-title::first-letter { text-transform: uppercase; }
+.date-title:hover { background: var(--b-edf2e9); }
+.date-week, .date-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.date-week { padding: 12px 0 4px; color: var(--t-81847b); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.date-grid { min-height: 262px; align-content: start; }
+.date-grid button { aspect-ratio: 1; padding: 0; border: 0; background: transparent; color: var(--t-242822); font: inherit; font-size: 15px; cursor: pointer; transition: background .15s, transform .1s; -webkit-tap-highlight-color: transparent; }
+.date-grid button:hover:not(:disabled) { background: var(--b-edf2e9); }
+.date-grid button:active:not(:disabled) { transform: scale(.9); }
+.date-grid button.is-today { box-shadow: inset 0 0 0 2px var(--l-b7c8b3); font-weight: 700; }
+.date-grid button[aria-pressed="true"], .date-months button[aria-pressed="true"] { background: var(--b-49624d); color: var(--t-ffffff); font-weight: 700; }
+.date-grid button:disabled { opacity: .3; cursor: default; }
+.date-months { display: grid; min-height: 262px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; gap: 8px; padding-top: 12px; }
+.date-months button { min-height: 48px; border: 1px solid var(--l-e9e6de); background: var(--b-fffefa); color: var(--t-242822); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.date-months button::first-letter { text-transform: uppercase; }
+.date-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.date-actions .button { min-height: 44px; }
+.date-actions #date-clear { margin-right: auto; }

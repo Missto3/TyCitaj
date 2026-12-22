@@ -61,7 +61,7 @@
 .list-toolbar.is-filters-open .list-filters { padding: 14px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: var(--b-fffefa); }
 .list-filter-toggle { display: inline-flex; min-height: 44px; flex: 0 0 auto; align-items: center; gap: 7px; padding: 0 14px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-fffefa); color: var(--t-242822); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .list-filter-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.9; }
-.list-filter-toggle.is-active, .list-toolbar.is-filters-open .list-filter-toggle { border-color: var(--l-49624d); background: var(--b-edf2e9); }
+.list-filter-toggle.is-active, .list-toolbar.is-filters-open #list-filter-toggle { border-color: var(--l-49624d); background: var(--b-edf2e9); }
 .list-filter-toggle b { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 5px; border-radius: 999px; background: var(--b-49624d); color: var(--t-ffffff); font-size: 11px; }
 @media (max-width: 520px) {
   .list-filter-toggle span { display: none; }
