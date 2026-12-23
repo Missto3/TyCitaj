@@ -317,3 +317,74 @@ test.describe("finger", () => {
     await expect(page.locator("#shelf-title")).toHaveText("Čítam");
   });
 });
+
+test("the yearly goal is the same on another device and the newer one wins", async ({ page, browser }) => {
+  // A goal set before it travelled with the library is taken over.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("goal-seeded")) localStorage.setItem("tycitaj-year-goal", "31");
+    localStorage.setItem("goal-seeded", "1");
+  });
+  const { drive, errors } = await signIn(page);
+  const savedGoal = () => ((drive.library().settings || {})["tycitaj-year-goal"] || {}).value;
+  await openView(page, "stats");
+  await expect(page.locator("#reading-challenge-goal")).toHaveText("31");
+  await expect.poll(savedGoal, { timeout: 15000 }).toBe("31");
+
+  const context = await browser.newContext();
+  const second = await context.newPage();
+  await signIn(second, { drive });
+  await openView(second, "stats");
+  await expect(second.locator("#reading-challenge-goal")).toHaveText("31");
+  await second.locator("#reading-goal-edit").click();
+  await second.locator("#goal-input").fill("12");
+  await second.locator("#goal-form").evaluate((form) => form.requestSubmit());
+  await expect(second.locator("#reading-challenge-goal")).toHaveText("12");
+  await expect.poll(savedGoal, { timeout: 15000 }).toBe("12");
+  await context.close();
+
+  await page.reload();
+  await openView(page, "stats");
+  await expect(page.locator("#reading-challenge-goal")).toHaveText("12", { timeout: 15000 });
+  expect(errors).toEqual([]);
+});
+
+test("the Reading tab fits every phone without scrolling, also with a return reminder", async ({ page }) => {
+  const library = sampleLibrary();
+  const errors = (await signIn(page, { drive: createDrive(library) })).errors;
+  const layout = () => page.evaluate(() => {
+    const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+    return {
+      overflow: document.documentElement.scrollHeight - window.innerHeight,
+      cover: box(".now-hero-cover").height,
+      actionsInside: box(".now-hero-actions").bottom <= box(".now-hero").bottom,
+      todayAboveMenu: box("#reading-today").bottom <= box("aside").top
+    };
+  });
+  const phones = [[320, 568], [360, 640], [375, 667], [360, 740], [390, 844], [412, 915], [430, 932]];
+  const measure = async () => {
+    const covers = [];
+    for (const [width, height] of phones) {
+      await page.setViewportSize({ width, height });
+      const now = await layout();
+      expect(now, `${width}x${height}`).toMatchObject({ actionsInside: true, todayAboveMenu: true });
+      expect(now.overflow, `${width}x${height}`).toBeLessThanOrEqual(0);
+      expect(now.cover, `${width}x${height}`).toBeGreaterThan(90);
+      covers.push(now.cover);
+    }
+    return covers;
+  };
+  const plain = await measure();
+  // A taller phone gives the book more room.
+  expect(plain.at(-1)).toBeGreaterThan(plain[1]);
+
+  const due = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+  const other = await page.context().newPage();
+  library.books.push({ ...library.books[0], id: "kniha-pozicana", title: "Požičaná kniha", ownership: "Požičané", loanFrom: "Zuzka", loanDue: due });
+  await signIn(other, { drive: createDrive(library) });
+  await expect(other.locator("#now-reading .loan-banner")).toBeVisible();
+  page = other;
+  const reminded = await measure();
+  // The reminder takes its room from the book, not from the page.
+  expect(reminded[4]).toBeLessThan(plain[4]);
+  expect(errors).toEqual([]);
+});

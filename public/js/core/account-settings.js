@@ -1,5 +1,5 @@
-// Settings kept separately for every account. All are in the device; the look of the shelves also travels with the library
-// (field "settings" of library.json on Drive), so the reader sees the same shelves wherever they sign in.
+// Settings kept separately for every account. All are in the device; the look of the shelves and the yearly goal also travel with the library
+// (field "settings" of library.json on Drive), so the reader sees the same wherever they sign in.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
 import { driveMode, localLibrary } from "./drive-state.js";

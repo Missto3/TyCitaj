@@ -56,7 +56,7 @@ they run first and publish what they offer on `window`.
 | `js/core/actions.js` | Actions any module may ask for (`render`, `loadBooks`, `openBookDetails` and others) without importing the module that does them; `app/main.js` connects them with `provideActions`. |
 | `js/core/color.js` | Colour arithmetic: hex to hue, saturation and lightness, and back. |
 | `js/core/wake-lock.js` | Keeps the screen on while reading. |
-| `js/core/account-settings.js` | Settings kept per account (`name:email` in localStorage): the look of the shelf, its orders, the flags of the first reading of a day. Those in `SYNCED_SETTINGS` (look, orders and view of the shelves) also travel with the library as its `settings`, each with its own time of change; the newer one wins. The first account that signs in takes over the old value without an account. |
+| `js/core/account-settings.js` | Settings kept per account (`name:email` in localStorage): the look of the shelf, its orders, the yearly goal, the flags of the first reading of a day. Those in `SYNCED_SETTINGS` (look, orders and view of the shelves, yearly goal) also travel with the library as its `settings`, each with its own time of change; the newer one wins. The first account that signs in takes over the old value without an account. |
 | `js/core/synced-settings.js` | Settings of an account read from the device, and those that arrive with the library from Drive. |
 | `js/core/icons.js` | Inline SVG icons shared by several features. |
 | `js/core/format.js` | Formatting of durations, dates and counts. |
@@ -232,7 +232,7 @@ A later file wins over an earlier one at equal specificity, so generic rules go 
 | `css/features/book-details.css` | Book detail dialog and ratings. |
 | `css/features/book-form.css` | Add and edit book form, lookup results. |
 | `css/features/loans.css` | Loan due banner. |
-| `css/features/now-reading.css` | Reading tab: current book hero, today, next reads. |
+| `css/features/now-reading.css` | Reading tab: current book hero, today, next reads. On a phone the page is as high as the screen and never scrolls: the book card takes the height left by the banners, and container queries (`now-room`) make it more compact step by step. |
 | `css/features/reading-timer.css` | Timer card, timer book picker, end page dialog. |
 | `css/features/reading-sessions.css` | Reading entries, history and the did-not-finish dialog. |
 | `css/features/reading-screen.css` | Full-screen reading mode and the book opening and shelving animations. |

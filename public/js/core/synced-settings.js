@@ -4,7 +4,7 @@
 import { localLibrary } from "./drive-state.js";
 import { currentAccount, demoMode } from "./state.js";
 
-export const SYNCED_SETTINGS = ["tycitaj-shelf-style", "tycitaj-shelf-view", "tycitaj-shelf-chips"];
+export const SYNCED_SETTINGS = ["tycitaj-shelf-style", "tycitaj-shelf-view", "tycitaj-shelf-chips", "tycitaj-year-goal"];
 
 const accountKey = (name) => `${name}:${currentAccount ? currentAccount.email : ""}`;
 

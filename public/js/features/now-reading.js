@@ -137,23 +137,6 @@ export function renderNowReading() {
     row.renderedHtml = html;
     row.innerHTML = html;
   }
-  fitNowHero();
-}
-
-// On a phone the whole card of the book ends above the bottom menu, whatever sits above it (a return reminder,
-// the demo note, a sync message): the cover takes the room that is left.
-function fitNowHero() {
-  const row = $("#now-reading-row");
-  const hero = row.querySelector(".now-hero");
-  const cover = hero && hero.querySelector(".now-hero-cover");
-  if (!cover || !hero.offsetHeight) return;
-  if (!window.matchMedia("(max-width: 860px)").matches) return row.style.removeProperty("--now-cover-h");
-  const menu = document.querySelector(".nav").getBoundingClientRect();
-  const bottom = menu.height ? menu.top : window.innerHeight;
-  const top = hero.getBoundingClientRect().top + window.scrollY;
-  const rest = hero.offsetHeight - cover.offsetHeight;
-  const height = Math.round(Math.max(150, Math.min(480, bottom - 12 - top - rest)));
-  if (row.style.getPropertyValue("--now-cover-h") !== `${height}px`) row.style.setProperty("--now-cover-h", `${height}px`);
 }
 
 // Reading tab: streak and today's time.
@@ -172,10 +155,6 @@ function renderReadingToday(week, weekHtml = "") {
 
 // Runs once at start-up, called from app/main.js: listeners and first values.
 export function setupNowReading() {
-  window.addEventListener("resize", fitNowHero);
-  const fitWatcher = new ResizeObserver(fitNowHero);
-  ["#now-reading", "#demo-bar", "#sync-banner"].forEach((selector) => fitWatcher.observe($(selector)));
-
   $("#now-reading-row").addEventListener("click", (event) => {
     if (event.target.closest("[data-add-book]")) return openBook();
     const readNow = event.target.closest("[data-read-now]");

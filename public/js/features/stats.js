@@ -1,6 +1,7 @@
 // Statistics: period, numbers, piles of finished books, genres and authors, yearly goal.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { writeAccountSetting } from "../core/account-settings.js";
 import { openBookDetails } from "../core/actions.js";
 import { bookCompletedTime, bookGenres } from "../core/book-model.js";
 import { $, escapeHtml } from "../core/dom.js";
@@ -12,6 +13,7 @@ import {
   books, calendarMonth, readingHistoryVisible, setCalendarMonth, setStatsAnchor, setStatsPeriod, statsAnchor,
   statsPeriod
 } from "../core/state.js";
+import { readAccountSetting } from "../core/synced-settings.js";
 import { showToast } from "../core/toast.js";
 import { getReadingStreaks, readingDayNumbers } from "./reading-streaks.js";
 import { MONTH_NAMES, renderStatsCalendar } from "./stats-calendar.js";
@@ -32,7 +34,7 @@ export function statsPeriodLabel(period = statsPeriod) {
 }
 
 function getAnnualGoal() {
-  const saved = Number.parseInt(localStorage.getItem("tycitaj-year-goal"), 10);
+  const saved = Number.parseInt(readAccountSetting("tycitaj-year-goal"), 10);
   return Number.isInteger(saved) && saved >= 1 && saved <= 500 ? saved : 24;
 }
 
@@ -435,7 +437,7 @@ export function setupStats() {
     event.preventDefault();
     const goal = Number.parseInt($("#goal-input").value, 10);
     if (!Number.isInteger(goal) || goal < 1 || goal > 500) return showToast("Zadaj cieľ od 1 do 500 kníh.");
-    localStorage.setItem("tycitaj-year-goal", String(goal));
+    writeAccountSetting("tycitaj-year-goal", String(goal));
     goalDialog.close();
     renderReadingStats();
     showToast(`Ročný cieľ je nastavený na ${goal} kníh.`);
