@@ -1,14 +1,14 @@
 // Reading goal for one session: ruler, alert, sound.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { saveTimer, updateTimerDisplay } from "../core/actions.js";
+import { appIsNative } from "../core/android-bridge.js";
 import { $ } from "../core/dom.js";
-import { translateUi } from "../core/i18n.js";
 import { readingScreen } from "../core/elements.js";
+import { translateUi } from "../core/i18n.js";
+import { createRuler } from "../core/ruler.js";
 import { timer } from "../core/state.js";
 import { showToast } from "../core/toast.js";
-import { createRuler } from "../core/ruler.js";
-import { appIsNative } from "../core/android-bridge.js";
-import { saveTimer, updateTimerDisplay } from "./reading-timer.js";
 
 // The goal holds only for the reading in progress; a new reading (for example the next day) always starts without a goal ("Voľne").
 let readingGoalMinutes;

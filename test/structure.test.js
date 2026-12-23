@@ -60,6 +60,30 @@ test("every import names something the other module exports", () => {
   assert.deepEqual(problems, []);
 });
 
+test("imports make no circle and core stays below features and app", () => {
+  const imports = new Map([...moduleSource].map(([file, source]) =>
+    [file, importsOf(source).map((item) => path.posix.join(path.posix.dirname(file), item.path))]));
+  const upward = [...imports].flatMap(([file, targets]) => file.startsWith("/js/core/") ?
+    targets.filter((target) => !target.startsWith("/js/core/")).map((target) => `${file} -> ${target}`) : []);
+  assert.deepEqual(upward, [], "a core module asks for an action from core/actions.js instead");
+
+  const done = new Set();
+  const visit = (file, trail) => {
+    const start = trail.indexOf(file);
+    assert.equal(start, -1, `circle of imports: ${[...trail.slice(start), file].join(" -> ")}`);
+    if (done.has(file)) return;
+    for (const target of imports.get(file) || []) visit(target, [...trail, file]);
+    done.add(file);
+  };
+  for (const file of imports.keys()) visit(file, []);
+});
+
+test("main.js provides every action of core/actions.js", () => {
+  const offered = [...moduleSource.get("/js/core/actions.js").matchAll(/^export const (\w+) = /gm)].map((match) => match[1]);
+  const provided = moduleSource.get(entry).match(/provideActions\(\{([^}]*)\}\)/)[1].split(",").map((name) => name.trim()).filter(Boolean);
+  assert.deepEqual([...provided].sort(), [...offered].sort());
+});
+
 test("main.js calls the setup function of every module", () => {
   // A module does nothing when it loads; its listeners and first values are set by its setup function.
   const main = moduleSource.get(entry);

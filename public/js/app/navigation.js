@@ -1,14 +1,14 @@
 // Tabs, back button history and overlays.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { renderPendingView, syncSystemBars } from "../core/actions.js";
 import { $ } from "../core/dom.js";
 import { readingScreen } from "../core/elements.js";
 import { statsPeriod } from "../core/state.js";
 import { showToast } from "../core/toast.js";
-import { syncSystemBars } from "../core/android-bridge.js";
-import { scrollHeatmapToNow } from "../features/stats.js";
+import { endListSelect } from "../features/book-list.js";
 import { closeReadingScreen } from "../features/reading-screen.js";
-import { renderPendingView } from "./render.js";
+import { scrollHeatmapToNow } from "../features/stats.js";
 
 export function showView(view) {
   const button = document.querySelector(`.nav button[data-view="${view}"]`);
@@ -127,6 +127,7 @@ export function setupNavigation() {
     if (button.dataset.view === "stats" && !button.classList.contains("active") && statsPeriod !== "month") document.querySelector('[data-stats-period="month"]').click();
     document.querySelectorAll(".nav button[data-view]").forEach((item) => item.classList.toggle("active", item === button));
     document.querySelectorAll(".view-panel").forEach((panel) => panel.classList.toggle("active", panel.id === `${button.dataset.view}-view`));
+    endListSelect();
     // A tab that changed while it was hidden is drawn now.
     renderPendingView(button.dataset.view);
     $("#app-shell").classList.toggle("reading-view-active", button.dataset.view === "reading");

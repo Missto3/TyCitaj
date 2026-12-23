@@ -2,6 +2,7 @@
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
 import { escapeHtml } from "./dom.js";
+import { formatDayCount } from "./format.js";
 import { uiLocale } from "./i18n.js";
 
 export const bookTime = (book) => Date.parse(book && book.updatedAt) || 0;
@@ -148,4 +149,51 @@ export function bookNotes(book) {
 
 export function bookDescription(book) {
   return String((book && (book.description || book.bookmoryDescription)) || "");
+}
+
+export function isMartinusUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && ["martinus.sk", "www.martinus.sk"].includes(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export function martinusIsbn(book) {
+  const digits = String(book.isbn || "").toUpperCase().replace(/[^0-9X]/g, "");
+  return /^(97[89]\d{10}|\d{9}[\dX])$/.test(digits) ? digits : "";
+}
+
+// ---- Loans: borrowed from someone (ownership "Požičané") or lent to someone (lentOut) ----
+export function loanInfo(book) {
+  const borrowed = book.ownership === "Požičané";
+  const lent = book.ownership === "Vlastním" && book.lentOut === true;
+  if (!borrowed && !lent) return null;
+  const due = (borrowed ? book.loanDue : book.lentDue) || "";
+  const dueTime = due ? new Date(`${due}T00:00:00`).getTime() : NaN;
+  const days = Number.isFinite(dueTime) ? Math.round((dueTime - new Date(new Date().toDateString()).getTime()) / 86400000) : null;
+  const who = String((borrowed ? book.loanFrom : book.lentTo) || "");
+  const when = days === 0 ? "dnes" : days === 1 ? "zajtra" : days > 1 ? `o ${formatDayCount(days)}` : "";
+  // The direction must be clear from the card alone: "Vrátiť" I return, "vráti" they return to me.
+  const dueText = days === null ? "" :
+    borrowed ? (days < 0 ? `${formatDayCount(-days)} po termíne` : days === 0 ? "Vrátiť dnes" : days === 1 ? "Vrátiť zajtra" : `Vrátiť o ${formatDayCount(days)}`) :
+      days < 0 ? (who ? `${who} mešká ${formatDayCount(-days)}` : `Mešká ${formatDayCount(-days)}`) :
+        who ? `${who} vráti ${when}` : `Vráti sa ${when}`;
+  return {
+    kind: borrowed ? "borrowed" : "lent",
+    who,
+    from: (borrowed ? book.loanDate : book.lentDate) || "",
+    due,
+    days,
+    dueText,
+    late: days !== null && days < 0,
+    soon: days !== null && days <= 3
+  };
+}
+
+// The loans shelf is split by direction: "borrowed" I have from someone, "lent" someone has from me.
+export function isLoanKind(book, kind) {
+  const loan = loanInfo(book);
+  return Boolean(loan && loan.kind === kind);
 }

@@ -1,22 +1,21 @@
 // Background refresh of book data and ratings from shop catalogues.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { loadBooks, openBookDetails } from "../core/actions.js";
+import { bookDescription, bookGenres, isMartinusUrl, martinusIsbn, sameName } from "../core/book-model.js";
 import { $, escapeHtml } from "../core/dom.js";
+import { driveMode, localLibrary } from "../core/drive-state.js";
+import { commitLocalLibrary } from "../core/drive-sync.js";
 import { books } from "../core/state.js";
 import { showToast } from "../core/toast.js";
-import { bookDescription, bookGenres } from "../core/book-model.js";
-import { commitLocalLibrary, driveMode, localLibrary } from "../core/drive-sync.js";
 import { brandSources, RATING_SOURCES, ratingSource } from "./ratings.js";
-import { openBookDetails } from "./book-details.js";
-import { isMartinusUrl } from "./book-form.js";
-import { loadBooks } from "../app/render.js";
 
 let martinusSync = { running: false, stopRequested: false };
 
 // Data filled in by the lookup (Martinus, catalogues): the book's own data is not overwritten.
 async function applyMartinusUpdates(updates) {
   if (!driveMode || !localLibrary || !Array.isArray(updates) || !updates.length) return;
-  const keep = ["cover", "description", "genres", "totalPages", "isbn", "martinusUrl"];
+  const keep = ["cover", "description", "genres", "totalPages", "isbn", "martinusUrl", "series", "seriesNumber", "seriesVolumes"];
   const now = new Date().toISOString();
   let changed = false;
   for (const { id, update } of updates) {
@@ -28,15 +27,15 @@ async function applyMartinusUpdates(updates) {
       const value = current[key];
       if (Array.isArray(value) ? value.length : key === "totalPages" ? Number(value) > 0 : value) next[key] = value;
     }
+    // The reader wrote another series: the volumes and the number found do not belong to it.
+    if (update.series && current.series && !sameName(update.series, current.series)) {
+      next.seriesNumber = current.seriesNumber || 0;
+      next.seriesVolumes = current.seriesVolumes || [];
+    }
     localLibrary.books[index] = next;
     changed = true;
   }
   if (changed) await commitLocalLibrary();
-}
-
-export function martinusIsbn(book) {
-  const digits = String(book.isbn || "").toUpperCase().replace(/[^0-9X]/g, "");
-  return /^(97[89]\d{10}|\d{9}[\dX])$/.test(digits) ? digits : "";
 }
 
 // Same rule as on the server: the book is missing something and has not been looked up yet,
@@ -178,7 +177,7 @@ async function runMartinusSync() {
             description: book.description ? "1" : "", totalPages: book.totalPages, genres: book.genres, format: book.format,
             status: book.status, ownership: book.ownership, ratings: book.ratings, ratingsChecked: book.ratingsChecked,
             dataChecked: book.dataChecked, martinusMissing: book.martinusMissing, martinusFormatChecked: book.martinusFormatChecked,
-            martinusRating: book.martinusRating
+            martinusRating: book.martinusRating, seriesChecked: book.seriesChecked
           }))
         } : {})
       })

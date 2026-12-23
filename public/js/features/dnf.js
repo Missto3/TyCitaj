@@ -1,13 +1,12 @@
 // Did-not-finish dialog.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { loadBooks, openBookDetails } from "../core/actions.js";
+import { api } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { bookDetailsDialog, dnfDialog } from "../core/elements.js";
 import { books } from "../core/state.js";
 import { showToast } from "../core/toast.js";
-import { api } from "../core/api.js";
-import { openBookDetails } from "./book-details.js";
-import { loadBooks } from "../app/render.js";
 
 // ---- Did not finish: reasons, page and note ----
 const DNF_REASONS = ["Nezaujala ma", "Pomalé tempo", "Štýl písania", "Postavy", "Príliš náročná", "Ťažká téma", "Nie je na ňu nálada", "Iný formát by sadol viac", "Iné"];

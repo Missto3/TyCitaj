@@ -1,21 +1,25 @@
 // Manual reading entries: add, edit, delete.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { writeAccountSetting } from "../core/account-settings.js";
+import { loadBooks } from "../core/actions.js";
+import { api } from "../core/api.js";
+import { timerBookCover } from "../core/book-markup.js";
+import { askConfirm } from "../core/dialogs.js";
 import { $, escapeHtml } from "../core/dom.js";
+import { closeDropdowns, readDuration, setDuration, syncDropdown } from "../core/dropdown.js";
 import { readingSessionDialog, readingSessionForm } from "../core/elements.js";
+import { dateFieldValue, todayKey } from "../core/format.js";
 import {
   books, editingSession, readingHistoryVisible, selectedBookId, setEditingSession, setReadingHistoryVisible, timer
 } from "../core/state.js";
-import { dateFieldValue, todayKey } from "../core/format.js";
+import { readAccountSetting } from "../core/synced-settings.js";
 import { showToast } from "../core/toast.js";
-import { askConfirm } from "../core/dialogs.js";
-import { closeDropdowns, readDuration, setDuration, syncDropdown } from "../core/dropdown.js";
-import { api } from "../core/api.js";
-import { getReadingStreaks, renderReadingStats } from "./stats.js";
-import { askEndPage } from "./reading-timer.js";
-import { timerBookCover } from "./timer-book-picker.js";
-import { celebrateFinishedBook, celebrateStreak } from "./celebration.js";
-import { loadBooks } from "../app/render.js";
+import { burstConfetti, celebrateFinishedBook, celebrateStreak } from "./celebration.js";
+import { askEndPage } from "./end-page.js";
+import { askBookRating } from "./reading-rewards.js";
+import { getReadingStreaks } from "./reading-streaks.js";
+import { renderReadingStats } from "./stats.js";
 
 function getRecordedReadingPage(book) {
   return (book && book.sessions || []).reduce((highest, session) => {
@@ -168,13 +172,15 @@ async function saveReadingSession(event) {
       isEditing ? "Záznam bol upravený." : "Záznam bol pridaný.";
     // Reward: a finished book or a longer reading streak is celebrated on the full screen.
     const streakAfter = isEditing ? { current: 0, longest: 0 } : getReadingStreaks();
-    const streakGrew = !isEditing && streakAfter.current >= 2 && streakAfter.current > streakBefore.current &&
-      localStorage.getItem("tycitaj-streak-celebrated") !== todayKey();
+    const streakGrew = !isEditing && streakAfter.current > streakBefore.current && readAccountSetting("tycitaj-day-finished") !== todayKey();
+    if (streakGrew) writeAccountSetting("tycitaj-day-finished", todayKey());
     if (finished) {
-      if (streakGrew) localStorage.setItem("tycitaj-streak-celebrated", todayKey());
       celebrateFinishedBook(book, streakGrew ? streakAfter.current : 0);
+      void askBookRating(book.id);
+    } else if (streakGrew && streakAfter.current === 1) {
+      burstConfetti();
+      showToast(savedText, "ok");
     } else if (streakGrew) {
-      localStorage.setItem("tycitaj-streak-celebrated", todayKey());
       celebrateStreak(streakAfter.current, streakAfter.current > streakBefore.longest && streakBefore.longest >= 2);
     } else {
       showToast(savedText, "ok");

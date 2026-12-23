@@ -231,6 +231,13 @@ export function setOfflineStorageAvailable(value) {
   offlineStorageAvailable = value;
 }
 
+export let featuredBookId = "";
+
+// An imported variable is read-only: other files change these through the functions below.
+export function setFeaturedBookId(value) {
+  featuredBookId = value;
+}
+
 // Runs once at start-up, called from app/main.js: listeners and first values.
 export function setupState() {
   offlineStore = window.TyCitajOffline;

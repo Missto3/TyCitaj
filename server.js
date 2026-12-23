@@ -23,6 +23,7 @@ const {
   completeBookData, limitScraping, lookupDatabazeKnihIsbn, lookupLink, lookupMartinusIsbn,
   lookupMartinusLink, searchGoogleBooks, searchMartinus
 } = require("./server/lookup");
+const { lookupSeries } = require("./server/series");
 const { sendEnrichStatus, startEnrichJob } = require("./server/enrich-job");
 const { exportFile, exportLibrary, importFile, importLibrary, previewImport } = require("./server/import-export");
 const {
@@ -85,6 +86,7 @@ app.get("/api/lookup/google-books", searchGoogleBooks);
 app.get("/api/cover-local", redirectToLocalCover);
 app.get("/api/catalog/isbn/:isbn", sendCatalogBook);
 app.post("/api/lookup/complete", completeBookData);
+app.post("/api/lookup/series", lookupSeries);
 app.post("/api/lookup/databazeknih-isbn", lookupDatabazeKnihIsbn);
 app.post("/api/lookup/link", lookupLink);
 app.post("/api/lookup/martinus-search", searchMartinus);

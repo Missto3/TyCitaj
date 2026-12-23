@@ -1,14 +1,12 @@
 // Colour picked from a book cover.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { applyReadingScreenColor, render, renderNowReading } from "../core/actions.js";
+import { hslToHex } from "../core/color.js";
 import { escapeHtml } from "../core/dom.js";
 import { readingScreen } from "../core/elements.js";
 import { books, demoMode, timer } from "../core/state.js";
-import { hslToHex } from "../core/appearance.js";
-import { shelfSpineView } from "./shelf-3d.js";
-import { applyReadingScreenColor, coverTone } from "./reading-screen.js";
-import { renderNowReading } from "./now-reading.js";
-import { render } from "../app/render.js";
+import { shelfSpineView } from "../core/synced-settings.js";
 
 // ---- Cover colour: the "Práve čítam" card takes the main colour of the current book's cover ----
 // Stored colours are hue and saturation only; the dark shades for the card are computed at render time.
@@ -144,6 +142,27 @@ export function coverHeroStyle(book) {
     vars.push(`--cover-deep:${hslToHex(hue, saturation * 0.85, 0.17)}`, `--cover-mid:${hslToHex((hue + 354) % 360, saturation, 0.29)}`);
   }
   return ` style="${vars.join(";")}"`;
+}
+
+// A fixed palette of tones for the cover colour. A cover is matched to the nearest tone, so the card and reading mode
+// always get a tuned, muted colour (nothing loud or olive) that goes with both light and dark elements.
+export const COVER_PALETTE = [
+  { id: "ink", hue: 214, saturation: 0.42 },
+  { id: "teal", hue: 184, saturation: 0.36 },
+  { id: "forest", hue: 140, saturation: 0.3 },
+  { id: "amber", hue: 32, saturation: 0.45 },
+  { id: "rust", hue: 14, saturation: 0.45 },
+  { id: "wine", hue: 345, saturation: 0.4 },
+  { id: "plum", hue: 278, saturation: 0.3 },
+  { id: "graphite", hue: 220, saturation: 0.06 }
+];
+
+export function coverTone(color) {
+  if (color.s < 0.12) return COVER_PALETTE[COVER_PALETTE.length - 1];
+  // Yellow and olive (45 to 100°) belong to amber; otherwise the nearest hue on the wheel decides.
+  const hue = color.h >= 45 && color.h <= 100 ? 32 : color.h;
+  const distance = (tone) => Math.min(Math.abs(tone.hue - hue), 360 - Math.abs(tone.hue - hue));
+  return COVER_PALETTE.slice(0, -1).reduce((best, tone) => distance(tone) < distance(best) ? tone : best);
 }
 
 // Runs once at start-up, called from app/main.js: listeners and first values.

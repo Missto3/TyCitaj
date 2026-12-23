@@ -1,102 +1,42 @@
 // Reading timer: start, save with the end page, sync across devices, notification.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import { $ } from "../core/dom.js";
-import { restingFor } from "../core/rest.js";
-import { translateUi, uiLocale } from "../core/i18n.js";
-import { baseDocumentTitle, readingScreen, timerBookDialog, timerChangeDialog, timerEditDialog } from "../core/elements.js";
 import {
-  books, currentAccount, demoMode, selectedBookId, setPendingTimerBookId, setSelectedBookId, setTimer, timer
-} from "../core/state.js";
-import { PAUSE_ICON, PLAY_ICON } from "../core/icons.js";
-import { formatClock, formatReadingDuration } from "../core/format.js";
-import { showToast } from "../core/toast.js";
-import { askConfirm } from "../core/dialogs.js";
-import { readDuration, setDuration } from "../core/dropdown.js";
-import { createRuler } from "../core/ruler.js";
-import { driveLastSyncAt, driveMode, driveSync, localLibrary, saveLocalLibrary, scheduleDriveSync } from "../core/drive-sync.js";
+  applyReadingScreenColor, loadBooks, renderNowReading, renderTimerBooks, syncSystemBars
+} from "../core/actions.js";
+import { appIsNative } from "../core/android-bridge.js";
 import { api } from "../core/api.js";
-import { appIsNative, syncHomeWidget, syncSystemBars } from "../core/android-bridge.js";
+import { timerBookCover } from "../core/book-markup.js";
+import { askConfirm } from "../core/dialogs.js";
+import { $ } from "../core/dom.js";
+import { readDuration, setDuration } from "../core/dropdown.js";
 import {
-  checkReadingGoal, clearGoalWithoutTime, closeGoalNotification, goalSoundOn, goalState, readingGoalAt, readingGoalSeconds
+  baseDocumentTitle, readingScreen, timerBookDialog, timerEditDialog, timerChangeDialog
+} from "../core/elements.js";
+import { formatClock, formatReadingDuration } from "../core/format.js";
+import { translateUi, uiLocale } from "../core/i18n.js";
+import { PAUSE_ICON, PLAY_ICON } from "../core/icons.js";
+import {
+  books, demoMode, selectedBookId, setFeaturedBookId, setPendingTimerBookId, setSelectedBookId, setTimer, timer
+} from "../core/state.js";
+import { showToast } from "../core/toast.js";
+import { requestScreenWakeLock } from "../core/wake-lock.js";
+import { askEndPage } from "./end-page.js";
+import { syncHomeWidget } from "./home-widget.js";
+import {
+  closeGoalNotification, goalSoundOn, goalState, checkReadingGoal, readingGoalAt, readingGoalSeconds
 } from "./reading-goal.js";
+import { celebrateReadingStart, finishReading, readingRewards } from "./reading-rewards.js";
 import {
-  applyReadingScreenColor, captureReadingOpenSource, closeReadingScreen, openReadingScreen, setAnimateReadingOpen
+  captureReadingOpenSource, closeReadingScreen, openReadingScreen, setAnimateReadingOpen
 } from "./reading-screen.js";
-import { renderTimerBooks, timerBookCover, timerBooksForSelection, updateTimerBookTrigger } from "./timer-book-picker.js";
-import { renderNowReading, setFeaturedBookId } from "./now-reading.js";
-import { loadBooks } from "../app/render.js";
+import { setClosingRewards } from "./reading-state.js";
+import { timerBooksForSelection, updateTimerBookTrigger } from "./timer-book-picker.js";
+import { persistTimer, pullTimer } from "./timer-sync.js";
 
 let timerNotificationState = "";
 
 let skipReadingScreenOnStart = false;
-
-// A reading is not saved without a page: either where it ended is recorded, or that the whole book is read.
-let endPageResolve = null;
-
-let endPageContext = null;
-
-function closeEndPageDialog(result) {
-  const resolve = endPageResolve;
-  endPageResolve = null;
-  endPageContext = null;
-  if ($("#end-page-dialog").open) $("#end-page-dialog").close();
-  if (resolve) resolve(result);
-}
-
-// Returns { page, finished }, or null when the dialog was closed without a choice.
-export function askEndPage({ book, start, allowLower = false }) {
-  const total = Number(book.totalPages) > 0 ? Number(book.totalPages) : 0;
-  endPageContext = { start, total, allowLower };
-  $("#end-page-message").textContent = `Čítanie sa začalo na strane ${start}.`;
-  $("#end-page-cover").innerHTML = timerBookCover(book);
-  $("#end-page-input").value = String(start);
-  // The page ruler starts at the start page; without a page count it is open ahead.
-  const rulerMax = total || Math.max(300, Math.ceil((start + 150) / 100) * 100);
-  if (total) $("#end-page-input").max = String(total);
-  else $("#end-page-input").removeAttribute("max");
-  $("#end-page-total").textContent = total ? `/ ${total}` : "";
-  $("#end-page-error").hidden = true;
-  return new Promise((resolve) => {
-    endPageResolve = resolve;
-    $("#end-page-dialog").showModal();
-    // A reading only goes forward: the ruler starts on the start page and cannot be dragged below it.
-    const rulerMin = allowLower ? 0 : Math.min(start, rulerMax);
-    endPageRuler().set(start, rulerMax, true, rulerMin);
-    endPageContext.rulerMax = rulerMax;
-    endPageContext.rulerMin = rulerMin;
-    $("#end-page-input").min = String(allowLower ? 1 : start + 1);
-  });
-}
-
-function endPageRuler() {
-  return endPageRuler.ruler || (endPageRuler.ruler = createRuler($("#end-page-ruler"), $("#end-page-ticks"), {
-    unit: 10, labelEvery: 10,
-    onInput: (page) => {
-      $("#end-page-error").hidden = true;
-      $("#end-page-input").value = String(page);
-    }
-  }));
-}
-
-function submitEndPage(event) {
-  event.preventDefault();
-  if (!endPageContext) return;
-  const { start, total, allowLower } = endPageContext;
-  const page = Number($("#end-page-input").value);
-  const error = !$("#end-page-input").value || !Number.isInteger(page) || page < 1 ? "Zadaj číslo strany." :
-    total && page > total ? `Kniha má iba ${total} strán.` :
-      page === start || (page < start && !allowLower) ? `Zadaj vyššiu stranu než ${start}.` : "";
-  $("#end-page-error").textContent = error;
-  $("#end-page-error").hidden = !error;
-  if (error) return;
-  closeEndPageDialog({ page, finished: Boolean(total) && page >= total });
-}
-
-function finishWholeBook() {
-  if (!endPageContext) return;
-  closeEndPageDialog({ page: endPageContext.total || endPageContext.start, finished: true });
-}
 
 export function chooseTimerBook(selectedId) {
   if (timer.startedAt) return showToast("Najprv pozastav stopky, až potom zmeň knihu.");
@@ -152,23 +92,6 @@ export function startReadingBook(bookId) {
     updateTimerDisplay();
   }
   $("#timer-start").click();
-}
-
-let screenWakeLock = null;
-
-export async function requestScreenWakeLock() {
-  try {
-    if (!("wakeLock" in navigator) || screenWakeLock || readingScreen.hidden) return;
-    screenWakeLock = await navigator.wakeLock.request("screen");
-    screenWakeLock.addEventListener("release", () => { screenWakeLock = null; });
-  } catch {
-    screenWakeLock = null;
-  }
-}
-
-export function releaseScreenWakeLock() {
-  if (screenWakeLock) screenWakeLock.release().catch(() => {});
-  screenWakeLock = null;
 }
 
 async function syncTimerNotification() {
@@ -368,138 +291,18 @@ export async function saveTimer() {
     // The last page of the book means finished: the status switches by itself.
     const finished = (wholeBook || Number(book.totalPages) > 0 && page >= Number(book.totalPages)) && book.status !== "Prečítané";
     const finishedFields = finished ? { status: "Prečítané", completedAt: session.date } : {};
+    const rewards = readingRewards(session, finished);
+    // Reading mode closes when the library is drawn again; by then it must know what to write on the slip.
+    setClosingRewards(rewards);
     api(`/api/books/${encodeURIComponent(book.id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...book, sessions, currentPage: page, ...finishedFields }) })
       .then(() => { setTimer({ bookId: book.id, elapsed: 0, startedAt: null }); persistTimer(); return loadBooks(); })
-      .then(() => showToast(finished ? `Dočítané! „${book.title}“ je medzi prečítanými.` : `Uložené: ${formatReadingDuration(minutes)} · strana ${page}.`, "ok"))
-      .catch((error) => showToast(error.message));
+      .then(() => finishReading(book, rewards, page))
+      .catch((error) => {
+        setClosingRewards(null);
+        showToast(error.message);
+      });
   } else {
     showToast("Na uloženie treba aspoň jednu celú minútu.");
-  }
-}
-
-// ---- Timer on several devices ----
-// The timer state (book, start time, collected seconds) is also stored on the server with the account.
-// The last change holds. Without internet the timer runs locally and the state is sent after reconnecting.
-let timerClockOffset = 0;
-
-let timerPushing = null;
-
-export function noteServerTime(serverTime) {
-  const offset = Number(serverTime) - Date.now();
-  // A small difference is just network delay; only wrongly set device clocks are corrected.
-  if (Number.isFinite(offset)) timerClockOffset = Math.abs(offset) < 2000 ? 0 : Math.round(offset);
-}
-
-export function persistTimer() {
-  timer.updatedAt = Math.max(Date.now() + timerClockOffset, (Number(timer.updatedAt) || 0) + 1);
-  localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
-  localStorage.setItem("tycitaj-timer-dirty", "1");
-  clearGoalWithoutTime();
-  void pushTimer();
-}
-
-async function pushTimer() {
-  if (driveMode && localLibrary && currentAccount) {
-    // The timer is stored in the library in the device and goes to Drive with it.
-    localLibrary.timer = {
-      bookId: timer.bookId || "",
-      elapsed: Number(timer.elapsed) || 0,
-      startedAt: timer.startedAt ? timer.startedAt + timerClockOffset : null,
-      updatedAt: Number(timer.updatedAt) || Date.now() + timerClockOffset,
-      ...(Number.isInteger(timer.startPage) ? { startPage: timer.startPage } : {})
-    };
-    localLibrary.changeSeq += 1;
-    localStorage.removeItem("tycitaj-timer-dirty");
-    await saveLocalLibrary();
-    scheduleDriveSync(800);
-    return;
-  }
-  if (!currentAccount || !navigator.onLine) return;
-  if (timerPushing) {
-    await timerPushing;
-    if (localStorage.getItem("tycitaj-timer-dirty") !== "1") return;
-  }
-  const sent = {
-    bookId: timer.bookId || "",
-    elapsed: Number(timer.elapsed) || 0,
-    startedAt: timer.startedAt ? timer.startedAt + timerClockOffset : null,
-    updatedAt: Number(timer.updatedAt) || Date.now() + timerClockOffset
-  };
-  if (Number.isInteger(timer.startPage)) sent.startPage = timer.startPage;
-  const running = (async () => {
-    try {
-      const response = await fetch("/api/timer", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sent) });
-      if (response.status !== 200 && response.status !== 409) return;
-      const result = await response.json();
-      noteServerTime(result.serverTime);
-      // If the timer changed again meanwhile, there is still something to send.
-      if ((Number(timer.updatedAt) || 0) !== sent.updatedAt) return;
-      localStorage.removeItem("tycitaj-timer-dirty");
-      if (response.status === 409) adoptRemoteTimer(result.timer);
-    } catch (error) {
-      console.warn("Stav stopiek čaká na pripojenie.", error);
-    }
-  })();
-  timerPushing = running;
-  try {
-    await running;
-  } finally {
-    if (timerPushing === running) timerPushing = null;
-  }
-}
-
-export function adoptRemoteTimer(remote) {
-  if (!remote || typeof remote !== "object") return;
-  const before = timer;
-  const hadTime = Boolean(before.startedAt || before.elapsed);
-  setTimer({
-    bookId: String(remote.bookId || ""),
-    elapsed: Number(remote.elapsed) || 0,
-    startedAt: remote.startedAt ? Number(remote.startedAt) - timerClockOffset : null,
-    updatedAt: Number(remote.updatedAt) || 0
-  });
-  if (Number.isInteger(remote.startPage)) timer.startPage = remote.startPage;
-  localStorage.setItem("tycitaj-timer", JSON.stringify(timer));
-  localStorage.removeItem("tycitaj-timer-dirty");
-  const hasTime = Boolean(timer.startedAt || timer.elapsed);
-  const book = books.find((item) => item.id === timer.bookId);
-  if (book) setSelectedBookId(book.id);
-  if (!hasTime || before.bookId !== timer.bookId) $("#timer-page").value = book && hasTime ? book.currentPage || "" : "";
-  clearGoalWithoutTime();
-  if (!hasTime && !readingScreen.hidden) closeReadingScreen();
-  renderTimerBooks();
-  updateTimerDisplay();
-  // A reading saved or a book added on another device: a fresh library is needed.
-  if ((hadTime && !hasTime) || (timer.bookId && !book)) loadBooks().catch((error) => console.warn("Knižnicu sa nepodarilo obnoviť.", error));
-  if (hadTime !== hasTime || Boolean(before.startedAt) !== Boolean(timer.startedAt) || (hasTime && before.bookId !== timer.bookId)) {
-    showToast(!hasTime ? "Stopky boli uložené alebo vynulované na inom zariadení." :
-      timer.startedAt ? "Stopky bežia podľa iného zariadenia." : "Stopky sú pozastavené podľa iného zariadenia.", "ok");
-  }
-}
-
-export async function pullTimer() {
-  if (driveMode) {
-    // The state from other devices comes with the Drive sync; not more often than once in 15 seconds.
-    if (currentAccount && navigator.onLine && Date.now() - driveLastSyncAt > 15000) await driveSync();
-    return;
-  }
-  if (!currentAccount || !navigator.onLine || timerPushing) return;
-  if (localStorage.getItem("tycitaj-timer-dirty") === "1") return pushTimer();
-  try {
-    const response = await fetch("/api/timer");
-    if (!response.ok) return;
-    const result = await response.json();
-    noteServerTime(result.serverTime);
-    if (timerPushing || localStorage.getItem("tycitaj-timer-dirty") === "1") return;
-    const remote = result.timer;
-    if (!remote) {
-      // The server has no state yet: the first device sends its running timer.
-      if (timer.startedAt || timer.elapsed) persistTimer();
-      return;
-    }
-    if (Number(remote.updatedAt) > (Number(timer.updatedAt) || 0)) adoptRemoteTimer(remote);
-  } catch (error) {
-    console.warn("Stav stopiek sa nepodarilo zistiť.", error);
   }
 }
 
@@ -579,11 +382,6 @@ export function restoreTimer() {
   }
 }
 
-export const closeTimerChangeDialog = () => {
-  setPendingTimerBookId("");
-  timerChangeDialog.close();
-};
-
 // An imported variable is read-only: other files change these through the functions below.
 export function setTimerActionsReady(value) {
   timerActionsReady = value;
@@ -653,6 +451,7 @@ export function setupReadingTimer() {
       }
       timer.startedAt = Date.now();
       persistTimer();
+      if (!timer.elapsed) celebrateReadingStart();
       if (!skipReadingScreenOnStart) openReadingScreen();
     } catch (error) {
       showToast(`Stopky sa nepodarilo spustiť: ${error.message}`);
@@ -664,24 +463,6 @@ export function setupReadingTimer() {
   });
 
   $("#timer-save").addEventListener("click", saveTimer);
-
-  $("#end-page-form").addEventListener("submit", submitEndPage);
-
-  $("#end-page-all").addEventListener("click", finishWholeBook);
-
-  $("#end-page-close").addEventListener("click", () => closeEndPageDialog(null));
-
-  $("#end-page-input").addEventListener("input", () => {
-    $("#end-page-error").hidden = true;
-    const page = Number.parseInt($("#end-page-input").value, 10);
-    if (endPageContext && Number.isInteger(page) && page >= 0) endPageRuler().set(Math.max(endPageContext.rulerMin, Math.min(page, endPageContext.rulerMax)), endPageContext.rulerMax, true, endPageContext.rulerMin);
-  });
-
-  $("#end-page-dialog").addEventListener("close", () => closeEndPageDialog(null));
-
-  $("#end-page-dialog").addEventListener("click", (event) => {
-    if (event.target === $("#end-page-dialog")) closeEndPageDialog(null);
-  });
 
   $("#reading-screen-save").addEventListener("click", saveTimer);
 
@@ -696,18 +477,6 @@ export function setupReadingTimer() {
     // First the state from another device, then the goal-reached dialog if there is one.
     void pullTimer().finally(() => { if (timer.startedAt) updateTimerDisplay(); });
   });
-
-  window.addEventListener("online", () => { void pullTimer(); });
-
-  // While nobody touches the app (a book is being read) the check is rare: every sync wakes the network.
-  let lastPull = 0;
-  setInterval(() => {
-    if (document.visibilityState !== "visible") return;
-    const resting = restingFor() > 60000;
-    if (resting && Date.now() - lastPull < 120000) return;
-    lastPull = Date.now();
-    void pullTimer();
-  }, 5000);
 
   $("#timer-reset").addEventListener("click", async () => {
     if (!timer.startedAt && !timer.elapsed) return;

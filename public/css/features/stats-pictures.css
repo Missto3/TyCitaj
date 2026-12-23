@@ -1,0 +1,169 @@
+/* Pictures of the statistics: overview tiles, piles of books, bubbles, podium, record cards. See docs/ARCHITECTURE.md.
+   Colours of books come from their covers (raw colours set by stats-pictures.js). */
+
+.reading-stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+.reading-stat { position: relative; display: flex; min-width: 0; min-height: 188px; flex-direction: column; align-items: flex-start; overflow: hidden; padding: 16px; border: 1px solid var(--l-e9e6de); background: var(--b-fffefa); color: var(--t-242822); font: inherit; text-align: left; }
+button.reading-stat { cursor: pointer; transition: transform .16s; }
+button.reading-stat:active { transform: scale(.98); }
+button.reading-stat:focus-visible, .stats-bubble:focus-visible, .stats-place:focus-visible, .stats-runner:focus-visible, button.stats-record:focus-visible { outline: 3px solid var(--l-78927555); outline-offset: 2px; }
+.reading-stat-label { color: var(--t-5d6257); font-size: 13px; font-weight: 600; }
+.reading-stat-value { margin-top: auto; padding-top: 10px; font: 600 26px/1.1 "Playfair Display", serif; }
+.reading-stat-note { margin-top: 5px; color: var(--t-656a60); font-size: 12px; line-height: 1.35; }
+.reading-stat svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
+
+/* A cover used as a picture. */
+.stat-cover { display: grid; width: 46px; height: 68px; flex: 0 0 auto; place-items: center; overflow: hidden; border-radius: 5px; background: var(--b-e2ebdd); color: #fff; font: 600 20px "Playfair Display", serif; box-shadow: 0 5px 12px var(--s-24282226); }
+.stat-cover img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Time: the big tile with the covers of the period in a fan. */
+.reading-stat.is-time { grid-column: 1 / -1; min-height: 196px; border-color: transparent; background: var(--b-49624d); color: var(--t-ffffff); }
+.is-time .reading-stat-label, .is-time .reading-stat-note { color: inherit; }
+.is-time .reading-stat-value { font-size: clamp(36px, 10vw, 46px); }
+.is-time .reading-stat-note { max-width: 58%; font-size: 14px; }
+.stat-fan { position: absolute; top: 22px; right: 26px; width: 150px; height: 120px; }
+.stat-fan .stat-cover { position: absolute; top: 8px; right: 26px; width: 68px; height: 102px; transform-origin: 50% 130%; }
+.stat-fan .stat-cover:nth-child(1) { z-index: 4; transform: rotate(-16deg); }
+.stat-fan .stat-cover:nth-child(2) { z-index: 3; transform: rotate(0deg); }
+.stat-fan .stat-cover:nth-child(3) { z-index: 2; transform: rotate(14deg); }
+.stat-fan .stat-cover:nth-child(4) { z-index: 1; transform: rotate(26deg); }
+
+/* Streak: a flame and the last seven days. */
+.reading-stat.is-streak { border-color: transparent; background: var(--b-f6e7c6); }
+.stat-flame { display: block; width: 58px; height: 58px; margin: 6px 0 0 -8px; color: var(--b-c99a3a); }
+.stat-flame svg { width: 100%; height: 100%; fill: currentColor; }
+.stat-flame.is-out { opacity: .35; }
+.stat-week { display: grid; width: 100%; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 8px; }
+.stat-week i { display: grid; aspect-ratio: 1; max-width: 26px; place-items: center; border-radius: 50%; color: var(--t-7f5b1b); font-size: 9px; font-style: normal; font-weight: 700; }
+/* Ink on gold is dark in both modes: the gold hardly changes, a light text on it could not be read. */
+.stat-week i.is-read, .stats-place.is-1 .stats-step-block { background: var(--b-c99a3a); color: #242822; }
+.stat-week i.is-today:not(.is-read) { border: 1.5px dashed var(--l-c99a3a); }
+.is-streak .reading-stat-note, .is-streak .reading-stat-label { color: var(--t-7f5b1b); }
+
+.stat-trophy { display: grid; width: 76px; height: 76px; place-items: center; margin: 12px auto 0; border-radius: 50%; background: var(--b-f6e7c6); color: var(--t-7f5b1b); }
+.stat-trophy svg { width: 44px; height: 44px; }
+
+/* Pages: sheets lying on each other. */
+.stat-paper { display: flex; width: 100%; height: 84px; flex-direction: column-reverse; align-items: center; margin-top: 8px; }
+.stat-paper i { width: 74px; height: 9px; flex: 0 1 auto; margin-top: -2px; border: 1px solid var(--l-e3dccb); border-radius: 2px; background: var(--b-f4f2ec); transform: translateX(var(--x)) skewX(-28deg); }
+.stat-paper i:nth-child(3n) { background: var(--b-e2ebdd); }
+
+/* Pace: a dial from 0 to 100 pages an hour. */
+.stat-dial { display: block; width: min(132px, 100%); margin: 12px auto 0; color: var(--t-49624d); }
+.stat-dial svg { display: block; width: 100%; }
+.stat-dial path { stroke-width: 9; }
+.stat-dial .is-track { stroke: var(--b-ebe6d9); }
+.stat-dial .is-value { stroke: var(--b-c99a3a); }
+.stat-dial .is-hand { transform: rotate(var(--turn)); transform-origin: 56px 56px; }
+.stat-dial .is-hand path { stroke-width: 3.5; }
+.stat-dial circle { fill: currentColor; stroke: none; }
+
+/* Finished books: standing on a board. */
+.stat-books { display: flex; width: 100%; height: 88px; align-items: flex-end; gap: 2px; overflow: hidden; margin-top: 8px; border-bottom: 4px solid var(--b-c99a3a); }
+.stat-books i { flex: 0 1 auto; min-width: 6px; border-radius: 3px 3px 0 0; }
+.stat-books b { align-self: center; margin-left: 8px; color: var(--t-5d6257); font-size: 13px; }
+.reading-stat.is-books { grid-column: 1 / -1; }
+
+.stat-dots { display: grid; width: 100%; max-width: 140px; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 12px; }
+.stat-dots i { aspect-ratio: 1; border-radius: 50%; background: var(--b-ebe6d9); }
+.stat-dots i.is-read { background: var(--b-49624d); }
+.stat-dots i.is-future { opacity: .45; }
+
+.stat-ring, .stat-clock { position: relative; display: grid; width: 84px; height: 84px; place-items: center; margin: 10px auto 0; color: var(--t-49624d); }
+.stat-ring svg, .stat-clock svg { width: 100%; height: 100%; }
+.stat-ring b { position: absolute; font-size: 14px; }
+.stat-ring circle { stroke-width: 7; }
+.stat-ring .is-track { stroke: var(--b-ebe6d9); }
+.stat-ring .is-value { stroke: var(--b-49624d); }
+.stat-clock .is-face { fill: var(--b-f4f2ec); stroke: var(--b-49624d); stroke-width: 3; }
+.stat-clock .is-value { stroke: var(--b-c99a3a); stroke-linecap: butt; stroke-width: 29; }
+.stat-clock .is-ticks { stroke-width: 2.5; }
+
+/* The yearly challenge as a shelf with a place for every book. */
+.reading-challenge-shelf { display: flex; height: 62px; align-items: flex-end; gap: 3px; margin-top: 16px; border-bottom: 5px solid var(--b-c99a3a); }
+.reading-challenge-shelf[hidden] { display: none; }
+.reading-challenge-shelf i { flex: 1 1 0; border-radius: 3px 3px 0 0; }
+.reading-challenge-shelf i.is-free { height: 74%; border: 1.5px dashed var(--l-b7c8b3); border-bottom: 0; }
+.reading-challenge-progress.is-shelf { position: absolute; width: 1px; height: 1px; margin: 0; clip-path: inset(50%); }
+
+/* Finished books lying on piles. */
+.stats-bars { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; align-items: end; gap: 2px; border-bottom: 1px solid var(--l-e9e6de); }
+.stats-bar { display: grid; height: 100%; grid-template-rows: minmax(0, 1fr) 24px; justify-items: center; padding: 0; border: 0; background: transparent; color: var(--t-242822); }
+.stats-bar-track { display: flex; width: min(58px, 92%); height: 100%; flex-direction: column; align-items: center; justify-content: flex-end; border-bottom: 2px solid transparent; }
+.stats-bar-value { margin-bottom: 5px; font-size: 13px; font-weight: 700; line-height: 1.2; }
+.stats-bar-value:empty { display: none; }
+.stats-pile { display: flex; width: 100%; flex-direction: column-reverse; align-items: center; }
+.stats-pile i { height: var(--thick); border-radius: 2px; box-shadow: 0 -1px 0 var(--b-fffefa); }
+.stats-bar.is-picked .stats-bar-label { color: var(--t-242822); font-weight: 700; }
+.stats-bar.is-picked .stats-bar-track { border-bottom-color: var(--b-c99a3a); }
+.stats-bar-label { align-self: center; color: var(--t-656a60); font-size: 11px; }
+
+/* Genres: bubbles. */
+.stats-bubbles { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.stats-bubble { display: grid; width: var(--size); height: var(--size); align-content: center; justify-items: center; gap: 3px; overflow: hidden; padding: 8px; border: 0; border-radius: 50%; background: var(--b-e2ebdd); color: var(--t-405d44); font: inherit; text-align: center; cursor: pointer; transition: transform .2s cubic-bezier(.3, 1.5, .5, 1); }
+.stats-bubble:nth-child(1) { background: var(--b-49624d); color: var(--t-ffffff); }
+.stats-bubble:nth-child(even) { background: var(--b-f6e7c6); color: var(--t-7f5b1b); }
+.stats-bubble:active { transform: scale(.94); }
+.stats-bubble strong { display: -webkit-box; max-width: 100%; overflow: hidden; font-size: 11px; line-height: 1.2; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.stats-bubble:nth-child(-n + 2) strong { font-size: 14px; }
+.stats-bubble span { font-size: 11px; }
+
+/* Authors: a podium. */
+.stats-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; }
+.stats-place { display: grid; min-width: 0; justify-items: center; gap: 3px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--t-242822); font: inherit; text-align: center; cursor: pointer; }
+.stats-place.is-1 { order: 2; }
+.stats-place.is-2 { order: 1; }
+.stats-place.is-3 { order: 3; }
+.stats-place strong { margin-top: 6px; font-size: 13px; line-height: 1.25; }
+.stats-place > span:not(.stat-cover) { color: var(--t-656a60); font-size: 12px; }
+.stats-place.is-1 .stat-cover { width: 58px; height: 86px; }
+.stats-step-block { display: grid; width: 100%; place-items: center; margin-top: 6px; border-radius: 12px 12px 0 0; background: var(--b-e2ebdd); color: var(--t-405d44); font: 600 22px "Playfair Display", serif; }
+.stats-runner { display: flex; width: 100%; min-height: 52px; align-items: center; gap: 12px; margin-top: 8px; padding: 6px 12px; border: 0; border-radius: 16px; background: var(--b-f4f2ec); color: var(--t-242822); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.stats-runner .stat-cover { width: 28px; height: 40px; border-radius: 3px; font-size: 13px; box-shadow: none; }
+.stats-runner span:last-child { margin-left: auto; color: var(--t-656a60); font-size: 12px; }
+
+/* Records: cards to collect. */
+.stats-records { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stats-records > .stats-empty { grid-column: 1 / -1; }
+.stats-record { display: flex; min-width: 0; flex-direction: column; align-items: center; padding: 16px 12px; border: 0; background: var(--b-f4f2ec); color: var(--t-242822); font: inherit; text-align: center; }
+.stats-record:nth-child(4n + 1), .stats-record:nth-child(4n) { background: var(--b-f6e7c6); }
+.stats-record:nth-child(4n + 2), .stats-record:nth-child(4n + 3) { background: var(--b-e2ebdd); }
+button.stats-record { cursor: pointer; }
+.stats-record-picture { display: grid; width: 100%; height: 82px; place-items: center; margin-bottom: 8px; }
+.stats-record .stat-cover { width: 52px; height: 78px; transform: rotate(-5deg); transition: transform .2s; }
+button.stats-record:hover .stat-cover { transform: rotate(0); }
+.stat-medal { display: grid; width: 64px; height: 64px; place-items: center; border-radius: 50%; background: var(--b-fffefa); color: var(--t-7f5b1b); }
+.stat-medal svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
+.stat-weekdays { display: grid; width: 100%; max-width: 140px; height: 74px; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.stat-weekdays i { display: grid; min-height: 0; grid-template-rows: minmax(0, 1fr) 14px; align-items: end; justify-items: center; font-size: 9px; font-style: normal; font-weight: 700; }
+.stat-weekdays u { width: 100%; border-radius: 4px; background: var(--b-7f9c7b); }
+.stat-weekdays .is-top u { background: var(--b-c99a3a); }
+.stats-record small { color: var(--t-5d6257); font-size: 12px; }
+.stats-record strong { margin-top: 3px; font: 600 21px/1.2 "Playfair Display", serif; }
+.stats-record-note { display: -webkit-box; max-width: 100%; overflow: hidden; margin-top: 4px; color: var(--t-5d6257); font-size: 12px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+@media (max-width: 899px) {
+  .stats-record:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (min-width: 900px) {
+  .reading-stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .reading-stat.is-time { grid-column: span 2; grid-row: span 2; padding: 24px; }
+  .reading-stat.is-books { grid-column: span 2; }
+  .is-time .reading-stat-value { font-size: 60px; }
+  .is-time .reading-stat-note { max-width: none; font-size: 16px; }
+  .stat-fan { top: 44px; right: 70px; width: 220px; height: 200px; }
+  .stat-fan .stat-cover { width: 108px; height: 162px; }
+  .stats-records { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+}
+
+/* The pictures come alive when the tab opens (stats.js sets is-animating for a moment), then they rest. */
+@keyframes stat-fall { from { opacity: 0; transform: translateY(-60px); } }
+@keyframes stat-bubble-in { from { opacity: 0; transform: scale(.3); } }
+@keyframes stat-hand-in { from { transform: rotate(-90deg); } }
+@keyframes stat-rise { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .is-animating .stats-pile i { animation: stat-fall .45s cubic-bezier(.3, 1.2, .5, 1) calc(var(--i) * 60ms) both; }
+  .is-animating .stats-bubble { animation: stat-bubble-in .55s cubic-bezier(.3, 1.5, .5, 1) calc(var(--i) * 70ms) both; }
+  .is-animating .stat-dial .is-hand { animation: stat-hand-in 1s cubic-bezier(.3, 1.3, .5, 1) both; }
+  .is-animating :is(.stats-step-block, .stat-weekdays u, .stat-books i, .reading-challenge-shelf i) { transform-origin: 50% 100%; animation: stat-rise .7s cubic-bezier(.3, 1.2, .5, 1) both; }
+  .is-animating :is(.stat-flame, .stat-trophy, .stat-medal) { animation: stat-bubble-in .6s cubic-bezier(.3, 1.5, .5, 1) both; }
+}

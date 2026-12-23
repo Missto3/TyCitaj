@@ -1,24 +1,13 @@
 // ISBN scanner: camera, barcode and OCR.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { handleScannedIsbn } from "../core/actions.js";
 import { $ } from "../core/dom.js";
-import { barcodeDialog, form } from "../core/elements.js";
+import { barcodeDialog } from "../core/elements.js";
 import {
-  barcodePurpose, scannerActive, scannerFrame, scannerOcrBusy, scannerOcrTimer, scannerStream, setBarcodePurpose,
-  setScannerActive, setScannerFrame, setScannerOcrBusy, setScannerOcrTimer, setScannerStream
+  scannerActive, scannerFrame, scannerOcrBusy, scannerOcrTimer, scannerStream, setBarcodePurpose, setScannerActive,
+  setScannerFrame, setScannerOcrBusy, setScannerOcrTimer, setScannerStream
 } from "../core/state.js";
-import { addNewBookToShelf, searchShelfByIsbn } from "./shelves.js";
-import { chooseTimerBookByIsbn } from "./reading-timer.js";
-import { lookupBooks } from "./book-form.js";
-
-export function setLookupStatus(id, message, state = "") {
-  if (state === "is-success") form.dataset.stage = "details";
-  const status = $(`#${id}`);
-  status.textContent = message;
-  status.classList.remove("is-loading", "is-error", "is-success");
-  if (state) status.classList.add(state);
-  status.hidden = !message;
-}
 
 function setScannerView(state) {
   $("#scanner-view").dataset.state = state;
@@ -32,7 +21,7 @@ function setBarcodeStatus(message, state = "") {
   if (state) status.classList.add(state);
 }
 
-function stopBarcodeScanner() {
+export function stopBarcodeScanner() {
   setScannerActive(false);
   if (scannerFrame) cancelAnimationFrame(scannerFrame);
   setScannerFrame(0);
@@ -97,28 +86,6 @@ function isbnFromText(text) {
 }
 
 export const nativeOcrAvailable = () => Boolean(window.TycitajAndroid && typeof window.TycitajAndroid.recognizeText === "function");
-
-async function handleScannedIsbn(isbn) {
-  const purpose = barcodePurpose;
-  stopBarcodeScanner();
-  barcodeDialog.close();
-  if (purpose === "shelf") {
-    searchShelfByIsbn(isbn);
-    return;
-  }
-  if (purpose === "timer") {
-    chooseTimerBookByIsbn(isbn);
-    return;
-  }
-  if (purpose === "shelf-add") {
-    const target = shelfScanTarget;
-    addNewBookToShelf(target ? target.name : "", isbn);
-    scanSeries = target;
-    return;
-  }
-  $("#isbn").value = isbn;
-  await lookupBooks(`isbn:${isbn}`, $("#lookup-isbn"));
-}
 
 // Every now and then sends a camera frame to the Android app for OCR (ML Kit) and looks for an ISBN in the text.
 async function scanTextFrame() {
@@ -240,7 +207,7 @@ async function startBarcodeScanner() {
 
 // Scanning books into a shelf (several in a row, for example in a bookshop): after a book is saved
 // the next scan is offered. name = custom shelf (tag), empty = just Chcem čítať.
-let shelfScanTarget = null;
+export let shelfScanTarget = null;
 
 export let scanSeries = null;
 

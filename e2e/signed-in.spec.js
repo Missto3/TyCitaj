@@ -138,3 +138,182 @@ test.describe("offline", () => {
     await expect.poll(() => driveBook(drive, "kniha-citam").currentPage, { timeout: 30000 }).toBe(130);
   });
 });
+
+const shelfWood = (page) => page.locator(".spine-shelf").getAttribute("data-wood");
+
+async function chooseWood(page, wood) {
+  await page.locator("#shelf-style-button").click();
+  await page.locator('[data-sheet-tab="wood"]').click();
+  await page.locator(`[data-shelf-wood="${wood}"]`).click();
+  await expect.poll(() => shelfWood(page)).toBe(wood);
+}
+
+test("the look of the shelf belongs to the account", async ({ page }) => {
+  const { account, drive } = await signIn(page);
+  await openView(page, "shelf");
+  await page.locator("#shelf-view-toggle").click();
+  await chooseWood(page, "walnut");
+  await expect.poll(() => JSON.stringify(drive.library().settings || {}), { timeout: 15000 }).toContain("walnut");
+
+  // Another account on the same device, with its own Drive, starts with its own, untouched shelf.
+  const first = { ...drive };
+  Object.assign(drive, createDrive(sampleLibrary()));
+  account.email = "druhy@example.com";
+  await page.reload();
+  await openView(page, "shelf");
+  await expect(page.locator("#shelf-style-button")).toBeHidden();
+  await page.locator("#shelf-view-toggle").click();
+  await expect.poll(() => shelfWood(page)).toBe("oak");
+
+  Object.assign(drive, first);
+  account.email = "citatel@example.com";
+  await page.reload();
+  await openView(page, "shelf");
+  await expect.poll(() => shelfWood(page)).toBe("walnut");
+});
+
+test("the look of the shelf is the same on every device of the reader", async ({ page, browser }) => {
+  // A look from the time before it travelled with the library is offered to Drive by itself.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("old-look")) return;
+    sessionStorage.setItem("old-look", "1");
+    localStorage.setItem("tycitaj-shelf-style", JSON.stringify({ wood: "walnut" }));
+    localStorage.setItem("tycitaj-shelf-view", "spines");
+  });
+  const { drive, errors } = await signIn(page);
+  await expect.poll(() => JSON.stringify(drive.library().settings || {}), { timeout: 15000 }).toContain("walnut");
+
+  const context = await browser.newContext();
+  const second = await context.newPage();
+  // The other device had a look of its own; the one on Drive wins.
+  await second.addInitScript(() => localStorage.setItem("tycitaj-shelf-style", JSON.stringify({ wood: "birch" })));
+  const other = await signIn(second, { drive });
+  await openView(second, "shelf");
+  await expect.poll(() => shelfWood(second)).toBe("walnut");
+
+  // A change on the second device comes back to the first one.
+  await chooseWood(second, "mahogany");
+  await expect.poll(() => JSON.stringify(drive.library().settings), { timeout: 15000 }).toContain("mahogany");
+  await page.reload();
+  await openView(page, "shelf");
+  await expect.poll(() => shelfWood(page), { timeout: 15000 }).toBe("mahogany");
+  expect(errors).toEqual([]);
+  expect(other.errors).toEqual([]);
+  await context.close();
+});
+
+test("confetti only for the first start and the first end of a day", async ({ page }) => {
+  const { errors } = await signIn(page);
+  const burst = page.locator(".confetti-burst");
+  const read = async () => {
+    await page.locator("#reading-screen-save").click();
+    await dragRuler(page, "#end-page-ruler", 200);
+    await page.locator("#end-page-form button[type=submit]").click();
+    await expect(page.locator(".session-slip")).toBeVisible();
+  };
+  await page.locator(".now-hero [data-read-now]").first().click();
+  await expect(burst).toHaveCount(1);
+  await expect(page.locator("#reading-screen-save")).toBeVisible();
+  await expect(burst).toHaveCount(0, { timeout: 9000 });
+  await setReadingMinutes(page, 25);
+  await read();
+  await expect(burst).toHaveCount(1);
+  await expect(page.locator(".session-slip")).toContainText("deň v rade");
+  await page.locator(".session-slip").click();
+  await expect(page.locator(".session-slip")).toHaveCount(0);
+  await expect(burst).toHaveCount(0, { timeout: 9000 });
+  while (await page.locator("#celebrate-dialog").isVisible()) {
+    await page.locator("#celebrate-close").click();
+    await page.waitForTimeout(500);
+  }
+
+  await openReadingScreen(page);
+  await expect(burst).toHaveCount(0);
+  await setReadingMinutes(page, 10);
+  await read();
+  await expect(burst).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("a book nobody checked gets its series when its detail opens", async ({ page }) => {
+  const { drive, errors } = await signIn(page, { server: { series: { name: "Skúšobná séria", number: 2, volumes: [{ number: 1, title: "Prvý diel" }, { number: 2, title: "Skúšobná kniha" }] } } });
+  await openView(page, "list");
+  await page.locator("#book-list .book-list-card", { hasText: "Skúšobná kniha" }).locator("[data-book-details]").click();
+  await expect(page.locator(".bd-series-row.is-missing")).toHaveText(/Prvý diel.*Chýba/);
+  await expect.poll(() => driveBook(drive, "kniha-citam").seriesNumber, { timeout: 15000 }).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test("an own shelf can be dragged to the second place and stays there on another device", async ({ page, browser }) => {
+  const library = sampleLibrary();
+  library.shelves = [1, 2, 3, 4].map((number) => ({ id: `vlastna-${number}`, name: `Moja ${number}`, kind: "tag" }));
+  library.shelvesUpdatedAt = library.savedAt;
+  const { drive, errors } = await signIn(page, { drive: createDrive(library) });
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await openView(page, "shelf");
+  const names = (where) => where.locator("#shelf-chips [data-shelf-key]").evaluateAll((chips) => chips.map((chip) => chip.firstChild.textContent));
+  await expect.poll(() => names(page)).toEqual(["Čítam", "Chcem čítať", "Prečítané", "Mám požičané", "Moja 1", "Moja 2", "Moja 3"]);
+  // The fourth shelf is picked in the panel, which puts it into the row.
+  await page.locator("#shelf-more").click();
+  await page.locator('#shelf-more-panel [data-shelf-key="shelf:vlastna-4"]').click();
+  const chip = page.locator('#shelf-chips [data-shelf-key="shelf:vlastna-4"]');
+  const from = await chip.boundingBox();
+  const to = await page.locator('#shelf-chips [data-shelf-key="status:Chcem čítať"]').boundingBox();
+  await page.mouse.move(from.x + 20, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 22, to.y + 20, { steps: 12 });
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  const wanted = ["Čítam", "Moja 4", "Chcem čítať", "Prečítané", "Mám požičané", "Moja 1", "Moja 2", "Moja 3"];
+  await expect.poll(() => names(page)).toEqual(wanted);
+  await expect.poll(() => JSON.stringify(drive.library().settings || {}), { timeout: 15000 }).toContain("tycitaj-shelf-chips");
+  // A tap still opens a shelf and the order holds.
+  await pickShelf(page, "Prečítané");
+  await expect(page.locator("#shelf-title")).toHaveText("Prečítané");
+  expect(await names(page)).toEqual(wanted);
+
+  const context = await browser.newContext();
+  const second = await context.newPage();
+  await signIn(second, { drive });
+  await openView(second, "shelf");
+  await expect.poll(() => names(second)).toEqual(wanted);
+  await context.close();
+
+  await page.locator("#shelf-more").click();
+  await page.locator("[data-chips-reset]").click();
+  await expect.poll(() => names(page)).toEqual(["Čítam", "Chcem čítať", "Prečítané", "Mám požičané", "Moja 1", "Moja 2", "Moja 3"]);
+  expect(errors).toEqual([]);
+});
+
+test.describe("finger", () => {
+  test.use({ hasTouch: true, viewport: { width: 412, height: 860 } });
+  test("a finger moves a shelf after a hold; a quick swipe scrolls the row", async ({ page }) => {
+    await signIn(page);
+    await openView(page, "shelf");
+    const keys = () => page.locator("#shelf-chips [data-shelf-key]").evaluateAll((chips) => chips.map((chip) => chip.dataset.shelfKey));
+    const before = await keys();
+    const client = await page.context().newCDPSession(page);
+    const touch = (type, x, y) => client.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    const box = await page.locator('#shelf-chips [data-shelf-key="status:Chcem čítať"]').boundingBox();
+    const y = box.y + 20;
+    const swipe = async (hold, distance) => {
+      await touch("touchStart", box.x + 30, y);
+      await page.waitForTimeout(hold);
+      for (let step = 1; step <= 10; step += 1) {
+        await touch("touchMove", box.x + 30 + (distance * step) / 10, y);
+        await page.waitForTimeout(16);
+      }
+      await touch("touchEnd");
+      await page.waitForTimeout(150);
+    };
+    await swipe(0, -90);
+    expect(await keys()).toEqual(before);
+    expect(await page.locator("#shelf-chips").evaluate((row) => row.scrollLeft)).toBeGreaterThan(0);
+    await page.locator("#shelf-chips").evaluate((row) => { row.scrollLeft = 0; });
+    await page.waitForTimeout(300);
+    await swipe(500, -100);
+    expect((await keys()).slice(0, 2)).toEqual(["status:Chcem čítať", "status:Čítam"]);
+    // Letting go does not open the moved shelf.
+    await expect(page.locator("#shelf-title")).toHaveText("Čítam");
+  });
+});

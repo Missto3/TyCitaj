@@ -22,6 +22,7 @@ async function publicLookupBook(req, book) {
     result.cover = local || (brand ? result.cover : "");
   }
   rememberCatalogBooks([result]);
+  delete result.seriesUrl;
   if (!brand) for (const key of ["martinusUrl", "rating", "martinusRating", "databazeknihUrl", "ratings"]) delete result[key];
   return result;
 }

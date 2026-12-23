@@ -7,6 +7,16 @@
 .confetti-piece.is-cream { color: var(--t-d6d0c1); }
 .confetti-piece.is-leaf { color: var(--t-8fa58a); width: 12px; height: 8px; border-radius: 0 8px 0 8px; }
 .confetti-piece.is-white { color: var(--t-fffefa); width: 7px; height: 7px; border-radius: 50%; }
+.confetti-piece.is-deep { color: var(--t-49624d); width: 8px; height: 12px; }
+.confetti-piece.is-blush { color: var(--b-b5594b); width: 8px; height: 8px; border-radius: 50%; }
+/* The first reading of the day: confetti over the screen that is on, nothing to close. */
+.confetti-burst { position: fixed; z-index: 90; inset: 0; overflow: hidden; pointer-events: none; }
+/* How was the book: stars in the middle, a note under them. */
+.rate-fields { padding: 0 22px; }
+.rate-dialog .bd-my-rating { justify-items: center; margin-bottom: 14px; }
+.rate-dialog .rating-slider { margin-left: 0; }
+.rate-dialog .bd-my-rating-title, .rate-dialog .bd-rating-clear { display: none; }
+.rate-dialog .field { margin-bottom: 4px; text-align: left; }
 .celebrate-body { position: relative; display: grid; justify-items: center; gap: 14px; width: min(440px, calc(100vw - 40px)); padding: 24px 0 calc(24px + env(safe-area-inset-bottom)); text-align: center; }
 .celebrate-eyebrow { margin: 0; color: var(--t-c99a3a); font-size: 12px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; }
 .celebrate-badge { position: relative; display: grid; place-items: center; align-content: center; width: 176px; height: 176px; margin: 8px 0; border: 3px solid currentColor; border-radius: 50%; color: var(--t-c99a3a); animation: celebrate-pop .6s cubic-bezier(.2, 1.6, .4, 1) .1s both; }

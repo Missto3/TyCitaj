@@ -1,20 +1,21 @@
 // Library export and import (JSON, CSV, Bookmory).
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import { $ } from "../core/dom.js";
-import { translateUi } from "../core/i18n.js";
-import { importConfirmDialog } from "../core/elements.js";
-import {
-  books, pendingImportFormat, pendingImportPayload, pendingImportShelves, setPendingImportFormat, setPendingImportPayload,
-  setPendingImportShelves, setSelectedBookId, setTimer
-} from "../core/state.js";
-import { showToast } from "../core/toast.js";
-import { findLocalDuplicate, getPendingChanges } from "../core/offline-queue.js";
-import { driveMode } from "../core/drive-sync.js";
+import { loadBooks } from "../core/actions.js";
 import { api } from "../core/api.js";
+import { $ } from "../core/dom.js";
+import { driveMode } from "../core/drive-state.js";
+import { importConfirmDialog } from "../core/elements.js";
+import { translateUi } from "../core/i18n.js";
+import { findLocalDuplicate } from "../core/local-book.js";
+import {
+  books, pendingImportFormat, pendingImportPayload, pendingImportShelves, setPendingImportFormat,
+  setPendingImportPayload, setPendingImportShelves, setSelectedBookId, setTimer
+} from "../core/state.js";
+import { getPendingChanges } from "../core/sync-status.js";
+import { showToast } from "../core/toast.js";
 import { sameBookIdentity } from "./library-repair.js";
-import { persistTimer } from "./reading-timer.js";
-import { loadBooks } from "../app/render.js";
+import { persistTimer } from "./timer-sync.js";
 
 // Android app: the WebView does not download a blob link, the native "Save as" window saves the file.
 // Returns true when it is saved; an older APK without this function falls back to a plain download.

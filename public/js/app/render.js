@@ -1,29 +1,31 @@
 // render() and loadBooks(): redraw of the whole app after a data change.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import { profileDialog } from "../core/elements.js";
-import { $, escapeHtml } from "../core/dom.js";
-import { books, currentAccount, offlineStorageAvailable, shelvesLoaded } from "../core/state.js";
-import {
-  bookActivityTime, bookCompletedTime, bookStatusClass, daysUntil, foldText, formatCompletedDate, ownershipText, progress,
-  statusBadge
-} from "../core/book-model.js";
-import {
-  cacheOfflineValue, getPendingChanges, offlineCacheKey, readOfflineBooks, renderSyncBanner, setLocalBooks, updateSyncStatus
-} from "../core/offline-queue.js";
-import { driveMode, localLibrary } from "../core/drive-sync.js";
+import { renderTimerBooks, updateTimerDisplay } from "../core/actions.js";
 import { api } from "../core/api.js";
-import { syncHomeWidget } from "../core/android-bridge.js";
+import {
+  bookActivityTime, bookCompletedTime, bookStatusClass, daysUntil, foldText, formatCompletedDate, ownershipText,
+  progress, statusBadge
+} from "../core/book-model.js";
+import { $, escapeHtml } from "../core/dom.js";
+import { driveMode, localLibrary } from "../core/drive-state.js";
+import { syncDropdown } from "../core/dropdown.js";
+import { profileDialog } from "../core/elements.js";
+import { cacheOfflineValue, offlineCacheKey, readOfflineBooks } from "../core/offline-cache.js";
+import { setLocalBooks } from "../core/offline-queue.js";
+import { books, currentAccount, offlineStorageAvailable, shelvesLoaded } from "../core/state.js";
+import { getPendingChanges, renderSyncBanner, updateSyncStatus } from "../core/sync-status.js";
+import { shelfSpineView } from "../core/synced-settings.js";
+import { filteredListBooks, listSelect, renderListFilterOptions, renderListSelectBar } from "../features/book-list.js";
 import { readMartinusInfoCache, updateMartinusSyncIdleStatus } from "../features/catalog-sync.js";
+import { syncHomeWidget } from "../features/home-widget.js";
 import { loanShortLabel, loanTag, renderLoanBanner, syncLoanReminders } from "../features/loans.js";
 import { cardRatingMarkup, ratingSourceButton } from "../features/ratings.js";
-import { loadShelves, updateShelfFilterControls } from "../features/shelves.js";
-import { renderSpineShelf, shelfSpineView } from "../features/shelf-3d.js";
-import { filteredListBooks, listSelect, renderListFilterOptions, renderListSelectBar } from "../features/book-list.js";
-import { renderReadingStats } from "../features/stats.js";
 import { checkRewards, renderReaderLevel } from "../features/reader-level.js";
-import { updateTimerDisplay } from "../features/reading-timer.js";
-import { renderTimerBooks } from "../features/timer-book-picker.js";
+import { renderSpineShelf, shelfOrder, shelfOrders, sortShelfBooks } from "../features/shelf-3d.js";
+import { updateShelfFilterControls } from "../features/shelf-chips.js";
+import { loadShelves } from "../features/shelf-model.js";
+import { renderReadingStats } from "../features/stats.js";
 
 // A tab that is not on screen is not redrawn: with a large library one redraw of everything took hundreds of
 // milliseconds and made every tap stutter. The tab is marked and drawn when it is opened (renderPendingView).
@@ -63,6 +65,20 @@ export function render() {
   updateMartinusSyncIdleStatus();
 }
 
+// The row above the books: the order of this shelf and the button for picking more books.
+function renderShelfTools(shown) {
+  const select = $("#shelf-sort");
+  const html = shelfOrders().map(([id, name]) => `<option value="${id}">${escapeHtml(name)}</option>`).join("");
+  if (select.renderedHtml !== html) {
+    select.renderedHtml = html;
+    select.innerHTML = html;
+  }
+  select.value = shelfOrder();
+  syncDropdown(select);
+  $("#shelf-tools").hidden = !shown.length;
+  if ($("#shelf-view").classList.contains("active")) renderListSelectBar(shown);
+}
+
 function renderShelfView() {
   const search = foldText($("#search").value.trim());
   const searchIsbn = search.replace(/\D/g, "");
@@ -75,11 +91,13 @@ function renderShelfView() {
     return matchesSearch && (search ? true : shelf.matches(book));
   });
   filtered.sort((left, right) => bookActivityTime(right) - bookActivityTime(left));
+  const shown = sortShelfBooks(filtered);
+  renderShelfTools(shown);
   const infoCache = readMartinusInfoCache();
   $("#result-count").textContent = `${filtered.length} ${filtered.length === 1 ? "kniha" : filtered.length > 1 && filtered.length < 5 ? "knihy" : "kníh"}`;
   $("#shelf-view").classList.toggle("is-searching", Boolean(search));
   $("#search-scope").hidden = !search;
-  $("#book-grid").innerHTML = filtered.length ? filtered.map((book) => {
+  $("#book-grid").innerHTML = shown.length ? shown.map((book) => {
     const cover = book.cover ? `<img src="${book.cover}" alt="Obálka knihy ${escapeHtml(book.title)}" loading="lazy" decoding="async">` :
       `<div class="cover-placeholder"><span>${escapeHtml(book.title)}</span><small>${escapeHtml(book.author || "TyCitaj")}</small></div>`;
     const extra = book.status === "Čaká na vydanie" ? daysUntil(book.releaseDate) : loanShortLabel(book) || ownershipText(book);
@@ -92,7 +110,10 @@ function renderShelfView() {
       (completedDate ? `<small class="card-progress-label">Dočítané ${escapeHtml(completedDate)}</small>` : "") :
       book.status === "Čítam" && Number(book.totalPages) > 0 ?
         `<small class="card-progress-label">Strana ${escapeHtml(book.currentPage || 0)} z ${escapeHtml(book.totalPages)} (${pc} %)</small>` : "";
-    return `<article class="book-card${statusClass ? ` book-card-${statusClass}` : ""}">
+    const open = listSelect ?
+      `<button class="book-card-open" type="button" data-select-book="${escapeHtml(book.id)}" aria-pressed="${listSelect.has(book.id)}" aria-label="${escapeHtml(`Označiť knihu ${book.title}`)}"></button><span class="book-list-check" aria-hidden="true"></span>` :
+      `<button class="book-card-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button>`;
+    return `<article class="book-card${statusClass ? ` book-card-${statusClass}` : ""}${listSelect && listSelect.has(book.id) ? " is-selected" : ""}">
           <div class="cover">
             ${cover}
             <span class="badge">${escapeHtml(book.format || "Mäkká väzba")}</span>
@@ -109,12 +130,14 @@ function renderShelfView() {
             <div class="card-progress${completed ? " is-complete" : ""}" role="progressbar" aria-label="Pokrok v čítaní: ${escapeHtml(book.title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span style="width:${pc}%"></span></div>
             ${progressLabel}
           </div>
-          <button class="book-card-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button>
+          ${open}
         </article>`;
   }).join("") : shelf.shelf && shelf.shelf.kind === "tag" && !search ? `<div class="empty shelf-empty"><strong>Polička je zatiaľ prázdna</strong><span>Vyber knihy, ktoré už máš, alebo pridaj novú cez odkaz či ISBN.</span><div class="shelf-empty-actions"><button class="button primary" type="button" data-empty-pick>Vybrať z mojich kníh</button><button class="button" type="button" data-empty-link>Pridať cez odkaz alebo ISBN</button></div></div>` : `<div class="empty"><strong>${books.length ? "Nenašli sa žiadne knihy." : "Tvoja polička čaká na prvú knihu."}</strong>${books.length ? "Skús upraviť filtre alebo hľadaný výraz." : "Pridaj knihu a začni si budovať svoju knižnicu."}</div>`;
-  const spineView = shelfSpineView();
-  $("#book-grid").classList.toggle("is-spines", spineView && filtered.length > 0);
-  if (spineView && filtered.length) $("#book-grid").innerHTML = renderSpineShelf(filtered);
+  // Books are picked by their covers; the 3D shelf comes back when the picking ends.
+  const spineView = shelfSpineView() && !listSelect;
+  $("#book-grid").classList.toggle("is-selecting", Boolean(listSelect));
+  $("#book-grid").classList.toggle("is-spines", spineView && shown.length > 0);
+  if (spineView && shown.length) $("#book-grid").innerHTML = renderSpineShelf(shown);
 }
 
 function renderListView() {

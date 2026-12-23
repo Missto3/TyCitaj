@@ -1,33 +1,39 @@
 // Light and dark mode and colour themes computed from the design tokens.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { syncSystemBars } from "./actions.js";
+import { hexToHsl, hslToHex } from "./color.js";
 import { $, escapeHtml } from "./dom.js";
 import { uiLanguage } from "./i18n.js";
 import { demoMode } from "./state.js";
-import { syncSystemBars } from "./android-bridge.js";
 
 // ---- Appearance: dark mode and the colour themes are computed from one base palette ----
 // Colours in CSS are variables with the role in the name: --b-* background, --t-* text, --l-* line, --s-* shadow.
+// Eight themes that differ in character, not only in hue. Each is one accent on a neutral "paper" of the same family,
+// so a screen reads as one palette; gold (stars, streaks) and red (warnings) mean the same in all of them.
 const THEMES = [
-  // darkHue: hue of the dark "paper" (background, cards, grey texts and lines), so that dark mode is not brown in every theme.
+  // hue, sat: the accent (buttons, chosen things). darkHue: hue of the dark paper (background, cards, grey texts, lines).
+  // light: hue and strength of the light paper; without it the paper stays warm cream.
   { id: "forest", name: "Les", hue: null, sat: 1, darkHue: 140 },
-  { id: "ocean", name: "Oceán", hue: 212, sat: 1.9, darkHue: 214 },
-  { id: "rose", name: "Ruža", hue: 342, sat: 2.5, darkHue: 336 },
-  { id: "lavender", name: "Levanduľa", hue: 266, sat: 1.8, darkHue: 262 },
-  { id: "terracotta", name: "Terakota", hue: 16, sat: 2.6, darkHue: 18 },
-  { id: "teal", name: "Tyrkys", hue: 180, sat: 2.2, darkHue: 184 },
-  { id: "amber", name: "Jantár", hue: 38, sat: 3, darkHue: 40 },
-  { id: "plum", name: "Slivka", hue: 304, sat: 1.9, darkHue: 300 },
-  { id: "graphite", name: "Grafit", hue: 218, sat: 0.45, darkHue: 220 },
-  // Themes of another character, not only another hue: a dark room with light buttons, like the 3D shelf has.
+  { id: "ocean", name: "Oceán", hue: 212, sat: 1.9, darkHue: 214, light: [210, 0.95] },
+  { id: "lavender", name: "Levanduľa", hue: 266, sat: 1.8, darkHue: 262, light: [264, 0.95] },
+  { id: "rose", name: "Ruža", hue: 342, sat: 2.5, darkHue: 336, light: [350, 1] },
+  { id: "terracotta", name: "Terakota", hue: 16, sat: 2.6, darkHue: 18, light: [28, 1.3] },
+  { id: "graphite", name: "Grafit", hue: 218, sat: 0.45, darkHue: 220, light: [220, 0.25] },
+  // A dark room with light buttons, like the 3D shelf has.
   // force: the theme is always dark. paper: how strongly the dark background is coloured (wood, night sky).
   // button: the colour of what is pressed and chosen ([saturation, lightness]); the text on it turns dark.
   { id: "library", name: "Knižnica", hue: 36, sat: 1, darkHue: 27, force: "dark", paper: 0.3, button: [0.62, 0.89] },
   { id: "midnight", name: "Polnoc", hue: 43, sat: 1, darkHue: 224, force: "dark", paper: 0.3, button: [0.72, 0.72] }
 ];
 
+// Themes that were removed because they looked like another one; who had one of them gets the nearest.
+const THEME_ALIASES = { teal: "ocean", plum: "lavender", amber: "terracotta" };
+
 function currentTheme() {
-  return THEMES.find((item) => item.id === localStorage.getItem("tycitaj-theme")) || THEMES[0];
+  const saved = localStorage.getItem("tycitaj-theme");
+  const id = THEME_ALIASES[saved] || saved;
+  return THEMES.find((item) => item.id === id) || THEMES[0];
 }
 
 // Colours of the night reading mode; they go through the same hue change as the rest of the theme.
@@ -35,31 +41,8 @@ const DIM_COLORS = ["9dbb98", "1d211c", "353b32", "262b24", "3b4137", "a5a99b"];
 
 // The design tokens are the custom properties of :root in css/tokens.css.
 let tokenSheet;
+
 let themeTokens;
-
-export function hexToHsl(hex) {
-  const red = Number.parseInt(hex.slice(0, 2), 16) / 255;
-  const green = Number.parseInt(hex.slice(2, 4), 16) / 255;
-  const blue = Number.parseInt(hex.slice(4, 6), 16) / 255;
-  const max = Math.max(red, green, blue);
-  const min = Math.min(red, green, blue);
-  const lightness = (max + min) / 2;
-  const chroma = max - min;
-  if (!chroma) return [0, 0, lightness, 0];
-  const saturation = chroma / (1 - Math.abs(2 * lightness - 1));
-  const hue = max === red ? ((green - blue) / chroma + 6) % 6 : max === green ? (blue - red) / chroma + 2 : (red - green) / chroma + 4;
-  return [hue * 60, saturation, lightness, chroma];
-}
-
-export function hslToHex(hue, saturation, lightness) {
-  const amount = saturation * Math.min(lightness, 1 - lightness);
-  const channel = (offset) => {
-    const k = (offset + hue / 30) % 12;
-    const value = lightness - amount * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-    return Math.round(Math.max(0, Math.min(1, value)) * 255).toString(16).padStart(2, "0");
-  };
-  return `#${channel(0)}${channel(8)}${channel(4)}`;
-}
 
 function themeColor(token, dark, theme) {
   const role = token[2];
@@ -75,6 +58,10 @@ function themeColor(token, dark, theme) {
     // In dark mode the warm neutral tones (paper, cards, grey texts) get a tint of the theme; gold and warning tones stay.
     hue = theme.darkHue;
     paper = true;
+  } else if (!dark && theme.light && chroma > 0.015 && chroma < 0.1 && hue >= 25 && hue < 70) {
+    // The light paper belongs to the theme too: a blue accent on cream paper looked like two palettes in one screen.
+    hue = theme.light[0];
+    saturation *= theme.light[1];
   }
   if (dark && theme.button) {
     const light = lightness;
@@ -111,17 +98,38 @@ function themeColor(token, dark, theme) {
   return `${hslToHex(hue, saturation, lightness)}${hex.slice(6)}`;
 }
 
-export function isDarkMode() {
-  const forced = currentTheme().force;
-  if (forced) return forced === "dark";
+// The mode the reader set, whatever the theme says about it.
+function isDarkSetting() {
   const mode = localStorage.getItem("tycitaj-mode") || "auto";
   return mode === "dark" || (mode !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+}
+
+export function isDarkMode() {
+  const forced = currentTheme().force;
+  return forced ? forced === "dark" : isDarkSetting();
+}
+
+// A change of theme or mode by the reader: the whole screen crosses over at once. Without this some parts changed
+// slowly (those with a transition of their own) and others at once, and for a moment two themes were mixed.
+function changeAppearance() {
+  const root = document.documentElement;
+  const apply = () => {
+    root.classList.add("is-recolouring");
+    applyAppearance();
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("is-recolouring")));
+  };
+  if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+  // A second choice made during the crossing skips the first one; that is not an error.
+  const crossing = document.startViewTransition(apply);
+  crossing.ready.catch(() => {});
+  crossing.finished.catch(() => {});
 }
 
 export function applyAppearance() {
   const dark = isDarkMode();
   const mode = localStorage.getItem("tycitaj-mode") || "auto";
   const theme = currentTheme();
+  if (THEME_ALIASES[localStorage.getItem("tycitaj-theme")]) localStorage.setItem("tycitaj-theme", theme.id);
   const css = dark || theme.hue !== null ?
     `:root{color-scheme:${dark ? "dark" : "light"};${themeTokens.map((token) => `${token}:${themeColor(token, dark, theme)}`).join(";")};${DIM_COLORS.map((hex) => `--dim-${hex}:${themeColor(`--b-${hex}`, false, theme)}`).join(";")}}` : "";
   let style = $("#theme-override");
@@ -148,9 +156,11 @@ export function applyAppearance() {
   document.querySelectorAll("[data-lang]").forEach((button) => {
     button.setAttribute("aria-checked", String(button.dataset.lang === uiLanguage));
   });
-  $("#theme-swatches").innerHTML = THEMES.map((item) =>
-    `<button class="theme-swatch" type="button" role="radio" data-theme-choice="${item.id}" aria-checked="${item.id === theme.id}" aria-label="${escapeHtml(item.name)}" title="${escapeHtml(item.name)}"><span style="background:linear-gradient(135deg, ${themeColor("--b-49624d", item.force === "dark", item)} 0 55%, ${themeColor(item.force === "dark" ? "--b-f5f2eb" : "--b-e2ebdd", item.force === "dark", item)} 55%)"></span></button>`
-  ).join("");
+  // Each choice is a small picture of the app in that theme (paper, card, text, button), in the mode that is on now.
+  $("#theme-swatches").innerHTML = THEMES.map((item) => {
+    const shade = (token) => themeColor(token, item.force === "dark" || isDarkSetting(), item);
+    return `<button class="theme-swatch" type="button" role="radio" data-theme-choice="${item.id}" aria-checked="${item.id === theme.id}"><span class="theme-preview" aria-hidden="true" style="--p-paper:${shade("--b-f5f2eb")};--p-card:${shade("--b-fffefa")};--p-text:${shade("--t-242822")};--p-accent:${shade("--b-49624d")}"><i></i></span><span class="theme-label">${escapeHtml(item.name)}</span></button>`;
+  }).join("");
   $("#theme-name").textContent = theme.name;
   const screen = $("#reading-screen");
   if (screen && !screen.hidden && dark) screen.classList.add("is-dim");
@@ -168,10 +178,10 @@ export function setupAppearance() {
     const langChoice = event.target.closest("[data-lang]");
     if (modeChoice) {
       localStorage.setItem("tycitaj-mode", modeChoice.dataset.modeChoice);
-      applyAppearance();
+      changeAppearance();
     } else if (themeChoice) {
       localStorage.setItem("tycitaj-theme", themeChoice.dataset.themeChoice);
-      applyAppearance();
+      changeAppearance();
     } else if (langChoice && langChoice.dataset.lang !== uiLanguage) {
       localStorage.setItem("tycitaj-lang", langChoice.dataset.lang);
       // The translation rewrites the texts in place, so a change of language needs a reload. The place the reader is

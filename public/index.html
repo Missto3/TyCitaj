@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="/css/features/book-card.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/features/shelves.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/features/shelf-3d.css?v=__ASSET_VERSION__">
+  <link rel="stylesheet" href="/css/features/shelf-lights.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/features/book-3d.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/features/book-list.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/features/book-details.css?v=__ASSET_VERSION__">
@@ -38,6 +39,7 @@
   <link rel="stylesheet" href="/css/features/reading-sessions.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/features/reading-screen.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/features/stats.css?v=__ASSET_VERSION__">
+  <link rel="stylesheet" href="/css/features/stats-pictures.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/features/scanner.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/features/celebration.css?v=__ASSET_VERSION__">
   <link rel="stylesheet" href="/css/features/sharing.css?v=__ASSET_VERSION__">
@@ -50,6 +52,8 @@
   <link rel="modulepreload" href="/js/core/i18n.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/elements.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/state.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/core/actions.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/core/account-settings.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/icons.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/format.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/toast.js?v=__ASSET_VERSION__">
@@ -60,37 +64,69 @@
   <link rel="modulepreload" href="/js/core/rest.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/appearance.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/book-model.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/core/wake-lock.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/core/synced-settings.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/core/sync-status.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/core/offline-cache.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/core/local-book.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/core/drive-state.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/core/color.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/core/book-markup.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/offline-queue.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/drive-sync.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/api.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/core/android-bridge.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/account.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/account-identity.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/library-repair.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/open-library.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/sync-conflicts.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/catalog-sync.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/cover-color.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/system-bars.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/home-widget.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/loans.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/ratings.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/shelves.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/shelf-model.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/shelf-dialog.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/shelf-chips.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/shelf-figures.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/shelf-3d.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/spine-style.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/shelf-drag.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/book-3d.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/shelf-sharing.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/book-list.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/stats.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/stats-details.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/reading-streaks.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/stats-calendar.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/stats-records.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/stats-pictures.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/reader-level.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/reading-goal.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/reading-screen.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/reading-state.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/reading-motion.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/session-slip.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/reading-timer.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/timer-sync.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/end-page.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/timer-book-picker.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/now-reading.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/reading-sessions.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/reading-rewards.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/dnf.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/celebration.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/book-details.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/series.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/series-lookup.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/book-form.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/book-form-fields.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/book-lookup.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/isbn-scanner.js?v=__ASSET_VERSION__">
+  <link rel="modulepreload" href="/js/features/scan-target.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/passage-ocr.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/import-export.js?v=__ASSET_VERSION__">
   <link rel="modulepreload" href="/js/features/app-update.js?v=__ASSET_VERSION__">
@@ -208,6 +244,10 @@
           <div class="shelf-chips" id="shelf-chips" role="group" aria-label="Poličky"></div>
           <div class="shelf-more-panel" id="shelf-more-panel" hidden></div>
         </div>
+        <div class="shelf-tools" id="shelf-tools" hidden>
+          <label class="shelf-sort"><span>Zoradiť</span><select id="shelf-sort"></select></label>
+          <button class="list-filter-toggle" id="shelf-select-toggle" type="button" aria-pressed="false" title="Vybrať viac kníh naraz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l1.6 1.6L8.5 5M4 12.5l1.6 1.6L8.5 11M4 18.5l1.6 1.6L8.5 17M12 7h8M12 13h8M12 19h8"></path></svg><span>Vybrať</span></button>
+        </div>
         <div id="book-grid" class="book-grid"></div>
       </section>
       <section class="view-panel" id="list-view">
@@ -234,7 +274,7 @@
             <button class="button quiet" id="list-filter-reset" type="button" hidden>Zrušiť filtre</button>
           </div>
         </div>
-        <div class="list-select-bar" id="list-select-bar" hidden><strong id="list-select-count"></strong><button class="button quiet" id="list-select-all" type="button">Označiť všetky</button><button class="button primary" id="list-select-add" type="button">Pridať štítok</button><button class="button quiet" id="list-select-remove" type="button">Odobrať štítok</button><button class="button quiet" id="list-select-done" type="button">Hotovo</button></div>
+        <div class="list-select-bar" id="list-select-bar" hidden><strong id="list-select-count"></strong><button class="button quiet" id="list-select-all" type="button">Označiť všetky</button><button class="button quiet" id="list-select-done" type="button">Hotovo</button><div class="list-select-actions"><button class="button primary" id="list-select-status" type="button">Zmeniť stav</button><button class="button" id="list-select-add" type="button">Pridať na poličku</button><button class="button" id="list-select-remove" type="button">Odobrať štítok</button><button class="button danger" id="list-select-delete" type="button">Odstrániť</button></div></div>
         <div class="book-list" id="book-list" aria-live="polite"></div>
       </section>
       <section class="view-panel" id="stats-view">
@@ -284,14 +324,11 @@
             <div class="reading-challenge-copy"><small>Ročná čitateľská výzva · <span id="reading-challenge-year"></span></small><h3 id="reading-challenge-title">Prečítať 24 kníh</h3></div>
             <div class="reading-challenge-count"><span id="reading-challenge-count">0</span><small> / <span id="reading-challenge-goal">24</span></small></div>
           </div>
+          <div class="reading-challenge-shelf" id="reading-challenge-shelf" aria-hidden="true" hidden></div>
           <div class="reading-challenge-progress" id="reading-challenge-progress" role="progressbar" aria-label="Postup v ročnej čitateľskej výzve" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0"><span id="reading-challenge-progress-fill"></span></div>
           <div class="reading-challenge-footer"><span id="reading-challenge-message">Každá kniha ťa posunie bližšie k cieľu.</span><span id="reading-challenge-percent">0 %</span><button class="button quiet" id="reading-goal-edit" type="button">Zmeniť cieľ</button></div>
         </section>
-        <div class="reading-streaks" aria-label="Čitateľské série">
-          <article class="reading-streak current"><span class="reading-streak-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.5 3.5c1.2 3.4-.6 4.6-.6 4.6s-.4-1.7-2.1-2.6C10 9 6.5 10 6.5 14a5.5 5.5 0 0 0 11 0c0-3.5-2.1-6-5-10.5Z"></path><path d="M12.2 12.2c.7 1.5-.7 2.1-.7 2.1s-.1-.8-.9-1.2c.1 1.6-1.4 2.2-1.4 3.7a2.8 2.8 0 0 0 5.6 0c0-1.7-1.1-2.8-2.6-4.6Z"></path></svg></span><span class="reading-streak-copy"><small>Aktuálna séria</small><strong id="current-reading-streak">0 dní</strong></span></article>
-          <article class="reading-streak longest"><span class="reading-streak-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4.5h14v4a7 7 0 0 1-14 0z"></path><path d="M5 6H3v2a4 4 0 0 0 4 4m12-6h2v2a4 4 0 0 1-4 4m-5 3v3m-4 2h8m-4-5c0-2 2-2 2-4"></path></svg></span><span class="reading-streak-copy"><small>Najdlhšia séria</small><strong id="longest-reading-streak">0 dní</strong></span></article>
-        </div>
-        <div class="reading-stats-grid" id="reading-stats-grid" aria-live="polite"></div>
+        <div class="reading-stats-grid" id="reading-stats-grid"></div>
         <section class="stats-block" aria-labelledby="stats-months-title">
           <div class="stats-block-head"><h3 id="stats-months-title">Dočítané knihy po mesiacoch</h3><span id="stats-months-summary"></span></div>
           <div class="stats-bars" id="stats-months"></div>
@@ -300,11 +337,11 @@
         <div class="stats-columns">
           <section class="stats-block" aria-labelledby="stats-genres-title">
             <div class="stats-block-head"><h3 id="stats-genres-title">Žánre</h3><span data-period-label></span></div>
-            <div class="stats-ranks" id="stats-genres"></div>
+            <div class="stats-bubbles" id="stats-genres"></div>
           </section>
           <section class="stats-block" aria-labelledby="stats-authors-title">
             <div class="stats-block-head"><h3 id="stats-authors-title">Autori</h3><span data-period-label></span></div>
-            <div class="stats-ranks" id="stats-authors"></div>
+            <div class="stats-authors" id="stats-authors"></div>
           </section>
         </div>
         <section class="stats-block" aria-labelledby="stats-records-title">
@@ -353,9 +390,9 @@
             </div>
           </div>
         </div>
-        <div class="profile-row">
+        <div class="profile-row is-stacked">
           <div class="profile-row-copy"><strong>Farebná téma</strong><small id="theme-name"></small></div>
-          <div class="profile-row-actions"><div class="theme-swatches" id="theme-swatches" role="radiogroup" aria-label="Farebná téma"></div></div>
+          <div class="theme-swatches" id="theme-swatches" role="radiogroup" aria-label="Farebná téma"></div>
         </div>
         <div class="profile-row">
           <div class="profile-row-copy"><strong>Jazyk</strong><small>Language</small></div>
@@ -918,6 +955,24 @@
       <div class="confirm-actions">
         <button class="button" id="end-page-all" type="button">Kniha je dočítaná</button>
         <button class="button primary" type="submit">Uložiť stranu</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="confirm-dialog rate-dialog" id="rate-dialog" data-tone="primary" aria-labelledby="rate-title" aria-describedby="rate-book">
+    <form id="rate-form" novalidate>
+      <div class="confirm-body">
+        <button class="modal-close confirm-close" id="rate-close" type="button" aria-label="Zavrieť">×</button>
+        <span class="end-page-cover" id="rate-cover" aria-hidden="true"></span>
+        <h2 id="rate-title">Aká bola kniha?</h2>
+        <p id="rate-book"></p>
+      </div>
+      <div class="rate-fields">
+      <div id="rate-stars"></div>
+      <div class="field"><label for="rate-note">Krátka poznámka (nepovinné)</label><textarea class="form-control" id="rate-note" rows="3" maxlength="20000"></textarea></div>
+      </div>
+      <div class="confirm-actions">
+        <button class="button" id="rate-later" type="button">Neskôr</button>
+        <button class="button primary" id="rate-save" type="submit">Uložiť</button>
       </div>
     </form>
   </dialog>

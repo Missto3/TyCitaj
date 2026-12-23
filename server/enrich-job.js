@@ -11,6 +11,7 @@ const {
   parseMartinusUrl
 } = require("./scrapers");
 const { findCatalogBook } = require("./open-catalogs");
+const { findSeries } = require("./series");
 
 // Dopĺňanie údajov o knihách beží na serveri, takže pokračuje aj pri zamknutom telefóne.
 // Zdroje v poradí: Martinus (odkaz, ISBN, názov), potom Google Books a Open Library.
@@ -104,6 +105,13 @@ async function runMartinusJob(email, job) {
           const stillMissing = !merged.cover || !merged.description || !(Number(merged.totalPages) > 0) || !(merged.genres || []).length;
           catalog = stillMissing || book.ratings === undefined ? await findCatalogBook(book) : null;
         }
+        // undefined = not looked for or the sources did not reply, null = the book is in no series.
+        let series;
+        if (needsBase && !book.seriesChecked) {
+          try {
+            series = await findSeries(book, email);
+          } catch { /* the app asks again when the book is opened */ }
+        }
         let siteRating = null;
         if (needsSite) {
           try {
@@ -126,6 +134,7 @@ async function runMartinusJob(email, job) {
               totalPages: Number(current.totalPages) > 0 ? current.totalPages : pick("totalPages") || 0,
               genres: hasGenres ? current.genres : pick("genres") || []
             });
+            if (series !== undefined) Object.assign(update, { seriesChecked: true }, series ? { series: series.name, seriesNumber: series.number, seriesVolumes: series.volumes } : {});
             if (catalog) Object.assign(ratings, catalog.ratings);
             if (martinus) {
               Object.assign(update, {
@@ -146,7 +155,7 @@ async function runMartinusJob(email, job) {
           update.ratings = ratings;
           return update;
         });
-        if (martinus || catalog || siteRating) {
+        if (martinus || catalog || siteRating || series) {
           job.matched += 1;
         } else {
           job.missing += 1;

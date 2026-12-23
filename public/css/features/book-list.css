@@ -1,19 +1,4 @@
 /* All books list, filters, selection and bulk edit. See docs/ARCHITECTURE.md. */
-
-.filter-trigger { position: relative; display: flex; width: 100%; min-width: 0; min-height: 40px; align-items: center; justify-content: center; gap: 5px; padding: 6px 8px; border: 1px solid var(--l-e9e6de); border-radius: 11px; background: var(--b-fffefa); color: var(--t-686d63); font-size: 11px; line-height: 1.15; }
-.filter-trigger-icon { flex: 0 0 auto; color: var(--t-49624d); font-size: 12px; }
-.filter-trigger-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.filter-trigger[aria-pressed="true"], .filter-trigger[aria-expanded="true"] { border-color: var(--l-a4b49f); background: var(--b-eaf0e6); color: var(--t-405d44); }
-.filter-trigger:focus-visible { outline: 3px solid var(--l-78927555); outline-offset: 1px; }
-.filter-panel { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--l-e9e6de); border-radius: 11px; background: var(--b-fffefa); box-shadow: 0 6px 18px var(--s-25291d0c); }
-.filter-panel[hidden] { display: none; }
-.filter-panel-heading { margin: 0; color: var(--t-686d63); font-size: 10px; font-weight: 600; }
-.filter-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
-.filter-option { display: flex; width: 100%; min-width: 0; min-height: 36px; align-items: center; justify-content: center; gap: 4px; padding: 6px 8px; border: 1px solid var(--l-eeece5); border-radius: 10px; background: var(--b-f8f7f2); color: var(--t-6a6d64); font-size: 11px; line-height: 1.15; text-align: center; white-space: normal; }
-.filter-option:hover { border-color: var(--l-c4cfbf); }
-.filter-option[aria-pressed="true"] { border-color: var(--l-a4b49f); background: var(--b-eaf0e6); color: var(--t-405d44); }
-.filter-option:focus-visible { outline: 3px solid var(--l-78927555); outline-offset: 1px; }
-.filter-option-icon { color: var(--t-49624d); font-size: 12px; line-height: 1; }
 .book-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr)); gap: 13px; }
 .book-list-card { position: relative; display: grid; min-width: 0; min-height: 112px; grid-template-columns: 58px minmax(0, 1fr) 40px; align-items: center; gap: 13px; padding: 13px 15px; border: 1px solid var(--l-e9e6de); border-radius: 13px; background: var(--b-fffefa); box-shadow: 0 3px 11px var(--s-363c3008); transition: border-color .16s, box-shadow .16s, transform .16s; }
 .book-list-card:hover { border-color: var(--l-d3ddce); box-shadow: 0 8px 20px var(--s-363c3010); transform: translateY(-1px); }
@@ -42,12 +27,6 @@
 .book-list-edit:hover { border-color: var(--l-c4cfbf); background: var(--b-eaf0e6); }
 .book-list-empty { padding: 30px 18px; border: 1px dashed var(--l-dcd9d0); border-radius: 13px; color: var(--t-81847b); text-align: center; }
 .book-list-empty strong { display: block; margin-bottom: 5px; color: var(--t-242822); font: 600 18px "Playfair Display", serif; }
-@media (max-width: 600px) {
-  .filter-trigger { min-height: 43px; flex-direction: column; gap: 2px; padding: 4px 2px; font-size: 11px; }
-  .filter-panel { padding: 8px; }
-  .filter-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-  .filter-option { min-height: 40px; padding: 5px 4px; font-size: 11px; }
-}
 @media (max-width: 600px) {
   .book-list { grid-template-columns: 1fr; gap: 8px; }
   .book-list-card { grid-template-columns: 42px minmax(0, 1fr) 38px; gap: 9px; padding: 10px; }
@@ -90,11 +69,15 @@
 .list-select-bar { position: sticky; z-index: 5; top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--l-49624d); border-radius: 14px; background: var(--b-edf2e9); }
 .list-select-bar strong { margin-right: auto; color: var(--t-242822); font-size: 13px; }
 .list-select-bar .button { min-height: 36px; padding: 0 12px; font-size: 13px; }
-/* The bar keeps its layout whatever is selected: the count and the select-all switch share the first row, the three
+/* The bar keeps its layout whatever is selected: the count, the select-all switch and Done share the first row, the
    actions the second. As a wrapping row the buttons jumped to other places when the texts changed length. */
-.list-select-bar { display: grid; grid-template-columns: auto auto 1fr; }
+.list-select-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+.list-select-actions { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 700px) {
+  .list-select-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .list-select-bar strong { grid-column: 1; margin: 0; white-space: nowrap; }
-#list-select-all { grid-column: 2 / 4; justify-self: end; }
+#list-select-all { justify-self: end; }
 #list-select-done { justify-self: end; }
 :root:root .list-select-bar .button { min-width: 0; min-height: 40px; padding-inline: 12px; white-space: nowrap; }
 @media (max-width: 380px) {
@@ -102,15 +85,22 @@
 }
 .book-list-card.is-selected, .book-list-card.is-selected:hover { background: var(--b-edf2e9); }
 .book-list-check { display: grid; width: 24px; height: 24px; justify-self: center; place-items: center; border: 2px solid var(--l-c4cfbf); border-radius: 8px; color: var(--t-ffffff); font-size: 15px; font-weight: 700; line-height: 1; }
-.book-list-card.is-selected .book-list-check { border-color: var(--l-49624d); background: var(--b-49624d); }
-.book-list-card.is-selected .book-list-check::after { content: "✓"; }
+:is(.book-list-card, .book-card).is-selected .book-list-check { border-color: var(--l-49624d); background: var(--b-49624d); }
+:is(.book-list-card, .book-card).is-selected .book-list-check::after { content: "✓"; }
+/* Picking on a shelf: the check stands on the cover, the other buttons of the card step aside. */
+.book-card .book-list-check { position: absolute; z-index: 2; top: 9px; right: 9px; width: 28px; height: 28px; background: var(--b-fffefa); pointer-events: none; }
+.book-grid.is-selecting .card-actions { display: none; }
+.book-card.is-selected { border-color: var(--l-49624d); background: var(--b-edf2e9); }
+/* A held book starts the picking, so the phone must not select its text or open the menu of the picture. */
+:is(.book-card-open, .book-list-open) { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.bulk-chip[data-bulk-status] { min-height: 44px; }
 .bulk-group { display: grid; gap: 8px; }
 .bulk-group small { color: var(--t-656a60); font-size: 12px; font-weight: 600; }
 .bulk-chips { display: flex; max-height: 34vh; flex-wrap: wrap; gap: 8px; overflow-y: auto; }
 .bulk-chip { min-height: 36px; padding: 0 14px; border: 1px solid var(--l-e9e6de); border-radius: 999px; background: var(--b-fffefa); color: var(--t-242822); font: inherit; font-size: 13px; cursor: pointer; }
 .bulk-chip:hover { border-color: var(--l-49624d); background: var(--b-edf2e9); }
 .bulk-dialog .timer-edit-form label.bulk-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 400; }
-.book-list-tag.is-loan, .bd-chip.is-loan { background: var(--b-faf0dc); color: var(--t-8a6420); }
+.book-list-tag.is-loan, .bd-chip.is-loan { background: var(--b-faf0dc); color: var(--t-7f5b1b); }
 .book-list-tag.is-late, .bd-chip.is-late { background: var(--b-ead9d4); color: var(--t-8d4a3e); }
 /* All books: the same indent for every row (the mobile rule .book-list-card otherwise overrode it for books without a status). */
 .book-list .book-list-card { padding: 12px 2px; }

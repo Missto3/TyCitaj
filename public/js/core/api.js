@@ -1,9 +1,11 @@
 // api(): one entry point for server and local library requests.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { driveMode, localLibrary } from "./drive-state.js";
+import { isLocalLibraryRequest, localLibraryApi } from "./drive-sync.js";
+import { readOfflineBooks } from "./offline-cache.js";
+import { queueBookMutation } from "./offline-queue.js";
 import { currentAccount, offlineStorageAvailable } from "./state.js";
-import { queueBookMutation, readOfflineBooks } from "./offline-queue.js";
-import { driveMode, isLocalLibraryRequest, localLibrary, localLibraryApi } from "./drive-sync.js";
 
 export async function api(url, options = {}) {
   const method = (options.method || "GET").toUpperCase();

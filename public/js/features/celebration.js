@@ -1,12 +1,13 @@
 // Full-screen celebration of a streak or a finished book.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { timerBookCover } from "../core/book-markup.js";
 import { $, escapeHtml } from "../core/dom.js";
+import { formatBookCount, formatDayCount, localDayNumber } from "../core/format.js";
 import { uiLocale } from "../core/i18n.js";
 import { books } from "../core/state.js";
-import { formatBookCount, formatDayCount, localDayNumber } from "../core/format.js";
-import { readingDayNumbers } from "./stats.js";
-import { timerBookCover } from "./timer-book-picker.js";
+import { isReadingClosing, isReadingOpen, whenReadingClosed } from "./reading-state.js";
+import { readingDayNumbers } from "./reading-streaks.js";
 
 const STREAK_MILESTONES = {
   3: ["Tri dni v rade!", "Z troch dní sa rodí zvyk. Drž sa ho."],
@@ -31,11 +32,9 @@ function renderCelebrationWeek() {
   }).join("");
 }
 
-function launchConfetti() {
-  const layer = $("#celebrate-confetti");
+function launchConfetti(layer = $("#celebrate-confetti"), colors = ["gold", "cream", "leaf", "white"]) {
   layer.innerHTML = "";
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const colors = ["gold", "cream", "leaf", "white"];
   for (let index = 0; index < 46; index += 1) {
     const piece = document.createElement("span");
     piece.className = `confetti-piece is-${colors[index % colors.length]}`;
@@ -48,13 +47,43 @@ function launchConfetti() {
   }
 }
 
+// Confetti over whatever is on screen, with nothing to close: taps go through it and it cleans up after itself.
+export function burstConfetti() {
+  if (document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layer = document.createElement("div");
+  layer.className = "confetti-burst";
+  layer.setAttribute("aria-hidden", "true");
+  document.body.append(layer);
+  launchConfetti(layer, ["gold", "leaf", "deep", "blush"]);
+  setTimeout(() => layer.remove(), 5600);
+}
+
 // Celebrations that came while another one was on screen; they follow one after another.
 const waitingCelebrations = [];
 
+let celebratedWaiters = [];
+
+// Resolves when no celebration is on screen or waiting.
+export function whenCelebrated() {
+  if (!$("#celebrate-dialog").open && !waitingCelebrations.length) return Promise.resolve();
+  return new Promise((resolve) => celebratedWaiters.push(resolve));
+}
+
+function showNextCelebration() {
+  if ($("#celebrate-dialog").open) return;
+  const next = waitingCelebrations.shift();
+  if (next) return showCelebration(next);
+  const waiters = celebratedWaiters;
+  celebratedWaiters = [];
+  waiters.forEach((resolve) => resolve());
+}
+
 function showCelebration({ kind, eyebrow, badge, title, message }) {
   const dialog = $("#celebrate-dialog");
-  if (dialog.open) {
+  // Reading mode and the book on its way to the shelf are not covered; the celebration comes after them.
+  if (dialog.open || isReadingOpen() || isReadingClosing()) {
     waitingCelebrations.push({ kind, eyebrow, badge, title, message });
+    if (!dialog.open) void whenReadingClosed().then(showNextCelebration);
     return;
   }
   dialog.dataset.kind = kind;
@@ -68,6 +97,8 @@ function showCelebration({ kind, eyebrow, badge, title, message }) {
   if (navigator.vibrate) navigator.vibrate([40, 60, 90]);
   $("#celebrate-close").focus();
 }
+
+export const isStreakMilestone = (days) => Boolean(STREAK_MILESTONES[days]);
 
 export function celebrateStreak(days, newRecord) {
   const milestone = STREAK_MILESTONES[days];
@@ -110,7 +141,6 @@ export function setupCelebration() {
 
   $("#celebrate-dialog").addEventListener("close", () => {
     $("#celebrate-confetti").innerHTML = "";
-    const next = waitingCelebrations.shift();
-    if (next) setTimeout(() => showCelebration(next), 250);
+    setTimeout(showNextCelebration, 250);
   });
 }

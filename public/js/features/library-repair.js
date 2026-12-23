@@ -1,17 +1,20 @@
 // Recovery of lost books and merging of duplicate books.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import {
-  currentAccount, demoMode, recoveringBooks, selectedBookId, setRecoveringBooks, setSelectedBookId, timer
-} from "../core/state.js";
-import { showToast } from "../core/toast.js";
-import { askConfirm } from "../core/dialogs.js";
-import { bookTime } from "../core/book-model.js";
-import { createLocalId, normalizeLocalDuplicateText, renderDriveSyncRow } from "../core/offline-queue.js";
-import { commitLocalLibrary, DRIVE_FILES, driveFetch, driveMode, localLibrary, saveLocalLibrary } from "../core/drive-sync.js";
 import { api } from "../core/api.js";
-import { persistTimer } from "./reading-timer.js";
-import { featuredBookId, setFeaturedBookId } from "./now-reading.js";
+import { bookTime } from "../core/book-model.js";
+import { askConfirm } from "../core/dialogs.js";
+import { $ } from "../core/dom.js";
+import { driveMode, localLibrary } from "../core/drive-state.js";
+import { commitLocalLibrary, DRIVE_FILES, driveFetch, saveLocalLibrary } from "../core/drive-sync.js";
+import { createLocalId, normalizeLocalDuplicateText } from "../core/local-book.js";
+import {
+  currentAccount, demoMode, featuredBookId, recoveringBooks, selectedBookId, setFeaturedBookId, setRecoveringBooks,
+  setSelectedBookId, timer
+} from "../core/state.js";
+import { renderDriveSyncRow } from "../core/sync-status.js";
+import { showToast } from "../core/toast.js";
+import { persistTimer } from "./timer-sync.js";
 
 // ---- Recovery of books that vanished when books with the same ID were merged (move to Drive, December 2026) ----
 
@@ -288,4 +291,9 @@ export async function mergeDuplicateBooks(manual = false) {
   if (movedTo.has(featuredBookId)) setFeaturedBookId(movedTo.get(featuredBookId));
   await commitLocalLibrary();
   showToast(`Zlúčené knihy: ${replacement.size}.`, "ok");
+}
+
+// Runs once at start-up, called from app/main.js: listeners and first values.
+export function setupLibraryRepair() {
+  $("#drive-recover").addEventListener("click", () => { void recoverLostBooks(true).then(() => repairCompletionDates(true)); });
 }

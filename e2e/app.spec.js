@@ -324,24 +324,115 @@ test("a reader can use an own photo instead of the one from the Google account",
   await expect(page.locator("#profile-photo-remove")).toBeHidden();
 });
 
-test("ten colour themes are offered and a new one recolours the app", async ({ page }) => {
+test("eight colour themes fit the dialog, each with its name, and a new one recolours the app", async ({ page }) => {
   await openDemo(page);
   await page.locator("#profile-button").click();
-  await expect(page.locator("#theme-swatches .theme-swatch")).toHaveCount(11);
+  await expect(page.locator("#theme-swatches .theme-swatch")).toHaveCount(8);
+  // Nothing sticks out of the dialog and no name is covered (the row of circles used to run over its label).
+  const fits = await page.locator("#profile-dialog").evaluate((dialog) => {
+    const box = dialog.getBoundingClientRect();
+    return [...dialog.querySelectorAll(".theme-swatch, [data-mode-choice]")].every((item) => {
+      const place = item.getBoundingClientRect();
+      return place.left >= box.left && place.right <= box.right;
+    }) && [...dialog.querySelectorAll(".profile-content, .profile-panel")].every((part) => part.scrollWidth <= part.clientWidth + 1);
+  });
+  expect(fits).toBe(true);
   const before = await page.locator(".nav").evaluate((nav) => getComputedStyle(nav, "::before").backgroundColor);
-  await page.locator('[data-theme-choice="teal"]').click();
-  await expect(page.locator("#theme-name")).toHaveText("Tyrkys");
+  await page.locator('[data-theme-choice="lavender"]').click();
+  await expect(page.locator("#theme-name")).toHaveText("Levanduľa");
   expect(await page.locator(".nav").evaluate((nav) => getComputedStyle(nav, "::before").backgroundColor)).not.toBe(before);
 });
 
-test("statistics tell more from less: author bars by reading time, months of the year by reading days", async ({ page }) => {
+test("on a phone the rows of the profile leave no empty space and the themes fit", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await openDemo(page);
+  await page.locator("#profile-button").click();
+  await expect(page.locator(".theme-swatch").first()).toBeVisible();
+  const rows = await page.locator("#profile-dialog .profile-row").evaluateAll((items) => items.filter((row) => row.offsetHeight).map((row) => {
+    const copy = row.querySelector(".profile-row-copy");
+    const text = [...(copy ? copy.children : [])].reduce((sum, part) => sum + part.getBoundingClientRect().height, 0);
+    return copy ? copy.getBoundingClientRect().height - text : 0;
+  }));
+  expect(rows.length).toBeGreaterThan(3);
+  expect(Math.max(...rows)).toBeLessThan(24);
+  const swatches = await page.locator(".theme-swatch").evaluateAll((items) => items.every((item) => item.getBoundingClientRect().right <= innerWidth && item.scrollWidth <= item.clientWidth + 1));
+  expect(swatches).toBe(true);
+});
+
+test("text is readable in every theme, light and dark", async ({ page }) => {
+  await openDemo(page);
+  const problems = [];
+  for (const mode of ["light", "dark"]) {
+    for (const theme of ["forest", "ocean", "lavender", "rose", "terracotta", "graphite", "library", "midnight"]) {
+      await page.evaluate(([nextMode, nextTheme]) => {
+        localStorage.setItem("tycitaj-mode", nextMode);
+        localStorage.setItem("tycitaj-theme", nextTheme);
+      }, [mode, theme]);
+      await page.reload();
+      await page.locator("#demo-start").click();
+      await expect(page.locator(".nav")).toBeVisible();
+      problems.push(...await page.evaluate((name) => {
+        const style = getComputedStyle(document.documentElement);
+        const light = (token) => {
+          const hex = style.getPropertyValue(token).trim();
+          const part = (at) => { const value = parseInt(hex.slice(at, at + 2), 16) / 255; return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4; };
+          return 0.2126 * part(1) + 0.7152 * part(3) + 0.0722 * part(5);
+        };
+        const pairs = [["--t-242822", "--b-f5f2eb", 7], ["--t-242822", "--b-fffefa", 7], ["--t-5d6257", "--b-fffefa", 4.5], ["--t-49624d", "--b-fffefa", 4.5],
+          ["--t-49624d", "--b-f5f2eb", 4.5], ["--t-ffffff", "--b-49624d", 4.5], ["--t-405d44", "--b-e2ebdd", 4.5], ["--t-7f5b1b", "--b-f6e7c6", 4.5]];
+        return pairs.map(([text, back, least]) => {
+          const [high, low] = [light(text), light(back)].sort((a, b) => b - a);
+          return [`${name} ${text} on ${back}`, (high + 0.05) / (low + 0.05), least];
+        }).filter(([, ratio, least]) => ratio < least).map(([what, ratio]) => `${what}: ${ratio.toFixed(2)}`);
+      }, `${mode} ${theme}`));
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
+test("the statistics keep every number and nothing sticks out, on a phone and on a wide screen", async ({ page }) => {
+  const errors = await openDemo(page);
+  await openView(page, "stats");
+  for (const [width, period] of [[360, "month"], [360, "all"], [1280, "month"], [1280, "year"]]) {
+    await page.setViewportSize({ width, height: 860 });
+    await page.locator(`[data-stats-period="${period}"]`).click();
+    const tiles = page.locator("#reading-stats-grid .reading-stat");
+    await expect(tiles).toHaveCount(8);
+    await expect(page.locator("#reading-stats-grid .reading-stat-value")).toHaveCount(8);
+    // The grid is full: the tiles leave no hole and end on one line.
+    const grid = await page.locator("#reading-stats-grid").evaluate((element) => {
+      const gap = parseFloat(getComputedStyle(element).columnGap);
+      const own = element.getBoundingClientRect();
+      const area = [...element.children].reduce((sum, item) => sum + (item.offsetWidth + gap) * (item.offsetHeight + gap), 0);
+      return area / ((own.width + gap) * (own.height + gap));
+    });
+    expect(Math.abs(grid - 1)).toBeLessThan(0.02);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const cut = await page.locator(".reading-stat-value, .reading-stat-note, .stats-record strong, .stats-place strong").evaluateAll((items) => items.filter((item) => item.scrollWidth > item.clientWidth + 1 && item.clientWidth).map((item) => item.textContent));
+    expect(cut).toEqual([]);
+  }
+  await page.locator('[data-stat-detail="pages"]').click();
+  await expect(page.locator("#stats-detail-dialog")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("every finished book lies on the pile of its month and has a place on the shelf of the challenge", async ({ page }) => {
+  await openDemo(page);
+  await openView(page, "stats");
+  const count = Number(await page.locator("#reading-challenge-count").textContent());
+  await expect(page.locator("#reading-challenge-shelf i:not(.is-free)")).toHaveCount(await page.locator(".stats-pile i").count());
+  await expect(page.locator("#reading-challenge-shelf i")).toHaveCount(24);
+  expect(count).toBeGreaterThan(0);
+});
+
+test("statistics tell more from less: the podium by reading time, months of the year by reading days", async ({ page }) => {
   await openDemo(page);
   await openView(page, "stats");
   await page.locator('[data-stats-period="year"]').click();
-  const bars = await page.locator("#stats-authors .stats-rank-track span").evaluateAll((items) => items.map((item) => item.getBoundingClientRect().width));
+  const bars = await page.locator("#stats-authors .stats-step-block").evaluateAll((items) => items.map((item) => item.offsetHeight));
   expect(bars.length).toBeGreaterThan(2);
-  // Every author here has one book; the bars still differ, because the time spent with them differs.
-  expect(new Set(bars.map((width) => Math.round(width))).size).toBeGreaterThan(1);
+  // Every author here has one book; the steps still differ, because the time spent with them differs.
+  expect(new Set(bars).size).toBeGreaterThan(1);
   const months = await page.locator('.cal-year button:not([data-level="0"])').evaluateAll((items) => items.map((item) => [item.querySelector("small").textContent, getComputedStyle(item).backgroundColor]));
   const shades = new Map(months);
   // As many shades as there are different numbers of days.

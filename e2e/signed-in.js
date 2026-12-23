@@ -146,6 +146,7 @@ async function signIn(page, { drive = createDrive(sampleLibrary()), user = {}, s
       return json(route, share, 201);
     }
     if (path === "/api/martinus-sync") return json(route, { running: false });
+    if (path === "/api/lookup/series") return json(route, state.series || {});
     if (path === "/api/catalog/books") return json(route, { ok: true });
     if (path === "/api/auth/logout") return json(route, { ok: true });
     return json(route, { error: `not played by the test: ${method} ${path}` }, 501);

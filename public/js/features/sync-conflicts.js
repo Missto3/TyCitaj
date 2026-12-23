@@ -1,15 +1,14 @@
 // Dialog for conflicts between the device and the server.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { loadBooks } from "../core/actions.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { syncConflictDialog } from "../core/elements.js";
+import { readOfflineBooks } from "../core/offline-cache.js";
+import { clearOperationConflict, replaceBookInList, setLocalBooks, syncPendingChanges } from "../core/offline-queue.js";
 import { books, currentAccount, offlineStorageAvailable, offlineStore } from "../core/state.js";
+import { getPendingChanges, updateSyncStatus } from "../core/sync-status.js";
 import { showToast } from "../core/toast.js";
-import {
-  clearOperationConflict, getPendingChanges, readOfflineBooks, replaceBookInList, setLocalBooks, syncPendingChanges,
-  updateSyncStatus
-} from "../core/offline-queue.js";
-import { loadBooks } from "../app/render.js";
 
 function syncConflictSummary(book) {
   if (!book) return "Táto kniha už na serveri neexistuje.";

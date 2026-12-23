@@ -1,21 +1,24 @@
 // Library stored on the device and synced to the user's Google Drive.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import {
+  adoptRemoteTimer, finishLegacyMigration, loadBooks, noteServerTime, refreshShelfLook, render, renderAccountName
+} from "./actions.js";
+import { bookGenres, bookTime } from "./book-model.js";
 import { $ } from "./dom.js";
 import {
-  currentAccount, offlineStorageAvailable, offlineStore, setBooks, setCustomShelves, setShelvesLoaded, timer
-} from "./state.js";
-import { showToast } from "./toast.js";
-import { bookGenres, bookTime } from "./book-model.js";
+  driveLastSyncAt, driveMode, driveStatus, driveSyncRunning, localLibrary, setDriveError, setDriveLastSyncAt,
+  setDriveStatus, setDriveSyncRunning
+} from "./drive-state.js";
+import { createLocalId, findLocalDuplicate, makeLocalBook, parseBookPayload } from "./local-book.js";
+import { cacheOfflineValue, offlineCacheKey, readOfflineCache } from "./offline-cache.js";
+import { setLocalBooks, syncPendingChanges } from "./offline-queue.js";
 import {
-  cacheOfflineValue, createLocalId, findLocalDuplicate, getPendingChanges, makeLocalBook, offlineCacheKey, parseBookPayload,
-  readOfflineCache, renderDriveSyncRow, setLocalBooks, syncPendingChanges, updateSyncStatus
-} from "./offline-queue.js";
-import { api } from "./api.js";
-import { renderAccountName } from "../features/account.js";
-import { mergeDuplicateBooks, recoverLostBooks, repairCompletionDates, sameBookIdentity } from "../features/library-repair.js";
-import { adoptRemoteTimer, noteServerTime } from "../features/reading-timer.js";
-import { render } from "../app/render.js";
+  currentAccount, offlineStorageAvailable, offlineStore, setBooks, setCustomShelves, setSyncLastError, timer
+} from "./state.js";
+import { getPendingChanges, renderDriveSyncRow, updateSyncStatus } from "./sync-status.js";
+import { applySyncedSettings, offerDeviceSettings } from "./synced-settings.js";
+import { showToast } from "./toast.js";
 
 // ---- Library in the device and on the user's Google Drive ----
 // The library (books, shelves, timer) is stored in the device (IndexedDB) and synced with the file
@@ -25,23 +28,11 @@ export const DRIVE_FILES = "https://www.googleapis.com/drive/v3/files";
 
 const DRIVE_UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
 
-export let driveMode = false;
-
-export let localLibrary = null;
-
 let driveToken = null;
-
-export let driveStatus = "";
-
-export let driveError = "";
-
-export let driveSyncRunning = null;
 
 let driveSyncAgain = false;
 
 let driveSyncTimer = 0;
-
-export let driveLastSyncAt = 0;
 
 let catalogQueue = new Map();
 
@@ -49,8 +40,8 @@ let catalogTimer = 0;
 
 class DriveAuthError extends Error {}
 
-function emptyLocalLibrary() {
-  return { version: 2, books: [], deleted: {}, shelves: [], shelvesUpdatedAt: "", timer: null, profile: null, changeSeq: 0, syncedSeq: 0, driveFileId: "", driveFolderId: "", driveVersion: "", migrated: false, legacyCleanup: false };
+export function emptyLocalLibrary() {
+  return { version: 2, books: [], deleted: {}, shelves: [], shelvesUpdatedAt: "", timer: null, profile: null, settings: {}, changeSeq: 0, syncedSeq: 0, driveFileId: "", driveFolderId: "", driveVersion: "", migrated: false, legacyCleanup: false };
 }
 
 export async function readLocalLibrary(email) {
@@ -105,6 +96,14 @@ export async function commitLocalLibrary(changedBooks = []) {
   setLocalBooks(localLibrary.books);
   scheduleDriveSync();
   if (changedBooks.length) queueCatalogContribution(changedBooks);
+  await updateSyncStatus();
+}
+
+// A setting changed, not the books: saved and synced without drawing the whole app again.
+export async function commitLibrarySettings() {
+  localLibrary.changeSeq += 1;
+  await saveLocalLibrary();
+  scheduleDriveSync();
   await updateSyncStatus();
 }
 
@@ -308,7 +307,8 @@ function driveLibraryContent() {
     shelves: localLibrary.shelves,
     shelvesUpdatedAt: localLibrary.shelvesUpdatedAt,
     timer: localLibrary.timer,
-    profile: localLibrary.profile || null
+    profile: localLibrary.profile || null,
+    settings: localLibrary.settings || {}
   };
 }
 
@@ -342,7 +342,7 @@ async function uploadDriveLibrary() {
 
 // Two different books with the same ID must not merge into one. The second gets a derived ID
 // (id-2, id-3…) that comes out the same on every device, so the sync does not double it.
-function uniqueBookIds(list) {
+export function uniqueBookIds(list) {
   const all = new Set();
   for (const book of Array.isArray(list) ? list : []) if (book && book.id) all.add(book.id);
   const seen = new Set();
@@ -387,7 +387,13 @@ function mergeLibraries(local, remote) {
   const localProfile = local.profile && typeof local.profile === "object" ? local.profile : null;
   const remoteProfile = remote.profile && typeof remote.profile === "object" ? remote.profile : null;
   const profile = remoteProfile && String(remoteProfile.updatedAt || "") > String((localProfile && localProfile.updatedAt) || "") ? remoteProfile : localProfile;
+  // Settings (the look of the shelves): the newer change wins, each setting by itself.
+  const settings = { ...local.settings };
+  for (const [name, entry] of Object.entries(remote.settings && typeof remote.settings === "object" ? remote.settings : {})) {
+    if (entry && String(entry.updatedAt || "") > String((settings[name] && settings[name].updatedAt) || "")) settings[name] = entry;
+  }
   return {
+    settings,
     profile,
     books,
     deleted,
@@ -403,7 +409,8 @@ function libraryFingerprint(library) {
     Object.keys(library.deleted || {}).sort(),
     library.shelvesUpdatedAt || "",
     Number(library.timer && library.timer.updatedAt) || 0,
-    (library.profile && library.profile.updatedAt) || ""
+    (library.profile && library.profile.updatedAt) || "",
+    Object.entries(library.settings || {}).map(([name, entry]) => `${name}@${(entry && entry.updatedAt) || ""}`).sort()
   ]);
 }
 
@@ -419,7 +426,7 @@ export async function driveSync() {
   }
   const email = currentAccount.email;
   setTimeout(renderDriveSyncRow, 0);
-  driveSyncRunning = (async () => {
+  const running = (async () => {
     try {
       const fileId = await locateDriveFile();
       let remote = null;
@@ -433,6 +440,7 @@ export async function driveSync() {
       const before = libraryFingerprint(localLibrary);
       const previousTimer = Number(localLibrary.timer && localLibrary.timer.updatedAt) || 0;
       if (remote) Object.assign(localLibrary, mergeLibraries(localLibrary, remote));
+      offerDeviceSettings();
       const changedHere = remote && libraryFingerprint(localLibrary) !== before;
       const needsUpload = !localLibrary.driveFileId || localLibrary.changeSeq !== localLibrary.syncedSeq ||
         (remote && libraryFingerprint(localLibrary) !== libraryFingerprint(remote));
@@ -443,14 +451,15 @@ export async function driveSync() {
         localLibrary.syncedSeq = uploadedSeq;
       }
       localLibrary.driveVersion = version || "";
-      driveLastSyncAt = Date.now();
+      setDriveLastSyncAt(Date.now());
       localLibrary.lastSyncAt = driveLastSyncAt;
-      driveStatus = "";
-      driveError = "";
+      setDriveStatus("");
+      setDriveError("");
       await saveLocalLibrary();
       if (changedHere) {
         setLocalBooks(localLibrary.books);
         setCustomShelves(localLibrary.shelves);
+        if (applySyncedSettings()) refreshShelfLook();
         render();
         renderAccountName();
         const remoteTimer = localLibrary.timer;
@@ -460,11 +469,11 @@ export async function driveSync() {
       }
       if (localLibrary.legacyCleanup && localLibrary.changeSeq === localLibrary.syncedSeq) await finishLegacyMigration();
     } catch (error) {
-      driveStatus = error instanceof DriveAuthError ? "auth" : "error";
-      driveError = error.message;
+      setDriveStatus(error instanceof DriveAuthError ? "auth" : "error");
+      setDriveError(error.message);
       console.warn("Synchronizácia s Google Drive zlyhala.", error);
     } finally {
-      driveSyncRunning = null;
+      setDriveSyncRunning(null);
       await updateSyncStatus();
       if (driveSyncAgain || (driveStatus === "" && localLibrary && localLibrary.changeSeq !== localLibrary.syncedSeq)) {
         driveSyncAgain = false;
@@ -472,94 +481,8 @@ export async function driveSync() {
       }
     }
   })();
-  return driveSyncRunning;
-}
-
-// First opening after the move to Drive: the library from the server (and changes still waiting to be sent)
-// moves into the device; after a successful upload to Drive the server deletes it.
-async function migrateLegacyLibrary(email) {
-  try {
-    await syncPendingChanges(email);
-  } catch (error) {
-    console.warn("Čakajúce zmeny sa nepodarilo odoslať na server.", error);
-  }
-  let legacy;
-  try {
-    legacy = await api("/api/legacy-library");
-  } catch (error) {
-    console.warn("Knižnicu zo servera sa nepodarilo prevziať, skúsi sa to pri ďalšom otvorení.", error);
-    return;
-  }
-  const pending = await getPendingChanges(email).catch(() => []);
-  const byId = new Map(localLibrary.books.map((book) => [book.id, book]));
-  if (!legacy.migrated) {
-    for (const book of uniqueBookIds(legacy.books).books) {
-      const mine = byId.get(book.id);
-      if (!mine && localLibrary.books.some((item) => sameBookIdentity(item, book))) continue;
-      if (!mine || bookTime(book) > bookTime(mine)) byId.set(book.id, book);
-    }
-  }
-  const now = new Date().toISOString();
-  for (const item of pending) {
-    if (item.method === "DELETE") {
-      byId.delete(item.bookId);
-      localLibrary.deleted[item.bookId] = now;
-    } else if (item.book) {
-      byId.set(item.book.id, { ...item.book, updatedAt: now });
-    }
-  }
-  localLibrary.books = [...byId.values()];
-  if (!legacy.migrated) {
-    if (!localLibrary.shelves.length && Array.isArray(legacy.shelves) && legacy.shelves.length) {
-      localLibrary.shelves = legacy.shelves;
-      localLibrary.shelvesUpdatedAt = now;
-    }
-    if (legacy.timer && (Number(legacy.timer.updatedAt) || 0) > (Number(localLibrary.timer && localLibrary.timer.updatedAt) || 0)) {
-      localLibrary.timer = legacy.timer;
-    }
-    localLibrary.legacyCleanup = true;
-  } else {
-    localLibrary.migrated = true;
-  }
-  localLibrary.changeSeq += 1;
-  await saveLocalLibrary();
-  for (const item of pending) await offlineStore.deleteOutbox(item.key).catch(() => {});
-  await offlineStore.deleteCache(offlineCacheKey("books", email)).catch(() => {});
-}
-
-async function finishLegacyMigration() {
-  try {
-    await api("/api/legacy-library/done", { method: "POST" });
-    localLibrary.legacyCleanup = false;
-    localLibrary.migrated = true;
-    await saveLocalLibrary();
-  } catch (error) {
-    console.warn("Server zatiaľ nepotvrdil zmazanie starej knižnice.", error);
-  }
-}
-
-export async function openDriveLibrary() {
-  const email = currentAccount.email;
-  // After a reconnect the library stays in memory (a sync may be running in it).
-  if (!localLibrary || localLibrary.email !== email) localLibrary = { ...(await readLocalLibrary(email) || emptyLocalLibrary()), email };
-  if (!localLibrary.migrated && !localLibrary.legacyCleanup) await migrateLegacyLibrary(email);
-  const repaired = uniqueBookIds(localLibrary.books);
-  if (repaired.changed) {
-    localLibrary.books = repaired.books;
-    localLibrary.changeSeq += 1;
-    await saveLocalLibrary();
-    console.warn(`Knižnica: opravených ${repaired.changed} kníh s rovnakým ID.`);
-  }
-  setLocalBooks(localLibrary.books);
-  setCustomShelves(localLibrary.shelves);
-  setShelvesLoaded(true);
-  render();
-  // New device: wait for the library from Drive. Otherwise show it at once and sync in the background.
-  const syncing = driveSync();
-  if (!localLibrary.books.length || !localLibrary.driveVersion) await syncing;
-  // After the sync, check once whether books went missing through older bugs (backup on the server, history on Drive).
-  Promise.resolve(syncing).then(() => recoverLostBooks()).then(() => mergeDuplicateBooks()).then(() => repairCompletionDates())
-    .catch((error) => console.warn("Kontrola chýbajúcich alebo duplicitných kníh zlyhala.", error));
+  setDriveSyncRunning(running);
+  return running;
 }
 
 function requestDriveAccess() {
@@ -573,19 +496,6 @@ function requestDriveAccess() {
   window.location.href = "/auth/google?consent=1";
 }
 
-// An imported variable is read-only: other files change these through the functions below.
-export function setDriveStatus(value) {
-  driveStatus = value;
-}
-
-export function setDriveMode(value) {
-  driveMode = value;
-}
-
-export function setLocalLibrary(value) {
-  localLibrary = value;
-}
-
 export function setDriveToken(value) {
   driveToken = value;
 }
@@ -596,14 +506,38 @@ export function setupDriveSync() {
 
   $("#drive-allow").addEventListener("click", requestDriveAccess);
 
+  $("#sync-retry").addEventListener("click", async () => {
+    if (driveMode) {
+      setDriveStatus("");
+      await driveSync();
+      return;
+    }
+    try {
+      const pending = await getPendingChanges();
+      if (pending.some((item) => item.error && /prihlás|session|reláci/i.test(item.error))) {
+        window.location.href = "/auth/google";
+        return;
+      }
+      for (const item of pending) {
+        if (item.error) {
+          delete item.error;
+          await offlineStore.putOutbox(item);
+        }
+      }
+      setSyncLastError("");
+      await syncPendingChanges();
+      await loadBooks();
+    } catch (error) {
+      showToast(`Synchronizáciu sa nepodarilo spustiť: ${error.message}`);
+    }
+  });
+
   $("#drive-sync-now").addEventListener("click", async () => {
-    driveStatus = "";
-    driveLastSyncAt = 0;
+    setDriveStatus("");
+    setDriveLastSyncAt(0);
     await driveSync();
     if (driveStatus === "") showToast("Knižnica je synchronizovaná s Google Drive.");
   });
-
-  $("#drive-recover").addEventListener("click", () => { void recoverLostBooks(true).then(() => repairCompletionDates(true)); });
 
   window.addEventListener("online", () => { if (driveMode) scheduleDriveSync(500); });
 }

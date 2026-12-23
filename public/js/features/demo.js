@@ -3,8 +3,8 @@
 
 import { $ } from "../core/dom.js";
 import { translateUi } from "../core/i18n.js";
+import { createLocalId } from "../core/local-book.js";
 import { setDemoMode, setOfflineStorageAvailable } from "../core/state.js";
-import { createLocalId } from "../core/offline-queue.js";
 import { initializeAuth } from "./account.js";
 
 // ---- Demo without sign-in: a made-up library and a server simulated in the browser ----
@@ -37,16 +37,19 @@ function demoLibrary() {
   const reading = sessions(13, 0, 18);
   const finished = sessions(40, 22, 16);
   const trip = sessions(20, 16, 16);
+  const empyreum = { series: "Empyreum", seriesVolumes: [
+    { number: 1, title: "Štvrté krídlo" }, { number: 2, title: "Železný plameň" }, { number: 3, title: "Ónyxová smršť" }, { number: 3.5, title: "Kresanie" }
+  ] };
   // Books from the TyCitaj library (bibliographic data only); reading and loans are made up.
   return [
     book("duna", { title: "Duna", author: "Frank Herbert", isbn: "9788026917434", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1633968969i/59317367.jpg", status: "Čítam", totalPages: 640, currentPage: reading[reading.length - 1].page, sessions: reading, genres: ["Beletria", "Sci-fi a fantasy"], format: "Pevná väzba" }),
     book("do-polnoci-doma", { title: "Do polnoci doma", author: "T.M. Logan", isbn: "9788022213844", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1675426312i/96269617.jpg", status: "Čítam", totalPages: 416, currentPage: trip[trip.length - 1].page, sessions: trip, genres: ["Beletria", "Detektívky, trilery a horory"], format: "Pevná väzba", ownership: "Požičané", loanFrom: "Zuzka", loanDate: dueIn(-21), loanDue: dueIn(2) }),
     book("harry-potter", { title: "Harry Potter a Kameň mudrcov", author: "J.K. Rowling", isbn: "9788071189718", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1306825456i/11502420.jpg", status: "Prečítané", totalPages: 320, currentPage: 320, sessions: finished.map((entry, index, list) => index === list.length - 1 ? { ...entry, page: 320 } : entry), completedAt: iso(22), rating: 5, genres: ["Pre deti a mládež", "Sci-fi, fantasy a komiksy"], format: "Pevná väzba" }),
-    book("stvrte-kridlo", { title: "Štvrté krídlo", author: "Rebecca Yarros", isbn: "9788055194288", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1719227587i/215173496.jpg", status: "Prečítané", totalPages: 560, currentPage: 560, completedAt: iso(75), rating: 5, genres: ["Beletria", "Sci-fi a fantasy"], format: "Pevná väzba", createdAt: iso(120) }),
+    book("stvrte-kridlo", { ...empyreum, seriesNumber: 1, title: "Štvrté krídlo", author: "Rebecca Yarros", isbn: "9788055194288", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1719227587i/215173496.jpg", status: "Prečítané", totalPages: 560, currentPage: 560, completedAt: iso(75), rating: 5, genres: ["Beletria", "Sci-fi a fantasy"], format: "Pevná väzba", createdAt: iso(120) }),
     book("volanie-kukucky", { title: "Volanie kukučky", author: "Robert Galbraith", isbn: "9788025902592", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1389979595i/20565610.jpg", status: "Prečítané", totalPages: 448, currentPage: 448, completedAt: iso(95), rating: 4, genres: ["Beletria", "Detektívky, trilery a horory"], format: "Pevná väzba", createdAt: iso(150), lentOut: true, lentTo: "Peter", lentDate: dueIn(-10), lentDue: dueIn(12) }),
     book("mucha", { title: "Mucha", author: "Dominik Dán", isbn: "9788080858650", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1425031071i/8497650.jpg", status: "Prečítané", totalPages: 312, currentPage: 312, completedAt: iso(130), rating: 4, genres: ["Beletria", "Detektívky, trilery a horory"], format: "Pevná väzba", createdAt: iso(180) }),
     book("traja-kamarati", { title: "Traja kamaráti", author: "Erich Maria Remarque", isbn: "9788022019101", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1349089003i/16058072.jpg", status: "Pozastavené", totalPages: 490, currentPage: 142, genres: ["Beletria", "Spoločenská beletria"], format: "Pevná väzba" }),
-    book("zelezny-plamen", { title: "Železný plameň", author: "Rebecca Yarros", isbn: "9788055193922", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1719227332i/215173424.jpg", status: "Chcem čítať", totalPages: 784, genres: ["Beletria", "Sci-fi a fantasy"], format: "Pevná väzba" }),
+    book("zelezny-plamen", { ...empyreum, seriesNumber: 2, title: "Železný plameň", author: "Rebecca Yarros", isbn: "9788055193922", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1719227332i/215173424.jpg", status: "Chcem čítať", totalPages: 784, genres: ["Beletria", "Sci-fi a fantasy"], format: "Pevná väzba" }),
     book("hra-o-trony", { title: "Hra o tróny", author: "George R.R. Martin", isbn: "9788022207010", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1405080121i/22708493.jpg", status: "Chcem čítať", totalPages: 656, genres: ["Beletria", "Sci-fi a fantasy"], format: "Pevná väzba" }),
     book("krstny-otec", { title: "Krstný otec", author: "Mario Puzo", isbn: "9788055153490", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1495749979i/35225116.jpg", status: "Chcem čítať", totalPages: 472, genres: ["Beletria", "Detektívky, trilery a horory"] }),
     book("dievca-vo-vlaku", { title: "Dievča vo vlaku", author: "Paula Hawkins", isbn: "9788055624549", cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1473444569i/31930223.jpg", status: "Chcem čítať", totalPages: 320, genres: ["Beletria", "Detektívky, trilery a horory"], format: "E-kniha", ownership: "Nevlastním" }),

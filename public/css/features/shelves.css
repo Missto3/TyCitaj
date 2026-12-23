@@ -1,16 +1,18 @@
 /* Shelf tab: heading, chips, search, shelf dialog and book picker. See docs/ARCHITECTURE.md. */
 
 .shelf-toolbar { display: grid; gap: 11px; margin-bottom: 17px; }
+/* The order of the open shelf and the button for picking more books. */
+.shelf-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; }
+.shelf-sort { display: flex; min-width: 0; align-items: center; gap: 10px; color: var(--t-81847b); font-size: 13px; font-weight: 600; }
+.shelf-sort .dd { min-width: 190px; }
 .shelf-search-label { display: block; margin-bottom: 6px; color: var(--t-5d6158); font-size: 11px; font-weight: 600; }
 .shelf-search-row { display: flex; min-width: 0; gap: 7px; }
 .shelf-scan-button { display: grid; width: 40px; min-width: 40px; height: 38px; place-items: center; border: 1px solid var(--l-e9e6de); border-radius: 9px; background: var(--b-fffefa); color: var(--t-49624d); }
 .shelf-scan-button:hover { border-color: var(--l-b7c1b2); background: var(--b-f7f8f4); }
 .shelf-scan-button svg, .scan-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
 .shelf-filter-area { display: grid; min-width: 0; gap: 6px; }
-.shelf-filter-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 @media (max-width: 600px) {
   .shelf-search-row { min-height: 38px; }
-  .shelf-filter-bar { gap: 4px; }
 }
 /* Shelf: more filters under the three dots */
 .shelf-more { padding: 0 13px; }
@@ -67,7 +69,6 @@
 .shelf-picker-add-row { display: flex; gap: 8px; }
 .shelf-picker-add-row input { min-width: 0; flex: 1 1 auto; }
 .shelf-picker-add-row .button { flex: 0 0 auto; }
-.shelf-picker-section { margin: 4px 0 0; color: var(--t-81847b); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 /* Custom shelf: a cosy header as a card and one button for adding books. */
 .shelf-heading.is-custom-shelf { padding: 16px 18px; border: 1px solid var(--l-e9e6de); border-radius: 18px; background: linear-gradient(135deg, var(--b-fffefa), var(--b-eaf0e6)); }
 .shelf-heading.is-custom-shelf .shelf-add { display: none; }
@@ -91,6 +92,10 @@
 /* Shelf: status chips */
 .shelf-chips { display: flex; gap: 8px; padding: 2px 2px 6px; overflow-x: auto; overscroll-behavior-x: contain; }
 .shelf-chip { display: inline-flex; min-height: 44px; flex: 0 0 auto; align-items: center; gap: 8px; padding: 0 15px; border: 1px solid var(--l-e9e6de); border-radius: 999px; background: var(--b-fffefa); color: var(--t-5d6257); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.shelf-chip { -webkit-touch-callout: none; user-select: none; }
+.shelf-chip.is-dragged { position: relative; z-index: 3; border: 2px solid var(--l-c99a3a); cursor: grabbing; transition: none; }
+.shelf-more-hint { margin: 0; color: var(--t-656a60); font-size: 13px; line-height: 1.5; }
+.shelf-more-hint button { min-height: 40px; padding: 0 6px; border: 0; background: transparent; color: var(--t-49624d); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .shelf-chip span { min-width: 22px; padding: 2px 6px; border-radius: 999px; background: var(--b-f0eee7); color: var(--t-6d6c60); font-size: 11px; text-align: center; }
 .shelf-chip[aria-pressed="true"] { border-color: var(--l-49624d); background: var(--b-49624d); color: var(--t-ffffff); }
 .shelf-chip[aria-pressed="true"] span { background: var(--b-ffffff2e); color: var(--t-ffffff); }
@@ -101,7 +106,7 @@
   .shelf-add { display: none; }
 }
 /* While a search is typed, the results come from the whole library and no shelf chip is the chosen one. */
-.search-scope { margin: 2px 0 0; color: var(--t-8a6420); font-size: 12px; font-weight: 700; }
+.search-scope { margin: 2px 0 0; color: var(--t-7f5b1b); font-size: 12px; font-weight: 700; }
 body.shelf-room #shelf-view .search-scope { color: var(--room-soft); }
 #shelf-view.is-searching .shelf-chip[aria-pressed="true"] { opacity: .55; }
 /* Buttons in the heading of a shelf on a phone (add, edit, share, covers or 3D, look): each is as wide as its words

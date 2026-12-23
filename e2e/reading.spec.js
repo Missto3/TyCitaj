@@ -194,3 +194,67 @@ test("the goal bell is as high as the switch next to it and its filled part as h
   expect(await height(".rs-goal-sound")).toBe(await height(".rs-goal-mode"));
   expect(await height(".rs-goal-sound", "::before")).toBe(await height(".rs-goal-mode", "::before"));
 });
+
+// Reads for a while and saves, moving the page forward by the given number of pages.
+async function readAndSave(page, minutes, pages) {
+  await openReadingScreen(page);
+  await setReadingMinutes(page, minutes);
+  await page.locator("#reading-screen-save").click();
+  await expect(page.locator("#end-page-dialog")).toBeVisible();
+  await dragRuler(page, "#end-page-ruler", pages * 10);
+  await page.locator("#end-page-form button[type=submit]").click();
+}
+
+test("the slip after reading shows pages, pace and streak, waits while held and goes with a tap", async ({ page }) => {
+  const errors = await openDemo(page);
+  await readAndSave(page, 20, 25);
+  const slip = page.locator(".session-slip");
+  await expect(slip).toBeVisible();
+  await expect(slip.locator(".session-slip-figures span").nth(0)).toHaveText("25strán");
+  await expect(slip.locator(".session-slip-figures span").nth(1)).toHaveText("75strán/h");
+  await expect(slip.locator(".session-slip-figures span").nth(2)).toContainText("v rade");
+  // Held longer than the slip would stay by itself.
+  await page.mouse.move(200, 200);
+  await page.mouse.down();
+  await page.waitForTimeout(6000);
+  await expect(slip).toBeVisible();
+  await page.mouse.up();
+  await page.mouse.click(200, 200);
+  await expect(slip).toHaveCount(0, { timeout: 3000 });
+  expect(errors).toEqual([]);
+});
+
+test("no pace is shown when it would be unreal", async ({ page }) => {
+  await openDemo(page);
+  // 60 pages in one minute: pages caught up later, not a pace.
+  await readAndSave(page, 1, 60);
+  const slip = page.locator(".session-slip");
+  await expect(slip).toBeVisible();
+  await expect(slip).toContainText("60");
+  await expect(slip).not.toContainText("strán/h");
+});
+
+test("a finished book without a rating asks how it was; later is one tap", async ({ page }) => {
+  const errors = await openDemo(page);
+  await openReadingScreen(page);
+  await setReadingMinutes(page, 30);
+  await page.locator("#reading-screen-save").click();
+  await page.locator("#end-page-all").click();
+  await page.locator(".session-slip").click();
+  await expect(page.locator("#celebrate-dialog")).toBeVisible();
+  while (await page.locator("#celebrate-dialog").isVisible()) {
+    await page.locator("#celebrate-close").click();
+    await page.waitForTimeout(500);
+  }
+  const dialog = page.locator("#rate-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(page.locator("#rate-save")).toBeDisabled();
+  const stars = await page.locator("#rate-slider").boundingBox();
+  await page.mouse.click(stars.x + stars.width * 0.7, stars.y + stars.height / 2);
+  await expect(page.locator("#rate-slider")).toHaveAttribute("aria-valuenow", "3.5");
+  await page.locator("#rate-note").fill("Dobré tempo.");
+  await page.locator("#rate-save").click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#toast")).toContainText("Hodnotenie je uložené");
+  expect(errors).toEqual([]);
+});

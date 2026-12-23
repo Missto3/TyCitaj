@@ -1,13 +1,13 @@
 // 3D book dialog.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { openBookDetails } from "../core/actions.js";
+import { isDarkMode } from "../core/appearance.js";
+import { starRow } from "../core/book-markup.js";
+import { progress } from "../core/book-model.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { books } from "../core/state.js";
-import { isDarkMode } from "../core/appearance.js";
-import { progress } from "../core/book-model.js";
-import { starRow } from "./ratings.js";
-import { spineCoverStyle, spineLabel } from "./shelf-3d.js";
-import { openBookDetails } from "./book-details.js";
+import { spineCoverStyle, spineLabel } from "./spine-style.js";
 
 // EAN-13 barcode from the ISBN (ISBN-10 is converted to 978…); without a valid ISBN nothing is drawn.
 function isbnBarcodeSvg(isbn) {

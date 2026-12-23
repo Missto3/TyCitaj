@@ -1,17 +1,16 @@
 // Star rating: display, drag input, external rating sources.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { loadBooks, openBookDetails, render } from "../core/actions.js";
+import { api } from "../core/api.js";
+import { starFillWidth, starIcon, starRow, starSvg } from "../core/book-markup.js";
+import { isMartinusUrl, martinusIsbn } from "../core/book-model.js";
 import { $, escapeHtml } from "../core/dom.js";
-import { uiLocale } from "../core/i18n.js";
+import { syncDropdown } from "../core/dropdown.js";
 import { bookDetailsDialog } from "../core/elements.js";
+import { uiLocale } from "../core/i18n.js";
 import { books } from "../core/state.js";
 import { showToast } from "../core/toast.js";
-import { syncDropdown } from "../core/dropdown.js";
-import { api } from "../core/api.js";
-import { martinusIsbn } from "./catalog-sync.js";
-import { openBookDetails } from "./book-details.js";
-import { isMartinusUrl } from "./book-form.js";
-import { loadBooks, render } from "../app/render.js";
 
 function bookRatingInfo(book, cache) {
   if (Number(book.rating) > 0) return { value: Number(book.rating), own: true };
@@ -27,29 +26,6 @@ export function cardRatingMarkup(book) {
   const value = Math.max(0, Math.min(5, Number(book.rating) || 0));
   const label = value ? value.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : "";
   return `<div class="card-rating is-own${value ? "" : " is-empty"}" title="${value ? "Moje hodnotenie" : "Zatiaľ bez môjho hodnotenia"}"><span class="rating-stars" aria-hidden="true">${starRow(value)}</span>${label ? `<strong>${escapeHtml(label)}</strong>` : ""}</div>`;
-}
-
-// A star as SVG. The filled part matches the area of the star, not the width of its box,
-// so 0.25, 0.5 and 0.75 can be told apart (with the ★ character a quarter fell almost into empty space).
-function starSvg(kind) {
-  return `<svg class="star-${kind}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.7 15 8.77 22.65 9.44 16.85 14.48 18.58 21.96 12 18 5.42 21.96 7.15 14.48 1.35 9.44 9 8.77Z"></path></svg>`;
-}
-
-// Fill width (in % of the star) for an area share of 0 to 1; the table goes by 0.05 for the shape in starSvg.
-function starFillWidth(fraction) {
-  const table = [0, 23, 27.9, 31, 34, 37.1, 40.2, 42.9, 45.4, 47.8, 50, 52.2, 54.5, 57.1, 59.8, 62.8, 65.9, 69, 72, 76.9, 100];
-  const value = Math.max(0, Math.min(1, Number(fraction) || 0)) * 20;
-  const index = Math.min(19, Math.floor(value));
-  const x = table[index] + (table[index + 1] - table[index]) * (value - index);
-  return `${Math.round(x * 10) / 10}%`;
-}
-
-function starIcon(fraction) {
-  return `<span class="star">${starSvg("empty")}<span class="star-fill" style="width:${starFillWidth(fraction)}">${starSvg("full")}</span></span>`;
-}
-
-export function starRow(value) {
-  return [1, 2, 3, 4, 5].map((star) => starIcon(value - star + 1)).join("");
 }
 
 // Rating by readers elsewhere: the user picks the source in the profile (Martinus, Google Books, Open Library).
@@ -132,10 +108,10 @@ function ratingFillWidths(value) {
   return [1, 2, 3, 4, 5].map((star) => starFillWidth(value - star + 1));
 }
 
-export function myRatingMarkup(book) {
+export function myRatingMarkup(book, id = "my-rating") {
   const rating = Number(book.rating) || 0;
   const stars = [1, 2, 3, 4, 5].map((star) => `<span class="rs-star" aria-hidden="true">${starIcon(rating - star + 1)}</span>`).join("");
-  return `<div class="bd-my-rating"><span class="bd-my-rating-title">Moje hodnotenie</span><div class="bd-rating-row"><div class="rating-slider" id="my-rating" role="slider" tabindex="0" aria-label="Moje hodnotenie knihy" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${rating}" aria-valuetext="${escapeHtml(ratingText(rating))}" data-rating="${rating}">${stars}</div><button class="bd-rating-clear" type="button" data-rating-clear${rating ? "" : " hidden"}>Zrušiť hodnotenie</button></div><span class="bd-rating-note" id="book-details-my-rating-label">${escapeHtml(ratingText(rating))}</span></div>`;
+  return `<div class="bd-my-rating"><span class="bd-my-rating-title">Moje hodnotenie</span><div class="bd-rating-row"><div class="rating-slider" id="${id}" role="slider" tabindex="0" aria-label="Moje hodnotenie knihy" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${rating}" aria-valuetext="${escapeHtml(ratingText(rating))}" data-rating="${rating}">${stars}</div><button class="bd-rating-clear" type="button" data-rating-clear${rating ? "" : " hidden"}>Zrušiť hodnotenie</button></div><span class="bd-rating-note">${escapeHtml(ratingText(rating))}</span></div>`;
 }
 
 // Rating preview while dragging (without saving).
@@ -145,7 +121,7 @@ function previewMyRating(slider, value) {
   });
   slider.setAttribute("aria-valuenow", String(value));
   slider.setAttribute("aria-valuetext", ratingText(value));
-  const label = $("#book-details-my-rating-label");
+  const label = slider.closest(".bd-my-rating").querySelector(".bd-rating-note");
   if (label) label.textContent = ratingText(value);
 }
 
@@ -193,12 +169,51 @@ let ratingKeyTimer = 0;
 
 const finishRatingDrag = (event, save) => {
   if (!ratingDrag || event.pointerId !== ratingDrag.pointerId) return;
-  const { slider, value, bookId } = ratingDrag;
+  const { slider, value, done } = ratingDrag;
   ratingDrag = null;
   slider.classList.remove("is-dragging");
-  if (save) void saveMyRating(bookId, value);
+  if (save) done(slider, value);
   else previewMyRating(slider, Number(slider.dataset.rating) || 0);
 };
+
+// Finger, mouse and keys for the stars drawn inside a container. done(slider, value) runs when the reader has chosen.
+export function bindRatingSlider(container, { done, keyDelay = 0 }) {
+  container.addEventListener("pointerdown", (event) => {
+    const slider = event.target.closest(".rating-slider");
+    if (!slider || (event.pointerType === "mouse" && event.button !== 0)) return;
+    ratingDrag = { slider, pointerId: event.pointerId, value: ratingFromPointer(slider, event.clientX), done };
+    slider.classList.add("is-dragging");
+    try { slider.setPointerCapture(event.pointerId); } catch { /* older browser */ }
+    previewMyRating(slider, ratingDrag.value);
+  });
+
+  container.addEventListener("pointermove", (event) => {
+    if (!ratingDrag || event.pointerId !== ratingDrag.pointerId) return;
+    const value = ratingFromPointer(ratingDrag.slider, event.clientX);
+    if (value === ratingDrag.value) return;
+    ratingDrag.value = value;
+    previewMyRating(ratingDrag.slider, value);
+    if (navigator.vibrate) navigator.vibrate(4);
+  });
+
+  container.addEventListener("pointerup", (event) => finishRatingDrag(event, true));
+
+  // Vertical scrolling of the window (pan-y) cancels the drag; the rating goes back to what it was.
+  container.addEventListener("pointercancel", (event) => finishRatingDrag(event, false));
+
+  container.addEventListener("keydown", (event) => {
+    const slider = event.target.closest(".rating-slider");
+    if (!slider) return;
+    const step = { ArrowRight: 0.25, ArrowUp: 0.25, ArrowLeft: -0.25, ArrowDown: -0.25 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const current = Number(slider.getAttribute("aria-valuenow")) || 0;
+    const value = Math.max(0, Math.min(5, current + step));
+    previewMyRating(slider, value);
+    clearTimeout(ratingKeyTimer);
+    ratingKeyTimer = setTimeout(() => done(slider, value), keyDelay);
+  });
+}
 
 // An imported variable is read-only: other files change these through the functions below.
 export function setShopLookup(value) {
@@ -217,41 +232,9 @@ export function setupRatings() {
     openlibrary: { name: "Open Library", mark: textMark("OL"), search: "https://openlibrary.org/search?q=", isbn: true }
   };
 
-  $("#book-details-content").addEventListener("pointerdown", (event) => {
-    const slider = event.target.closest(".rating-slider");
-    if (!slider || (event.pointerType === "mouse" && event.button !== 0)) return;
-    ratingDrag = { slider, pointerId: event.pointerId, value: ratingFromPointer(slider, event.clientX), bookId: $("#book-details-content").dataset.bookId };
-    slider.classList.add("is-dragging");
-    try { slider.setPointerCapture(event.pointerId); } catch { /* older browser */ }
-    previewMyRating(slider, ratingDrag.value);
-  });
-
-  $("#book-details-content").addEventListener("pointermove", (event) => {
-    if (!ratingDrag || event.pointerId !== ratingDrag.pointerId) return;
-    const value = ratingFromPointer(ratingDrag.slider, event.clientX);
-    if (value === ratingDrag.value) return;
-    ratingDrag.value = value;
-    previewMyRating(ratingDrag.slider, value);
-    if (navigator.vibrate) navigator.vibrate(4);
-  });
-
-  $("#book-details-content").addEventListener("pointerup", (event) => finishRatingDrag(event, true));
-
-  // Vertical scrolling of the window (pan-y) cancels the drag; the rating goes back to what it was.
-  $("#book-details-content").addEventListener("pointercancel", (event) => finishRatingDrag(event, false));
-
-  $("#book-details-content").addEventListener("keydown", (event) => {
-    const slider = event.target.closest(".rating-slider");
-    if (!slider) return;
-    const step = { ArrowRight: 0.25, ArrowUp: 0.25, ArrowLeft: -0.25, ArrowDown: -0.25 }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    const current = Number(slider.getAttribute("aria-valuenow")) || 0;
-    const value = Math.max(0, Math.min(5, current + step));
-    previewMyRating(slider, value);
-    clearTimeout(ratingKeyTimer);
-    const bookId = $("#book-details-content").dataset.bookId;
-    ratingKeyTimer = setTimeout(() => { void saveMyRating(bookId, value); }, 700);
+  bindRatingSlider($("#book-details-content"), {
+    done: (slider, value) => { void saveMyRating($("#book-details-content").dataset.bookId, value); },
+    keyDelay: 700
   });
 
   setBrandSources(brandSources);

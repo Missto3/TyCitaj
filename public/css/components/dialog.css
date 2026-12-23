@@ -93,7 +93,7 @@ dialog { border-radius: 22px; }
 .modal-close { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; font-size: 20px; }
 .timer-change-content, .import-confirm-content { font-size: 14px; }
 .timer-change-warning p, .import-confirm-content p { font-size: 14px; line-height: 1.55; }
-.timer-change-icon { border-radius: 50%; background: var(--b-f6e7c6); color: var(--t-8a6420); }
+.timer-change-icon { border-radius: 50%; background: var(--b-f6e7c6); color: var(--t-7f5b1b); }
 .timer-change-actions .button, .import-confirm-actions .button { min-height: 48px; }
 .timer-change-actions .button.danger, .import-confirm-actions .button.danger { border-color: var(--l-b5594b); background: var(--b-b5594b); color: var(--t-ffffff); }
 .timer-change-actions .button.danger:hover, .import-confirm-actions .button.danger:hover { border-color: var(--l-a04c3f); background: var(--b-a04c3f); }
@@ -101,7 +101,7 @@ dialog { border-radius: 22px; }
 dialog.confirm-dialog { width: min(420px, calc(100vw - 28px)); border: 1px solid var(--l-e3dccb); background: radial-gradient(ellipse at 100% 0, var(--b-e2ebdd) 0, transparent 52%), radial-gradient(ellipse at 0 100%, var(--b-f6e3d2) 0, transparent 48%), var(--b-fffefa); }
 .confirm-body { position: relative; padding: 30px 26px 8px; text-align: center; }
 .confirm-close { position: absolute; top: 12px; right: 12px; }
-.confirm-icon { display: grid; width: 60px; height: 60px; place-items: center; margin: 0 auto 14px; border-radius: 50%; background: var(--b-f6e7c6); color: var(--t-8a6420); font: 600 28px "Playfair Display", serif; }
+.confirm-icon { display: grid; width: 60px; height: 60px; place-items: center; margin: 0 auto 14px; border-radius: 50%; background: var(--b-f6e7c6); color: var(--t-7f5b1b); font: 600 28px "Playfair Display", serif; }
 .confirm-icon::before { content: "?"; }
 .confirm-dialog[data-tone="danger"] .confirm-icon { background: var(--b-f6dfd9); color: var(--t-a04c3f); }
 .confirm-dialog[data-tone="danger"] .confirm-icon::before { content: "!"; }

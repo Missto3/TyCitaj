@@ -48,7 +48,7 @@
 .timer-book-option.is-selected .timer-option-check { border-color: var(--l-49624d); background: var(--b-49624d); color: var(--t-ffffff); }
 .timer-picker-empty { padding: 26px 18px 32px; color: var(--t-81847b); font-size: 12px; text-align: center; }
 .timer-page-input { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-#timer-page-total { color: var(--t-81847b); font-variant-numeric: tabular-nums; }
+#timer-page-total { color: var(--t-81847b); --digits: tabular-nums lining-nums; }
 .timer-manual-entry { justify-self: end; padding-right: 4px; padding-left: 4px; }
 .timer { transition: border-color .25s, box-shadow .25s; }
 .timer.is-running { border-color: var(--l-6f9a72); box-shadow: 0 0 0 3px var(--s-6f9a7233), 0 10px 25px var(--s-35472f1c); }
@@ -58,9 +58,9 @@
 .timer-state-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .timer.is-running .timer-state { background: var(--b-dcebd9); color: var(--t-2f6a38); }
 .timer.is-running .timer-state-dot { animation: timer-pulse 1.2s ease-in-out infinite; }
-.timer.is-paused .timer-state { background: var(--b-f6e7c6); color: var(--t-8a6420); }
+.timer.is-paused .timer-state { background: var(--b-f6e7c6); color: var(--t-7f5b1b); }
 .timer.is-running .timer-display { color: var(--t-2f6a38); }
-.timer.is-paused .timer-display { color: var(--t-8a6420); animation: timer-blink 1.6s ease-in-out infinite; }
+.timer.is-paused .timer-display { color: var(--t-7f5b1b); animation: timer-blink 1.6s ease-in-out infinite; }
 .timer.is-running .timer-controls { border-color: var(--l-bcd3ba); background: var(--b-f6fbf4); }
 .timer.is-paused .timer-controls { border-color: var(--l-ecd9ae); background: var(--b-fffaf0); }
 .timer.is-running .timer-buttons #timer-start { border-color: var(--l-b98a2c); background: var(--b-c99a3a); }
@@ -76,7 +76,7 @@
 }
 .timer-controls { display: grid; min-width: 0; gap: 10px; padding: 15px; border: 1px solid var(--l-eee3d4); border-radius: 17px; background: var(--b-fffdf9df); box-shadow: 0 6px 16px var(--s-5144310a); }
 .timer-readout { display: flex; min-height: 47px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px 8px; border-bottom: 1px solid var(--l-eee8dd); }
-.timer-display { min-width: 80px; color: var(--t-425f46); font: 600 31px/1 "DM Sans", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+.timer-display { min-width: 80px; color: var(--t-425f46); font: 600 31px/1 "DM Sans", sans-serif; --digits: tabular-nums lining-nums; letter-spacing: -1px; }
 .timer-page-control { display: flex; align-items: center; gap: 7px; color: var(--t-737064); font-size: 11px; }
 #timer-page { width: 72px; height: 36px; padding: 0 8px; border: 1px solid var(--l-e5ded2); border-radius: 9px; background: var(--b-fffefa); font-size: 12px; }
 .timer-buttons { display: flex; gap: 8px; }

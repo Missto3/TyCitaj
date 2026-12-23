@@ -1,12 +1,4 @@
 /* Add and edit book form, lookup results. See docs/ARCHITECTURE.md. */
-
-.add-book-button { min-height: 46px; gap: 8px; padding: 5px 13px 5px 7px; border-radius: 12px; box-shadow: 0 5px 14px var(--s-30483426); order: 2; }
-.add-book-icon { position: relative; display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border-radius: 9px; background: var(--b-ffffff20); }
-.add-book-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
-.add-book-plus { position: absolute; top: -3px; right: -4px; display: grid; width: 14px; height: 14px; place-items: center; border: 1px solid var(--l-49624d); border-radius: 50%; background: var(--b-fffefa); color: var(--t-49624d); font: 700 11px/1 Arial, sans-serif; }
-.add-book-copy { display: grid; gap: 2px; text-align: left; }
-.add-book-copy strong { font-size: 12px; line-height: 1.2; }
-.add-book-button { flex: 0 0 auto; }
 .form { display: grid; min-height: 0; grid-template-columns: 1fr 1fr; gap: 13px 14px; padding: 18px 24px 23px; overflow-y: auto; overscroll-behavior: contain; }
 .inline-search { display: flex; gap: 7px; }
 .inline-search input { flex: 1; min-width: 0; }
@@ -28,12 +20,6 @@
 .form-footer { display: flex; justify-content: space-between; align-items: center; grid-column: 1/-1; padding-top: 8px; }
 .form-footer div { display: flex; gap: 8px; }
 @media (max-width: 600px) {
-  .actions .button.add-book-button { min-width: 90px; min-height: 42px; gap: 7px; padding: 4px 10px 4px 6px; border-radius: 12px; }
-  .add-book-icon { width: 27px; height: 27px; flex-basis: 27px; border-radius: 8px; }
-  .add-book-icon svg { width: 22px; height: 22px; }
-  .add-book-copy strong { font-size: 11px; }
-}
-@media (max-width: 600px) {
   .form { grid-template-columns: 1fr; padding: 16px; }
 }
 @media (max-width: 600px) {
@@ -48,19 +34,9 @@
 @media (max-width: 600px) {
   .form { max-height: none; flex: 1; }
 }
-@media (max-width: 400px) {
-  .actions .add-book-copy { display: none; }
-  .actions .button.add-book-button { width: 44px; min-width: 44px; height: 44px; justify-content: center; padding: 0; }
-}
 .tag-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .tag-suggest:empty { display: none; }
 .tag-suggest button { min-height: 32px; padding: 0 11px; border: 1px dashed var(--l-e7dfcf); border-radius: 999px; background: var(--b-fffefa); color: var(--t-5d6257); font-size: 12px; }
-.add-book-button { min-height: 52px; padding: 6px 18px 6px 9px; border-radius: 14px; }
-.add-book-icon { width: 36px; height: 36px; flex-basis: 36px; }
-.add-book-copy strong { font-size: 14px; }
-@media (max-width: 600px) {
-  .actions .add-book-button { display: none; }
-}
 /* Add a book: plus */
 .add-plus { display: grid; width: 52px; height: 52px; flex: 0 0 52px; order: 2; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--b-49624d); color: var(--t-ffffff); box-shadow: 0 8px 18px var(--s-30483440); font: 300 32px/1 Arial, sans-serif; transition: transform .12s, background .15s; }
 .add-plus:hover { background: var(--b-3c5440); transform: rotate(90deg); }

@@ -1,21 +1,23 @@
 // Sharing a shelf by link, followed shelves, import of a shared list.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import { $ } from "../core/dom.js";
-import { translateUi, uiLocale } from "../core/i18n.js";
-import { books, currentAccount, customShelves, demoMode, setShelfKey, shelfKey, shelvesLoaded } from "../core/state.js";
-import { formatBookCount } from "../core/format.js";
-import { showToast } from "../core/toast.js";
-import { askConfirm, confirmChoice } from "../core/dialogs.js";
-import { bookGenres, bookTags, foldText, sameName } from "../core/book-model.js";
-import { createLocalId, findLocalDuplicate } from "../core/offline-queue.js";
-import { driveMode, withLibraryBatch } from "../core/drive-sync.js";
+import { loadBooks, render, showView } from "../core/actions.js";
 import { api } from "../core/api.js";
-import { shareOwnerName } from "./account.js";
-import { allCustomShelves, currentShelf, saveShelves, shelfMatcher, uniqueShelfName, updateBookTags } from "./shelves.js";
-import { openLibraryCoverByIsbn } from "./book-form.js";
-import { loadBooks, render } from "../app/render.js";
-import { showView } from "../app/navigation.js";
+import { bookGenres, bookTags, foldText, sameName } from "../core/book-model.js";
+import { askConfirm, confirmChoice } from "../core/dialogs.js";
+import { $ } from "../core/dom.js";
+import { driveMode } from "../core/drive-state.js";
+import { withLibraryBatch } from "../core/drive-sync.js";
+import { formatBookCount } from "../core/format.js";
+import { translateUi, uiLocale } from "../core/i18n.js";
+import { createLocalId, findLocalDuplicate } from "../core/local-book.js";
+import { books, currentAccount, customShelves, demoMode, setShelfKey, shelfKey, shelvesLoaded } from "../core/state.js";
+import { showToast } from "../core/toast.js";
+import { shareOwnerName } from "./account-identity.js";
+import { openLibraryCoverByIsbn } from "./book-lookup.js";
+import {
+  allCustomShelves, currentShelf, saveShelves, shelfMatcher, uniqueShelfName, updateBookTags
+} from "./shelf-model.js";
 
 // ---- Sharing a shelf by link and adding books from a shared list ----
 let ownShares = null;

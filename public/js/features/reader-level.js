@@ -4,8 +4,8 @@
 import { $, escapeHtml } from "../core/dom.js";
 import { books } from "../core/state.js";
 import { formatReadingDuration } from "../core/format.js";
-import { getReadingStreaks } from "./stats.js";
 import { celebrateReward } from "./celebration.js";
+import { getReadingStreaks } from "./reading-streaks.js";
 
 // How the rewards work (2026-12-22). They follow what holds up in habit apps: progress that is always visible,
 // rewards that are earned by real reading and never given for nothing, a next goal that is close, and a moment of

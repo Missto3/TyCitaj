@@ -1,9 +1,9 @@
 // Event listeners that do not belong to one feature.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { render } from "../core/actions.js";
 import { $ } from "../core/dom.js";
-import { closeShelfFilterPanels } from "../features/shelves.js";
-import { render } from "./render.js";
+import { closeShelfFilterPanels } from "../features/shelf-chips.js";
 
 // Runs once at start-up, called from app/main.js: listeners and first values.
 export function setupEvents() {

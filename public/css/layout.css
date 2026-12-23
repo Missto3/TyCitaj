@@ -22,7 +22,7 @@ aside { width: 242px; padding: 32px 19px; background: var(--b-fffefa); border-ri
 main { flex: 1; min-width: 0; padding: 31px clamp(20px, 4vw, 58px) 55px; }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 34px; }
 .topbar .welcome { flex: 1; min-width: 0; margin: 0; }
-.demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 0 0 16px; padding: 11px 14px; border: 1px solid var(--l-ecd9ae); border-radius: 14px; background: var(--b-faf0dc); color: var(--t-8a6420); font-size: 13px; }
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 0 0 16px; padding: 11px 14px; border: 1px solid var(--l-ecd9ae); border-radius: 14px; background: var(--b-faf0dc); color: var(--t-7f5b1b); font-size: 13px; }
 .demo-bar[hidden] { display: none; }
 .demo-bar a { color: var(--t-49624d); font-weight: 700; text-decoration: none; }
 .app-version { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; color: var(--t-81847b); font-size: 11px; text-align: center; }

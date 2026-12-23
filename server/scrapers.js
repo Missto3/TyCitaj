@@ -226,6 +226,15 @@ function extractGenericBook(html) {
   };
 }
 
+// The series on the page of a book on Databáze knih: name, number of the volume and the address of the whole series.
+function extractDatabazeSeries(html) {
+  const block = (String(html).match(/book_detail_serie_info[\s\S]{0,1500}/) || [])[0] || "";
+  const link = block.match(/href=['"](\/serie\/[a-z0-9-]+)[^'"]*['"][^>]*>([^<]+)<\/a>/i);
+  if (!link) return {};
+  const number = Number(((block.match(/>\s*(\d+(?:[.,]\d+)?)\.\s*d[íi][le]/i) || [])[1] || "").replace(",", ".")) || 0;
+  return { series: decodeHtmlText(link[2]).slice(0, 120), seriesNumber: number, seriesUrl: `https://www.databazeknih.cz${link[1]}?lang=sk` };
+}
+
 // Kniha z Databáze knih (JSON-LD na stránke knihy): podľa ISBN, inak podľa názvu so zhodou autora.
 async function findDatabazeKnihBook(book) {
   const isbn = isbn13(book.isbn);
@@ -235,7 +244,8 @@ async function findDatabazeKnihBook(book) {
     return { html: page.bytes.toString("utf8"), url: page.url.toString() };
   };
   const authorsOf = (schema) => [].concat(schema.author || []).map((author) => author && author.name || author || "").filter(Boolean).join(", ");
-  const toBook = (schema, url) => {
+  const toBook = (schema, page) => {
+    const url = page.url;
     const image = Array.isArray(schema.image) ? schema.image[0] : schema.image;
     return {
       title: String(schema.name || "").trim(),
@@ -244,6 +254,7 @@ async function findDatabazeKnihBook(book) {
       cover: typeof image === "string" && /^https:\/\/www\.databazeknih\.cz\/img\//.test(image) ? image : "",
       genres: [].concat(schema.genre || []).map((genre) => String(genre).trim()).filter(Boolean).slice(0, 5),
       description: typeof schema.description === "string" ? schema.description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 1500) : "",
+      ...extractDatabazeSeries(page.html),
       databazeknihUrl: url.split("?")[0],
       ratings: { databazeknih: siteRatingFromSchema(schema, url.split("?")[0]) }
     };
@@ -251,22 +262,22 @@ async function findDatabazeKnihBook(book) {
   if (isbn) {
     const page = await load(`https://www.databazeknih.cz/search?q=${isbn}`);
     const schema = bookSchemasFromHtml(page.html)[0];
-    if (schema && /\/prehled-knihy\//.test(page.url) && (!schema.isbn || isbn13(schema.isbn) === isbn)) return toBook(schema, page.url);
+    if (schema && /\/prehled-knihy\//.test(page.url) && (!schema.isbn || isbn13(schema.isbn) === isbn)) return toBook(schema, page);
   }
   if (!book.title) return null;
   const search = await load(`https://www.databazeknih.cz/search?q=${encodeURIComponent([book.title, book.author].filter(Boolean).join(" "))}`);
   const direct = bookSchemasFromHtml(search.html)[0];
-  const candidates = direct && /\/prehled-knihy\//.test(search.url) ? [{ schema: direct, url: search.url }] : [];
+  const candidates = direct && /\/prehled-knihy\//.test(search.url) ? [{ schema: direct, page: search }] : [];
   if (!candidates.length) {
     const links = [...new Set([...search.html.matchAll(/href="(\/prehled-knihy\/[a-z0-9-]+)"/g)].map((match) => match[1]))].slice(0, 3);
     for (const link of links) {
       const page = await load(`https://www.databazeknih.cz${link}`);
       const schema = bookSchemasFromHtml(page.html)[0];
-      if (schema) candidates.push({ schema, url: page.url });
+      if (schema) candidates.push({ schema, page });
     }
   }
   const hit = candidates.find(({ schema }) => titlesMatch(schema.name, book.title) && authorsMatch(book.author, authorsOf(schema)));
-  return hit ? toBook(hit.schema, hit.url) : null;
+  return hit ? toBook(hit.schema, hit.page) : null;
 }
 
 function bookSchemasFromHtml(html) {
@@ -346,6 +357,6 @@ async function findMartinusBookByTitle(book) {
 }
 
 module.exports = {
-  extractGenericBook, extractMartinusBook, extractMartinusSearchResults, fetchMartinusPage,
+  extractDatabazeSeries, extractGenericBook, extractMartinusBook, extractMartinusSearchResults, fetchMartinusPage,
   findDatabazeKnihBook, findMartinusBookByIsbn, findMartinusBookByTitle, findSiteRating, parseMartinusUrl
 };

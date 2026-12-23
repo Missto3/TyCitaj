@@ -18,6 +18,10 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* Playfair Display draws figures of different heights by default ("0" looks like "o"); everywhere they stand on one line. */
+/* Digits stand on the line. The font shorthand resets this on every element it is used on, hence the !important;
+   an element that needs digits of one width sets --digits, which its children inherit. */
+*, *::before, *::after { font-variant-numeric: var(--digits, lining-nums) !important; }
 body { margin: 0; background: var(--b-f5f2eb); color: var(--t-242822); font-family: "DM Sans", sans-serif; font-size: 15px; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
@@ -30,13 +34,10 @@ button { cursor: pointer; touch-action: manipulation; }
 .button:disabled { cursor: not-allowed; opacity: .7; }
 .button.quiet { border-color: transparent; background: transparent; color: var(--t-81847b); }
 .button.danger { color: var(--t-a44f43); }
-.button-icon { display: grid; width: 20px; height: 20px; place-items: center; font: 400 21px/1 Arial, sans-serif; }
-.section-subheading small { margin-left: 6px; color: var(--t-81847b); font: 400 10px "DM Sans", sans-serif; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 15px; }
 .section-heading h2 { margin: 0; font: 600 21px "Playfair Display", serif; }
 .section-heading p { margin: 4px 0 0; color: var(--t-81847b); font-size: 11px; }
-.section-subheading { margin: 24px 0 0; font: 600 17px "Playfair Display", serif; }
 .search { position: relative; flex: 1; min-width: 0; }
 .search span { position: absolute; top: 10px; left: 12px; color: var(--t-a2a39b); }
 .search input { width: 100%; height: 38px; padding: 0 12px; border: 1px solid var(--l-e9e6de); border-radius: 9px; outline: none; background: var(--b-fffefa); color: var(--t-242822); font-size: 12px; }
@@ -44,7 +45,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .search input:focus, .form-control:focus { border-color: var(--l-92a58e); }
 .badge { position: absolute; top: 10px; left: 10px; padding: 5px 8px; border-radius: 20px; background: var(--b-fffefaed); color: var(--t-59614f); font-size: 9px; font-weight: 700; }
 .status { display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border-radius: 20px; background: var(--b-f0eee7); color: var(--t-6d6c60); white-space: nowrap; }
-.status.reading { background: var(--b-f6e7c6); color: var(--t-8a6420); }
+.status.reading { background: var(--b-f6e7c6); color: var(--t-7f5b1b); }
 .status.read { background: var(--b-e3efdf); color: var(--t-365f3b); box-shadow: inset 0 0 0 1px var(--s-a8c39f); }
 .status.want { background: var(--b-e9edf8); color: var(--t-53658b); }
 .status.waiting { background: var(--b-f7eedc); color: var(--t-8a682e); }
@@ -98,6 +99,9 @@ textarea.form-control { min-height: 96px; }
 /* ---- States: did not finish ---- */
 .status.dnf { background: var(--b-ead9d4); color: var(--t-8d4a3e); }
 html, body { overflow-x: clip; }
+/* A new theme or mode (core/appearance.js): every part changes at the same moment, the screen crosses over as one picture. */
+.is-recolouring *, .is-recolouring *::before, .is-recolouring *::after { transition: none !important; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; }
 /* Coming back after a reload (change of language): everything is in place at once, nothing opens or flies in again. */
 .is-resuming *, .is-resuming *::before, .is-resuming *::after, .is-resuming ::backdrop { animation: none !important; transition: none !important; }
 

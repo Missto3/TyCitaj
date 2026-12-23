@@ -91,6 +91,11 @@ function normalizeBook(input, existing = {}) {
     book.lentDate = lentOut ? loanDay(book.lentDate) : "";
     book.lentDue = lentOut ? loanDay(book.lentDue) : "";
   }
+  if (book.seriesVolumes !== undefined) {
+    book.seriesVolumes = (Array.isArray(book.seriesVolumes) ? book.seriesVolumes : [])
+      .filter((volume) => volume && typeof volume.title === "string" && volume.title.trim()).slice(0, 60)
+      .map((volume) => ({ number: Math.max(0, Math.min(999, Number(volume.number) || 0)), title: volume.title.trim().slice(0, 300), ...(Number(volume.year) > 0 ? { year: Number(volume.year) } : {}) }));
+  }
   if (book.loanHistory !== undefined) {
     book.loanHistory = (Array.isArray(book.loanHistory) ? book.loanHistory : [])
       .filter((entry) => entry && typeof entry === "object")

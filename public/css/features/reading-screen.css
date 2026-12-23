@@ -35,10 +35,24 @@ body.book-returning .now-hero-cover { visibility: hidden; }
 .book-open-anim.is-shelving .b3-book { transform: translate(var(--sx, 0px), var(--sy-front, 0px)) scale(var(--ss-front, .6)) translateX(0) rotateX(var(--sxr, 12deg)) rotateY(90deg); transition: transform .85s cubic-bezier(.5, 0, .2, 1); }
 .book-open-anim.is-pushed .b3-book { transform: translate(var(--sx, 0px), var(--sy, 0px)) scale(var(--ss, .5)) translateX(0) rotateX(var(--sxr, 12deg)) rotateY(90deg); transition: transform .6s cubic-bezier(.3, 0, .2, 1.08); }
 .book-open-anim.is-shelf-out { opacity: 0; transition: opacity .45s ease; }
+/* The slip with the numbers of the reading, above the shelf the book has just gone to. */
+.book-open-anim.is-told { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.session-slip { position: absolute; z-index: 3; top: 24vh; left: 50%; display: grid; width: min(400px, calc(100vw - 32px)); justify-items: center; gap: 16px; overflow: hidden; padding: 24px 20px 22px; background: var(--b-fffefa); box-shadow: 0 18px 44px var(--s-24282226); color: var(--t-242822); opacity: 0; text-align: center; transform: translate(-50%, 22px) scale(.97); transition: transform .45s cubic-bezier(.2, .9, .3, 1.15), opacity .3s ease; }
+.is-told .session-slip { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.session-slip-title { margin: 0; color: var(--t-49624d); font-size: 14px; font-weight: 700; }
+.session-slip-figures { display: grid; width: 100%; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
+.session-slip-figures span { display: grid; gap: 4px; padding: 0 6px; }
+.session-slip-figures span + span { border-left: 1px solid var(--l-eeece5); }
+.session-slip-figures strong { font: 600 38px/1 "Playfair Display", serif; }
+.session-slip-figures small { color: var(--t-5d6257); font-size: 13px; }
+.session-slip-hint { margin: 0; color: var(--t-656a60); font-size: 12px; }
+.session-slip-time { position: absolute; right: 0; bottom: 0; left: 0; height: 4px; background: var(--b-49624d); transform-origin: left; animation: slip-time var(--slip-time, 5s) linear forwards; }
+.session-slip.is-held .session-slip-time { animation-play-state: paused; }
+@keyframes slip-time { to { transform: scaleX(0); } }
 .book-open-anim.is-light::before { background: radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, .35), transparent 65%), color-mix(in srgb, var(--anim-bg, #f5f2eb) 70%, #8a7656); }
 /* The page in reading mode is set by dragging the ruler with a finger, like scrolling content. */
 /* The ruler is thousands of pixels long; its surroundings must not stretch with it. */
-.rs-page, .rs-panel { min-width: 0; }
+.rs-panel { min-width: 0; }
 /* Reading mode */
 .reading-screen { --rs-accent: var(--t-49624d); --rs-on-accent: var(--t-ffffff); --rs-track: var(--b-e3ded0); --rs-card: var(--b-fffefa); --rs-line: var(--l-e7dfcf); --rs-muted: var(--t-777a70); --rs-soft: var(--b-2428220a); position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; overflow-y: auto; background: radial-gradient(ellipse at 0 100%, var(--b-f4dfd1) 0, transparent 40%), radial-gradient(ellipse at 100% 0, var(--b-dfe9da) 0, transparent 44%), var(--b-f5f2eb); color: var(--t-242822); transition: background-color .3s, color .3s; }
 .reading-screen.is-paused { --rs-accent: var(--t-b0822a); }
@@ -74,14 +88,14 @@ html.is-native-app { --safe-top: 0px; }
 .reading-screen-cover { display: grid; width: 44%; aspect-ratio: 2 / 3; place-items: center; overflow: hidden; border-radius: 10px; background: var(--b-e8e1d5); box-shadow: 0 14px 28px var(--s-24282238); }
 .reading-screen-cover img { width: 100%; height: 100%; object-fit: cover; }
 .reading-screen.is-running .reading-screen-cover { animation: rs-breathe 5s ease-in-out infinite; }
-.reading-screen-time { margin-top: 14px; font: 600 clamp(46px, 11vw, 78px)/1 "Playfair Display", serif; font-variant-numeric: tabular-nums lining-nums; letter-spacing: -1px; }
+.reading-screen-time { margin-top: 14px; font: 600 clamp(46px, 11vw, 78px)/1 "Playfair Display", serif; --digits: tabular-nums lining-nums; letter-spacing: -1px; }
 .reading-screen-state { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--rs-muted); font-size: 15px; }
 .reading-screen-state::before { width: 9px; height: 9px; border-radius: 50%; background: var(--rs-accent); content: ""; }
 .reading-screen.is-running .reading-screen-state::before { animation: timer-pulse 1.2s ease-in-out infinite; }
 .rs-goal { width: min(420px, 100%); margin-top: 16px; padding: 12px 0 4px; border: 1px solid var(--rs-line); border-radius: 20px; background: var(--rs-card); }
 .rs-goal-head { display: grid; padding: 0 10px; }
 .rs-goal-head > span { color: var(--rs-muted); font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
-.rs-goal-head > strong { font: 600 26px/1.15 "Playfair Display", serif; font-variant-numeric: tabular-nums lining-nums; }
+.rs-goal-head > strong { font: 600 26px/1.15 "Playfair Display", serif; --digits: tabular-nums lining-nums; }
 .rs-goal-sound { display: grid; width: 46px; height: 46px; flex: 0 0 46px; place-items: center; padding: 0; border: 1px solid var(--rs-line); border-radius: 50%; background: var(--rs-soft); color: var(--rs-muted); transition: transform .12s, background .2s, color .2s; }
 /* The bell is built like the switch next to it: a soft track of the same height with a filled pill inside. A bell
    filled to its edge looked bigger than the chosen option of the switch. */
@@ -97,18 +111,8 @@ html.is-native-app { --safe-top: 0px; }
 .rs-stage, .rs-body { max-width: 100%; }
 .rs-panel { display: grid; min-width: 0; gap: 15px; padding: 20px; border: 1px solid var(--rs-line); border-radius: 24px; background: var(--rs-card); box-shadow: 0 14px 34px var(--s-24282216); }
 .rs-author { color: var(--rs-muted); font-size: 13px; }
-.rs-page-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--rs-muted); font-size: 13px; }
-.rs-page-head label { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
-.rs-page-head input { width: 86px; height: 46px; border: 1px solid var(--rs-line); border-radius: 12px; background: transparent; color: inherit; font-size: 20px; font-weight: 700; text-align: center; }
 #reading-screen-slider { width: 100%; height: 30px; margin: 8px 0 4px; accent-color: var(--rs-accent); }
-.rs-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.rs-steps button { min-height: 46px; border: 1px solid var(--rs-line); border-radius: 12px; background: transparent; color: inherit; font-size: 14px; font-weight: 700; transition: transform .1s, background .15s; }
-.rs-steps button:hover { background: var(--rs-soft); }
-.rs-steps button:active, .rs-goals button:active, .rs-toggle:active, .rs-save:active { transform: scale(.96); }
-.rs-insights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.rs-insight { min-width: 0; padding: 11px 10px; border-radius: 14px; background: var(--rs-soft); }
-.rs-insight small { display: block; overflow: hidden; color: var(--rs-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.rs-insight strong { display: block; margin-top: 4px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.rs-toggle:active, .rs-save:active { transform: scale(.96); }
 .rs-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rs-toggle, .rs-save { display: inline-flex; min-height: 60px; align-items: center; justify-content: center; gap: 9px; border-radius: 17px; font-size: 15px; font-weight: 700; transition: transform .1s; }
 .rs-toggle { border: 0; background: var(--rs-accent); color: var(--rs-on-accent); box-shadow: 0 8px 18px var(--s-24282226); }

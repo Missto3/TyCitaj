@@ -1,32 +1,33 @@
 // Book detail dialog.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import { $, escapeHtml } from "../core/dom.js";
-import { uiLocale } from "../core/i18n.js";
-import { bookDetailsDialog, dialog } from "../core/elements.js";
-import { books, editingId, timer } from "../core/state.js";
-import { ARROW_ICON, EDIT_ICON, PAUSE_ICON, PLAY_ICON, PLUS_ICON } from "../core/icons.js";
-import { formatReadingDuration } from "../core/format.js";
-import { showToast } from "../core/toast.js";
-import { askConfirm } from "../core/dialogs.js";
-import {
-  bookCompletedTime, bookDescription, bookGenres, bookNotes, bookTags, daysUntil, formatCompletedDate, ownershipText, progress,
-  sameName, statusBadge
-} from "../core/book-model.js";
+import { loadBooks, openBook, render, showView } from "../core/actions.js";
 import { api } from "../core/api.js";
-import { loadMartinusInfo, martinusIsbn } from "./catalog-sync.js";
-import { loanDay, loanInfo, loanTag, markLoanReturned } from "./loans.js";
-import { brandSources, myRatingMarkup, ratingMarkup, saveMyRating } from "./ratings.js";
-import { allCustomShelves, selectShelf } from "./shelves.js";
+import {
+  bookCompletedTime, bookDescription, bookGenres, bookNotes, bookTags, daysUntil, formatCompletedDate, isMartinusUrl,
+  loanInfo, martinusIsbn, ownershipText, progress, sameName, statusBadge
+} from "../core/book-model.js";
+import { askConfirm } from "../core/dialogs.js";
+import { $, escapeHtml } from "../core/dom.js";
+import { bookDetailsDialog, dialog } from "../core/elements.js";
+import { formatReadingDuration } from "../core/format.js";
+import { uiLocale } from "../core/i18n.js";
+import { ARROW_ICON, EDIT_ICON, PAUSE_ICON, PLAY_ICON, PLUS_ICON } from "../core/icons.js";
+import { books, editingId, timer } from "../core/state.js";
+import { showToast } from "../core/toast.js";
+import { setReopenDetailsId } from "./book-form.js";
 import { listFilters } from "./book-list.js";
-import { showLibraryFiltered } from "./stats.js";
-import { startReadingBook } from "./reading-timer.js";
-import { readingPace, timeLeftLabel } from "./now-reading.js";
-import { openReadingSession } from "./reading-sessions.js";
+import { loadMartinusInfo } from "./catalog-sync.js";
 import { openDnfDialog } from "./dnf.js";
-import { isMartinusUrl, openBook, setReopenDetailsId } from "./book-form.js";
-import { loadBooks, render } from "../app/render.js";
-import { showView } from "../app/navigation.js";
+import { loanDay, loanTag, markLoanReturned } from "./loans.js";
+import { readingPace, timeLeftLabel } from "./now-reading.js";
+import { brandSources, myRatingMarkup, ratingMarkup, saveMyRating } from "./ratings.js";
+import { openReadingSession } from "./reading-sessions.js";
+import { startReadingBook } from "./reading-timer.js";
+import { completeSeries, seriesMarkup } from "./series.js";
+import { selectShelf } from "./shelf-chips.js";
+import { allCustomShelves } from "./shelf-model.js";
+import { showLibraryFiltered } from "./stats-details.js";
 
 export function openBookDetails(book) {
   if (!book) return;
@@ -115,17 +116,6 @@ export function openBookDetails(book) {
   const dnfMeta = [total && dnfPage ? `strana ${dnfPage} z ${total} (${Math.min(100, Math.round((dnfPage / total) * 100))} %)` : dnfPage ? `strana ${dnfPage}` : "",
     book.dnfAt ? formatCompletedDate(book.dnfAt) : ""].filter(Boolean).join(" · ");
   const dnfMarkup = book.status === "Nedočítané" ? `<div class="bd-dnf"><strong>Prečo ostala nedočítaná</strong>${dnfMeta ? `<span class="bd-dnf-meta">${escapeHtml(dnfMeta)}</span>` : ""}<div class="bd-dnf-reasons">${dnfReasons.map((reason) => `<span class="bd-chip">${escapeHtml(reason)}</span>`).join("")}</div>${book.dnfNote ? `<p class="book-details-notes">${escapeHtml(book.dnfNote)}</p>` : ""}<button class="button" type="button" data-detail-dnf="${escapeHtml(book.id)}">${dnfReasons.length || book.dnfNote ? "Upraviť dôvod" : "Doplniť dôvod"}</button></div>` : "";
-  // Series: name, volume number and the other volumes from the library. A volume shows only what applies (read, owned), otherwise nothing.
-  const seriesName = String(book.series || "").replace(/\s+/g, " ").trim();
-  const seriesBooks = seriesName ? books.filter((item) => sameName(String(item.series || "").replace(/\s+/g, " ").trim(), seriesName))
-    .sort((left, right) => (Number(left.seriesNumber) || 1e6) - (Number(right.seriesNumber) || 1e6) || left.title.localeCompare(right.title, "sk")) : [];
-  const seriesState = (item) => {
-    const read = item.status === "Prečítané" ? "Prečítané" : item.status === "Čítam" || item.status === "Pozastavené" ? "Rozčítané" : "";
-    const owned = item.ownership === "Vlastním";
-    return read && owned ? `${read} · vlastním` : read || (owned ? "Vlastním" : "");
-  };
-  const seriesSection = seriesName ? `<h3 class="book-details-section-title">Séria</h3><p class="bd-series-name"><span>${escapeHtml(seriesName)}</span>${Number(book.seriesNumber) > 0 ? `<span class="bd-chip">${escapeHtml(`${Number(book.seriesNumber)}. diel`)}</span>` : ""}</p>${seriesBooks.length > 1 ? `<div class="bd-series">${seriesBooks.map((item) =>
-        `<button class="bd-series-row${item.id === book.id ? " is-current" : ""}" type="button"${item.id === book.id ? " disabled" : ` data-series-book="${escapeHtml(item.id)}"`}><span class="bd-series-no">${Number(item.seriesNumber) > 0 ? Number(item.seriesNumber) : "–"}</span><span class="bd-series-title">${escapeHtml(item.title)}</span>${seriesState(item) ? `<small>${escapeHtml(seriesState(item))}</small>` : ""}</button>`).join("")}</div>` : ""}` : "";
   $("#book-details-title").textContent = book.title;
   const content = $("#book-details-content");
   content.dataset.bookId = book.id;
@@ -141,7 +131,7 @@ export function openBookDetails(book) {
             ${progressMarkup}
           </div>
         </div>
-        ${seriesSection}
+        ${seriesMarkup(book)}
         ${loanSection}
         <div class="book-details-metrics">
           <div class="book-details-metric"><strong>${escapeHtml(formatReadingDuration(totalMinutes))}</strong><small>čas s knihou</small></div>
@@ -177,6 +167,7 @@ export function openBookDetails(book) {
   if (!bookDetailsDialog.open) bookDetailsDialog.showModal();
   content.scrollTop = 0;
   fitAnnotationToggle();
+  void completeSeries(book);
 
   if (!hasMartinusSource) return;
   loadMartinusInfo(book).then((info) => {
@@ -287,15 +278,6 @@ export function setupBookDetails() {
     const returned = event.target.closest("[data-detail-return]");
     if (!returned) return;
     await markLoanReturned(books.find((item) => item.id === returned.dataset.detailReturn));
-  });
-
-  // Jump to another volume of the series straight from the book detail.
-  $("#book-details-content").addEventListener("click", (event) => {
-    const row = event.target.closest("[data-series-book]");
-    const next = row && books.find((book) => book.id === row.dataset.seriesBook);
-    if (!next) return;
-    openBookDetails(next);
-    $("#book-details-content").scrollTop = 0;
   });
 
   $("#book-details-content").addEventListener("click", (event) => {

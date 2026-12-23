@@ -1,26 +1,27 @@
 // Choosing the book for the timer.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { chooseTimerBook, updateTimerDisplay } from "../core/actions.js";
+import { timerBookCover } from "../core/book-markup.js";
+import { bookActivityTime, foldText, statusBadge } from "../core/book-model.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { timerBookDialog, timerChangeDialog } from "../core/elements.js";
 import {
   books, pendingTimerBookId, selectedBookId, setPendingTimerBookId, setSelectedBookId, setTimer, timer
 } from "../core/state.js";
 import { showToast } from "../core/toast.js";
-import { bookActivityTime, foldText, statusBadge } from "../core/book-model.js";
-import { chooseTimerBook, closeTimerChangeDialog, persistTimer, updateTimerDisplay } from "./reading-timer.js";
+import { persistTimer } from "./timer-sync.js";
+
+const closeTimerChangeDialog = () => {
+  setPendingTimerBookId("");
+  timerChangeDialog.close();
+};
 
 export function timerBooksForSelection() {
   const activeTimerBookId = timer.startedAt || timer.elapsed ? timer.bookId : "";
   return books.filter((book) =>
     book.status === "Čítam" || book.status === "Chcem čítať" || book.status === "Pozastavené" || book.id === activeTimerBookId
   ).sort((left, right) => bookActivityTime(right) - bookActivityTime(left));
-}
-
-export function timerBookCover(book) {
-  if (book && book.cover) return `<img src="${escapeHtml(book.cover)}" alt="">`;
-  const initial = book && book.title ? book.title.trim().slice(0, 1).toLocaleUpperCase("sk") : "✦";
-  return `<span class="timer-cover-placeholder${book ? "" : " timer-cover-empty"}">${escapeHtml(initial || "✦")}</span>`;
 }
 
 export function updateTimerBookTrigger(book) {

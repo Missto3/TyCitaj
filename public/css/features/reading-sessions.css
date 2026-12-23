@@ -35,7 +35,7 @@
 .session-chips button:active { transform: scale(.96); }
 .session-page { display: flex; align-items: center; gap: 8px; }
 .session-page input { min-width: 0; flex: 1; }
-.session-page span { flex: 0 0 auto; color: var(--t-81847b); font-size: 14px; font-variant-numeric: tabular-nums; }
+.session-page span { flex: 0 0 auto; color: var(--t-81847b); font-size: 14px; --digits: tabular-nums lining-nums; }
 .reading-session-form input[type="number"] { font-size: 17px; font-weight: 700; }
 .reading-session-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; padding: 4px 0 0; }
 .reading-session-actions .button { min-height: 56px; border-radius: 17px; font-size: 15px; }
@@ -48,7 +48,7 @@
   .reading-session-actions { flex-direction: unset; padding: 4px 0 0; }
 }
 .session-pages-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.session-from { color: var(--t-81847b); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.session-from { color: var(--t-81847b); font-size: 13px; font-weight: 600; --digits: tabular-nums lining-nums; }
 #reading-session-slider { width: 100%; height: 30px; margin: 10px 0 0; accent-color: var(--t-49624d); }
 .session-pages-head label { margin-bottom: 0; }
 .session-pages .session-page { margin-top: 6px; }

@@ -6,35 +6,32 @@
   --float: 0 12px 30px var(--s-24282226), 0 2px 6px var(--s-25291d0c); --lift: 0 6px 14px var(--s-24282226); }
 
 /* Pills: everything that is pressed. */
-:root:root :is(.button, .add-book-button, .inline-search button, .shelf-view-toggle, .shelf-scan-button, .shelf-add, .list-filter-toggle, .filter-trigger,
-  .loan-banner button, .rs-steps button, .reading-screen-tools button, .timer-trigger-action, .b3-actions button, .sync-missing-list button,
-  .shelf-picker-add, .period-grid button, .book-list-edit, .shelf-follow, .timer-controls button, .stats-period-pick, .rs-goal-mode, .rs-goal-mode button,
-  .date-step, .date-title, .date-grid button, .date-months button) { border-radius: var(--r-pill); }
+:root:root :is(.button, .inline-search button, .shelf-view-toggle, .shelf-scan-button, .shelf-add, .list-filter-toggle, .loan-banner button,
+  .reading-screen-tools button, .timer-trigger-action, .b3-actions button, .sync-missing-list button, .shelf-picker-add, .period-grid button,
+  .book-list-edit, .shelf-follow, .timer-controls button, .stats-period-pick, .rs-goal-mode, .rs-goal-mode button, .date-step, .date-title,
+  .date-grid button, .date-months button) { border-radius: var(--r-pill); }
 :root:root .button { min-height: 48px; padding-inline: 20px; font-weight: 700; transition: transform .1s, background .2s, color .2s, box-shadow .2s; }
-:root:root .button:active, :root:root .add-book-button:active { transform: scale(.97); }
-:root:root :is(.button.primary, .button.danger-fill, .add-book-button) { box-shadow: var(--lift); }
+:root:root .button:active { transform: scale(.97); }
+:root:root :is(.button.primary, .button.danger-fill) { box-shadow: var(--lift); }
 :root:root .button.quiet { box-shadow: none; }
 :root:root .modal-close { border-radius: 50%; }
 /* Search fields are pills too; fields for typing are softer boxes. */
 :root:root :is(.search input, .timer-book-search input, .dd-search) { border-radius: var(--r-pill); }
-:root:root :is(.form-control, .dd-trigger, .duration-part, #timer-page, .rs-page-head input, .list-filter select, .profile-row-actions select,
-  .library-backup-actions select) { border-radius: var(--r-field); }
+:root:root :is(.form-control, .dd-trigger, .duration-part, #timer-page, .list-filter select, .profile-row-actions select) { border-radius: var(--r-field); }
 /* Tiles: choices shown as small cards. */
-:root:root :is(.choice-button, .add-method, .look-tile, .decor-grid button, .filter-option, .confirm-choice, .title-result, .timer-book-option, .shelf-pick,
-  .timer-book-trigger, .auth-app-offer, .book-details-metric, .reading-history-item, .book-details-session, .look-switch, .cal-year button, .cal-year i,
-  .profile-stat, .scanner-view, .passage-stage) { border-radius: var(--r-tile); }
+:root:root :is(.choice-button, .add-method, .look-tile, .theme-swatch, .decor-grid button, .confirm-choice, .title-result, .timer-book-option,
+  .shelf-pick, .timer-book-trigger, .auth-app-offer, .book-details-metric, .reading-history-item, .book-details-session, .look-switch,
+  .cal-year button, .cal-year i, .profile-stat, .scanner-view, .passage-stage) { border-radius: var(--r-tile); }
 /* Notes and status lines inside a dialog are soft boxes like the fields; small icon badges are round like the menu icons. */
 :root:root :is(.lookup-status, .import-confirm-warning, .scanner-frame) { border-radius: var(--r-field); }
-:root:root :is(.reading-stat-icon, .reading-streak-icon, .reading-challenge-icon) { border-radius: 50%; }
+:root:root .reading-challenge-icon { border-radius: 50%; }
 /* Cards: blocks of content. */
 :root:root :is(.now-hero, .timer, .reader-level, .reading-challenge, .stats-block, .profile-card, .profile-panel, .library-backup, .form-hero,
-  .book-details-intro, .bd-notes, .bd-loan, .bd-dnf, .bd-more-info, .bd-my-rating, .bd-rating, .loan-banner, .loan-fields, .shelf-heading.is-custom-shelf,
-  .shelf-more-panel, .filter-panel, .list-select-bar, .empty, .book-list-empty, .now-empty, .now-week, .now-live, .auth-card, .demo-bar, .sync-banner,
-  .faq-list details, .reading-session-form, .reading-stats-actions, .stats-feature, .level-now) { border-radius: var(--r-card); }
+  .book-details-intro, .bd-notes, .bd-loan, .bd-dnf, .bd-more-info, .bd-my-rating, .bd-rating, .loan-banner, .loan-fields,
+  .shelf-heading.is-custom-shelf, .shelf-more-panel, .list-select-bar, .empty, .book-list-empty, .now-empty, .now-week, .now-live, .auth-card,
+  .demo-bar, .sync-banner, .faq-list details, .reading-session-form, .reading-stats-actions, .stats-feature, .level-now, .reading-stat, .stats-record,
+  .session-slip) { border-radius: var(--r-card); }
 :root:root :is(.book-card, .book-list-card) { border-radius: var(--r-tile); }
-/* The streaks and the numbers below them are one card drawn in two parts. */
-:root:root .reading-streaks { border-radius: var(--r-card) var(--r-card) 0 0; }
-:root:root .reading-stats-grid { border-radius: 0 0 var(--r-card) var(--r-card); }
 :root:root dialog { border-radius: var(--r-dialog); }
 :root:root .toast { border-radius: var(--r-card); }
 
@@ -52,7 +49,9 @@
 :is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(3):is([aria-checked="true"], [aria-selected="true"])) { --slot: 2; }
 :is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(4):is([aria-checked="true"], [aria-selected="true"])) { --slot: 3; }
 :is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(5):is([aria-checked="true"], [aria-selected="true"])) { --slot: 4; }
-:is(.segmented, .shelf-sheet-tabs, .rs-goal-mode)::before { content: ""; position: absolute; top: var(--pad); bottom: var(--pad); left: var(--pad); width: calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n)); border-radius: var(--r-pill); background: var(--pill, var(--b-49624d)); box-shadow: var(--lift);
+:is(.segmented, .shelf-sheet-tabs,
+  .rs-goal-mode)::before { content: ""; position: absolute; top: var(--pad); bottom: var(--pad); left: var(--pad); width: calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n)); border-radius: var(--r-pill); background: var(--pill,
+  var(--b-49624d)); box-shadow: var(--lift);
   transform: translateX(calc(var(--slot) * (100% + var(--gap)))); transition: transform .42s cubic-bezier(.3, 1.45, .45, 1), background .2s; animation: nav-fly-0 .42s ease-out; }
 :is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(2):is([aria-checked="true"], [aria-selected="true"]))::before { animation-name: nav-fly-1; }
 :is(.segmented, .shelf-sheet-tabs, .rs-goal-mode):has(> button:nth-child(3):is([aria-checked="true"], [aria-selected="true"]))::before { animation-name: nav-fly-2; }

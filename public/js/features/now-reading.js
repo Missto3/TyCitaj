@@ -1,22 +1,19 @@
 // Reading tab: current book hero, today, next reads.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import { $, escapeHtml } from "../core/dom.js";
-import { uiLanguage } from "../core/i18n.js";
-import { books, timer } from "../core/state.js";
-import { ARROW_ICON, PAUSE_ICON, PLAY_ICON, PLUS_ICON } from "../core/icons.js";
-import { formatBookCount, formatDayCount, formatReadingDuration, relativeDayLabel } from "../core/format.js";
-import { showToast } from "../core/toast.js";
+import { openBook, openBookDetails } from "../core/actions.js";
 import { bookActivityTime, bookLastSessionTime, progress } from "../core/book-model.js";
+import { $, escapeHtml } from "../core/dom.js";
+import { formatBookCount, formatDayCount, formatReadingDuration, relativeDayLabel } from "../core/format.js";
+import { uiLanguage } from "../core/i18n.js";
+import { ARROW_ICON, PAUSE_ICON, PLAY_ICON, PLUS_ICON } from "../core/icons.js";
+import { books, featuredBookId, setFeaturedBookId, timer } from "../core/state.js";
+import { showToast } from "../core/toast.js";
 import { coverHeroStyle } from "./cover-color.js";
-import { getReadingStreaks } from "./stats.js";
+import { openReadingSession } from "./reading-sessions.js";
+import { getReadingStreaks } from "./reading-streaks.js";
 import { setSkipReadingScreenOnStart, startReadingBook } from "./reading-timer.js";
 import { timerBooksForSelection } from "./timer-book-picker.js";
-import { openReadingSession } from "./reading-sessions.js";
-import { openBookDetails } from "./book-details.js";
-import { openBook } from "./book-form.js";
-
-export let featuredBookId = "";
 
 // Pace in pages per hour: from this book first, otherwise from the whole library.
 export function readingPace(book) {
@@ -69,8 +66,8 @@ export function renderNowReading() {
     .sort((left, right) => bookActivityTime(right) - bookActivityTime(left));
   const activeId = timer.startedAt || timer.elapsed ? timer.bookId : "";
   const selectable = timerBooksForSelection();
-  if (selectable.some((book) => book.id === activeId)) featuredBookId = activeId;
-  if (!selectable.some((book) => book.id === featuredBookId)) featuredBookId = reading.length ? reading[0].id : "";
+  if (selectable.some((book) => book.id === activeId)) setFeaturedBookId(activeId);
+  if (!selectable.some((book) => book.id === featuredBookId)) setFeaturedBookId(reading.length ? reading[0].id : "");
   const featured = selectable.find((book) => book.id === featuredBookId);
   $("#now-reading-title").textContent = featured ? (featured.status === "Čítam" ? "Práve čítam" : "Vybraná kniha") : "Začni čítať";
   $("#now-reading-count").textContent = reading.length > 1 ? `${formatBookCount(reading.length)} naraz` : "";
@@ -173,11 +170,6 @@ function renderReadingToday(week, weekHtml = "") {
   }
 }
 
-// An imported variable is read-only: other files change these through the functions below.
-export function setFeaturedBookId(value) {
-  featuredBookId = value;
-}
-
 // Runs once at start-up, called from app/main.js: listeners and first values.
 export function setupNowReading() {
   window.addEventListener("resize", fitNowHero);
@@ -197,7 +189,7 @@ export function setupNowReading() {
   $("#now-reading-row").addEventListener("click", (event) => {
     const feature = event.target.closest("[data-feature-book]");
     if (feature) {
-      featuredBookId = feature.dataset.featureBook;
+      setFeaturedBookId(feature.dataset.featureBook);
       renderNowReading();
       return;
     }

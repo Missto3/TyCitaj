@@ -1,27 +1,28 @@
 // Sign-in, account profile, nickname and the reader's own photo.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
+import { loadBooks, render, renderAccountName, renderPendingView, scheduleShareRefresh } from "../core/actions.js";
+import { api } from "../core/api.js";
 import { $ } from "../core/dom.js";
+import { driveMode, localLibrary, setDriveMode, setLocalLibrary } from "../core/drive-state.js";
+import { commitLocalLibrary, driveSync, readLocalLibrary, setDriveToken } from "../core/drive-sync.js";
 import { profileDialog } from "../core/elements.js";
+import { cacheOfflineValue, offlineCacheKey, readOfflineBooks, readOfflineCache } from "../core/offline-cache.js";
+import { syncPendingChanges } from "../core/offline-queue.js";
 import {
   currentAccount, demoMode, offlineStorageAvailable, offlineStore, setBooks, setCurrentAccount, setCustomShelves,
   setShelvesLoaded
 } from "../core/state.js";
+import { getPendingChanges, renderSyncBanner, updateSyncStatus } from "../core/sync-status.js";
 import { showToast } from "../core/toast.js";
-import {
-  cacheOfflineValue, getPendingChanges, offlineCacheKey, readOfflineBooks, readOfflineCache, renderSyncBanner,
-  syncPendingChanges, updateSyncStatus
-} from "../core/offline-queue.js";
-import {
-  commitLocalLibrary, driveMode, driveSync, localLibrary, openDriveLibrary, readLocalLibrary, setDriveMode, setDriveToken,
-  setLocalLibrary
-} from "../core/drive-sync.js";
-import { api } from "../core/api.js";
+import { accountNickname, nicknameKey, saveAccountPhoto } from "./account-identity.js";
 import { pollMartinusJob } from "./catalog-sync.js";
+import { openDriveLibrary } from "./open-library.js";
 import { setBrandSources, setShopLookup } from "./ratings.js";
-import { openPendingSharedList, scheduleShareRefresh, syncFollowedShelves } from "./shelf-sharing.js";
-import { applyNativeTimerEvents, pullTimer, restoreTimer, runPendingTimerAction, setTimerActionsReady } from "./reading-timer.js";
-import { loadBooks, render, renderPendingView } from "../app/render.js";
+import { applyNativeTimerEvents, restoreTimer, runPendingTimerAction, setTimerActionsReady } from "./reading-timer.js";
+import { syncShelfViewToggle } from "./shelf-3d.js";
+import { openPendingSharedList, syncFollowedShelves } from "./shelf-sharing.js";
+import { pullTimer } from "./timer-sync.js";
 
 function showAuthScreen(message, detail, configured, canRetry = false, landing = false) {
   $("#app-shell").hidden = true;
@@ -43,64 +44,8 @@ function applyAccountProfile(user) {
   });
   $("#profile-email").textContent = currentAccount.email;
   renderAccountName();
-}
-
-// The picture in the menu and in the profile: the reader's own photo, otherwise the one from the Google account.
-function renderAccountPhoto() {
-  const own = accountPhoto();
-  const picture = own || currentAccount.picture;
-  [["#account-avatar", "#account-avatar-placeholder"], ["#profile-avatar", "#profile-avatar-placeholder"]]
-    .forEach(([imageSelector, placeholderSelector]) => {
-      const image = $(imageSelector);
-      // The placeholder is an <svg>: it has no "hidden" property, so the attribute is set (a style rule hides it).
-      const placeholder = $(placeholderSelector);
-      image.onerror = null;
-      if (picture) {
-        image.hidden = false;
-        placeholder.toggleAttribute("hidden", true);
-        image.onerror = () => {
-          image.hidden = true;
-          placeholder.toggleAttribute("hidden", false);
-          image.onerror = null;
-        };
-        if (image.getAttribute("src") !== picture) image.src = picture;
-      } else {
-        image.hidden = true;
-        image.removeAttribute("src");
-        placeholder.toggleAttribute("hidden", false);
-      }
-    });
-  $("#profile-photo-remove").hidden = !own;
-}
-
-// The reader's own photo is a small picture (192 px) kept like the nickname: in the library on Google Drive, so every
-// device has it, with a copy in this device. In the demo it lives only until the page is closed.
-function photoKey() {
-  return `tycitaj-photo:${currentAccount ? currentAccount.email : ""}`;
-}
-
-function accountPhoto() {
-  if (!currentAccount) return "";
-  if (demoMode) return demoPhoto;
-  const synced = localLibrary && localLibrary.profile;
-  if (synced && typeof synced.photo === "string") return synced.photo;
-  return localStorage.getItem(photoKey()) || "";
-}
-
-async function saveAccountPhoto(photo) {
-  if (!currentAccount) return;
-  if (demoMode) demoPhoto = photo;
-  else {
-    try {
-      if (photo) localStorage.setItem(photoKey(), photo);
-      else localStorage.removeItem(photoKey());
-    } catch { /* storage is full: the photo still goes to the library below */ }
-    if (driveMode && localLibrary) {
-      localLibrary.profile = { ...(localLibrary.profile || {}), nickname: accountNickname(), photo, updatedAt: new Date().toISOString() };
-      await commitLocalLibrary();
-    }
-  }
-  renderAccountPhoto();
+  // The look of the shelf belongs to the account: the one of the previous account goes away with it.
+  syncShelfViewToggle();
 }
 
 // Cuts the middle square out of the chosen picture and makes it 192 px, so it is a few kilobytes whatever was chosen.
@@ -124,40 +69,6 @@ function readPhotoFile(file) {
     };
     image.src = url;
   });
-}
-
-// Display name: the nickname the user chose, otherwise the name from the Google account.
-// In Google Drive mode the nickname is in the library (valid on all devices), a copy is in localStorage.
-function nicknameKey() {
-  return `tycitaj-nickname:${currentAccount ? currentAccount.email : ""}`;
-}
-
-function accountNickname() {
-  if (!currentAccount) return "";
-  const synced = localLibrary && localLibrary.profile;
-  if (synced && typeof synced.nickname === "string") return synced.nickname;
-  return localStorage.getItem(nicknameKey()) || "";
-}
-
-function googleFirstName() {
-  return String(currentAccount ? currentAccount.name : "").trim().split(/\s+/)[0];
-}
-
-// Name shown with a shared shelf: the whole nickname, otherwise the first name from the Google account.
-export function shareOwnerName() {
-  return accountNickname() || googleFirstName();
-}
-
-export function renderAccountName() {
-  if (!currentAccount) return;
-  const nickname = accountNickname();
-  if (nickname) localStorage.setItem(nicknameKey(), nickname);
-  else localStorage.removeItem(nicknameKey());
-  $("#profile-name").textContent = nickname || currentAccount.name;
-  // The photo is stored with the nickname, so it is drawn whenever the name is: after sign-in and after the library loads.
-  renderAccountPhoto();
-  const greeting = nickname || googleFirstName();
-  $("#welcome-heading").textContent = greeting ? `Vitaj späť, ${greeting}.` : "Vitaj späť.";
 }
 
 async function saveNickname(value) {
@@ -275,8 +186,6 @@ export async function initializeAuth() {
     showAuthScreen("Prihlásenie sa nepodarilo overiť.", error.message, false, true);
   }
 }
-
-let demoPhoto = "";
 
 // Display name (nickname) in the profile.
 const closeNicknameForm = () => {
