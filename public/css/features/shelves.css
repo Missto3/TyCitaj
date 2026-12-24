@@ -1,10 +1,20 @@
 /* Shelf tab: heading, chips, search, shelf dialog and book picker. See docs/ARCHITECTURE.md. */
 
 .shelf-toolbar { display: grid; gap: 11px; margin-bottom: 17px; }
-/* The order of the open shelf and the button for picking more books. */
-.shelf-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; }
+/* The menu of the shelf: everything but the books and the row of shelves is in it. */
+.shelf-menu-button { display: grid; width: 46px; height: 46px; flex: 0 0 46px; place-items: center; padding: 0; border: 1px solid var(--l-e9e6de); background: var(--b-fffefa); color: var(--t-49624d); }
+.shelf-menu-button svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.9; }
+dialog.shelf-menu { width: min(420px, calc(100vw - 24px)); }
+.shelf-menu-body { display: grid; gap: 8px; overflow-y: auto; padding: 16px 20px 22px; }
+.shelf-menu-actions { display: grid; gap: 8px; }
+.shelf-menu-actions:empty { display: none; }
+.shelf-menu-item { display: flex; min-height: 52px; align-items: center; gap: 14px; padding: 0 18px; border: 0; background: var(--b-f4f2ec); color: var(--t-242822); font-size: 15px; font-weight: 600; text-align: left; }
+.shelf-menu-item[hidden] { display: none; }
+.shelf-menu-item svg { width: 21px; height: 21px; flex: 0 0 21px; color: var(--t-49624d); }
+.shelf-menu-item:hover { background: var(--b-edf2e9); }
+.shelf-tools { margin-bottom: 6px; }
 .shelf-sort { display: flex; min-width: 0; align-items: center; gap: 10px; color: var(--t-81847b); font-size: 13px; font-weight: 600; }
-.shelf-sort .dd { min-width: 190px; }
+.shelf-sort .dd { min-width: 0; flex: 1 1 auto; }
 .shelf-search-label { display: block; margin-bottom: 6px; color: var(--t-5d6158); font-size: 11px; font-weight: 600; }
 .shelf-search-row { display: flex; min-width: 0; gap: 7px; }
 .shelf-scan-button { display: grid; width: 40px; min-width: 40px; height: 38px; place-items: center; border: 1px solid var(--l-e9e6de); border-radius: 9px; background: var(--b-fffefa); color: var(--t-49624d); }
@@ -28,20 +38,11 @@
 .shelf-more-options button[aria-pressed="true"] span { background: var(--b-ffffff2e); color: var(--t-ffffff); }
 /* Custom shelves and tags */
 .shelf-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.shelf-heading-actions { display: flex; flex: 0 0 auto; gap: 8px; }
 .shelf-heading-side { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
 .shelf-heading-side .shelf-add { min-height: 40px; padding: 0 14px; border-radius: 12px; font-size: 13px; }
-.shelf-heading-actions .button { min-height: 40px; padding: 0 14px; border-radius: 12px; font-size: 13px; }
-.shelf-heading-actions .button svg { width: 16px; height: 16px; flex: 0 0 16px; }
-.shelf-heading-actions .button.quiet { border-color: var(--l-e9e6de); background: var(--b-fffefa); color: var(--t-242822); }
 @media (max-width: 600px) {
-  .shelf-heading { flex-wrap: wrap; align-items: flex-start; }
-  .shelf-heading > div:first-child { flex: 1 1 100%; min-width: 0; }
-  .shelf-heading-side, .shelf-heading-actions { width: 100%; }
-  .shelf-heading-actions:empty { display: none; }
-  .shelf-heading-side .shelf-heading-actions { width: auto; flex: 1 1 0; min-width: 0; }
-  .shelf-heading-side .shelf-heading-actions:empty + .shelf-view-toggle { margin-right: auto; }
-  .shelf-heading-actions .button { flex: 1 1 0; min-width: 0; padding: 0 10px; }
+  .shelf-heading { align-items: center; }
+  .shelf-heading > div:first-child { min-width: 0; }
 }
 .shelf-chip.is-custom { border-style: dashed; }
 .shelf-chip.is-custom[aria-pressed="true"] { border-style: solid; }
@@ -109,11 +110,3 @@
 .search-scope { margin: 2px 0 0; color: var(--t-7f5b1b); font-size: 12px; font-weight: 700; }
 body.shelf-room #shelf-view .search-scope { color: var(--room-soft); }
 #shelf-view.is-searching .shelf-chip[aria-pressed="true"] { opacity: .55; }
-/* Buttons in the heading of a shelf on a phone (add, edit, share, covers or 3D, look): each is as wide as its words
-   need and they wrap to a second row together; they used to be squeezed into one row until the words stuck out. */
-@media (max-width: 600px) {
-  .shelf-heading-side { flex-wrap: wrap; gap: 8px; }
-  .shelf-heading-side .shelf-heading-actions { display: contents; }
-  .shelf-heading-side .shelf-heading-actions .button, .shelf-heading-side > button { min-width: max-content; min-height: 44px; flex: 1 1 auto; justify-content: center; padding: 0 16px; }
-  .shelf-heading-side .shelf-heading-actions:empty + .shelf-view-toggle { flex: 0 1 auto; }
-}

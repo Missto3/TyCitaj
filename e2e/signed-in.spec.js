@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { openView, openReadingScreen, setReadingMinutes, dragRuler } = require("./helpers");
+const { openView, chooseInShelfMenu, showSpines, openReadingScreen, setReadingMinutes, dragRuler } = require("./helpers");
 const { signIn, createDrive, sampleLibrary } = require("./signed-in");
 
 // The shelf tab shows one shelf at a time; the search looks only inside it.
@@ -142,7 +142,7 @@ test.describe("offline", () => {
 const shelfWood = (page) => page.locator(".spine-shelf").getAttribute("data-wood");
 
 async function chooseWood(page, wood) {
-  await page.locator("#shelf-style-button").click();
+  await chooseInShelfMenu(page, "#shelf-style-button");
   await page.locator('[data-sheet-tab="wood"]').click();
   await page.locator(`[data-shelf-wood="${wood}"]`).click();
   await expect.poll(() => shelfWood(page)).toBe(wood);
@@ -151,7 +151,7 @@ async function chooseWood(page, wood) {
 test("the look of the shelf belongs to the account", async ({ page }) => {
   const { account, drive } = await signIn(page);
   await openView(page, "shelf");
-  await page.locator("#shelf-view-toggle").click();
+  await showSpines(page);
   await chooseWood(page, "walnut");
   await expect.poll(() => JSON.stringify(drive.library().settings || {}), { timeout: 15000 }).toContain("walnut");
 
@@ -161,8 +161,8 @@ test("the look of the shelf belongs to the account", async ({ page }) => {
   account.email = "druhy@example.com";
   await page.reload();
   await openView(page, "shelf");
-  await expect(page.locator("#shelf-style-button")).toBeHidden();
-  await page.locator("#shelf-view-toggle").click();
+  await expect(page.locator("body")).not.toHaveClass(/shelf-room/);
+  await showSpines(page);
   await expect.poll(() => shelfWood(page)).toBe("oak");
 
   Object.assign(drive, first);
@@ -202,7 +202,7 @@ test("the look of the shelf is the same on every device of the reader", async ({
   await context.close();
 });
 
-test("confetti only for the first start and the first end of a day", async ({ page }) => {
+test("confetti only for the first saved reading of a day, never for a start", async ({ page }) => {
   const { errors } = await signIn(page);
   const burst = page.locator(".confetti-burst");
   const read = async () => {
@@ -212,9 +212,8 @@ test("confetti only for the first start and the first end of a day", async ({ pa
     await expect(page.locator(".session-slip")).toBeVisible();
   };
   await page.locator(".now-hero [data-read-now]").first().click();
-  await expect(burst).toHaveCount(1);
   await expect(page.locator("#reading-screen-save")).toBeVisible();
-  await expect(burst).toHaveCount(0, { timeout: 9000 });
+  await expect(burst).toHaveCount(0);
   await setReadingMinutes(page, 25);
   await read();
   await expect(burst).toHaveCount(1);
@@ -386,5 +385,77 @@ test("the Reading tab fits every phone without scrolling, also with a return rem
   const reminded = await measure();
   // The reminder takes its room from the book, not from the page.
   expect(reminded[4]).toBeLessThan(plain[4]);
+  expect(errors).toEqual([]);
+});
+
+// An entry written in by hand, the given number of days ago.
+async function logReading(page, daysAgo, pages) {
+  await page.locator("[data-log-session]").first().click();
+  await expect(page.locator("#reading-session-dialog")).toBeVisible();
+  const date = new Date(Date.now() - daysAgo * 86400000);
+  const value = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+  if (daysAgo) {
+    await page.locator("#reading-session-date-trigger").click();
+    if (date.getMonth() !== new Date().getMonth()) await page.locator("#date-prev").click();
+    await page.locator(`#date-grid [data-date="${value}"]`).click();
+  }
+  await page.locator('[data-session-minutes="15"]').click();
+  await page.locator("#reading-session-end-page").fill(String(pages));
+  await page.locator("#reading-session-form button[type=submit]").click();
+  await expect(page.locator("#reading-session-dialog")).toBeHidden();
+}
+
+async function closeStreak(page, days) {
+  const dialog = page.locator("#celebrate-dialog[data-kind=streak]");
+  // A badge may come first.
+  await expect(async () => {
+    if (await page.locator("#celebrate-dialog").isVisible() && !await dialog.isVisible()) await page.locator("#celebrate-close").click();
+    await expect(dialog).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 15000 });
+  await expect(page.locator("#celebrate-badge strong")).toHaveText(String(days));
+  while (await page.locator("#celebrate-dialog").isVisible()) {
+    await page.locator("#celebrate-close").click();
+    await page.waitForTimeout(500);
+  }
+}
+
+test("the streak window opens for yesterday written in later and again for the reading of today", async ({ page }) => {
+  // The sample library was read two days ago, so yesterday makes the streak two days long.
+  const { errors } = await signIn(page);
+  await logReading(page, 1, 130);
+  await closeStreak(page, 2);
+  await openReadingScreen(page);
+  await setReadingMinutes(page, 20);
+  await page.locator("#reading-screen-save").click();
+  await dragRuler(page, "#end-page-ruler", 200);
+  await page.locator("#end-page-form button[type=submit]").click();
+  await page.locator(".session-slip").click();
+  await closeStreak(page, 3);
+  expect(errors).toEqual([]);
+});
+
+test("the streak window opens when an older day joins the reading of today", async ({ page }) => {
+  const { errors } = await signIn(page);
+  await logReading(page, 0, 130);
+  await expect(page.locator("#celebrate-dialog[data-kind=streak]")).toHaveCount(0);
+  await logReading(page, 1, 140);
+  await closeStreak(page, 3);
+  // Another entry of the same day changes no streak.
+  await logReading(page, 1, 150);
+  await page.waitForTimeout(800);
+  await expect(page.locator("#celebrate-dialog")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("a finished book counts with all its pages, also without entries", async ({ page }) => {
+  const { errors } = await signIn(page);
+  await openView(page, "stats");
+  await page.locator('[data-stats-period="all"]').click();
+  const tile = page.locator('[data-stat-detail="pages"]');
+  // 30 pages from an entry of the open book and 250 of the finished one: about 1.5 cm of paper.
+  await expect(tile.locator(".reading-stat-value")).toHaveText("280");
+  await expect(tile).toContainText("1,5 cm");
+  await tile.click();
+  await expect(page.locator("#stats-detail-content")).toContainText("250 strán");
   expect(errors).toEqual([]);
 });

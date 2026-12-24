@@ -26,7 +26,7 @@ import { syncHomeWidget } from "./home-widget.js";
 import {
   closeGoalNotification, goalSoundOn, goalState, checkReadingGoal, readingGoalAt, readingGoalSeconds
 } from "./reading-goal.js";
-import { celebrateReadingStart, finishReading, readingRewards } from "./reading-rewards.js";
+import { finishReading, readingRewards } from "./reading-rewards.js";
 import {
   captureReadingOpenSource, closeReadingScreen, openReadingScreen, setAnimateReadingOpen
 } from "./reading-screen.js";
@@ -451,7 +451,6 @@ export function setupReadingTimer() {
       }
       timer.startedAt = Date.now();
       persistTimer();
-      if (!timer.elapsed) celebrateReadingStart();
       if (!skipReadingScreenOnStart) openReadingScreen();
     } catch (error) {
       showToast(`Stopky sa nepodarilo spustiť: ${error.message}`);

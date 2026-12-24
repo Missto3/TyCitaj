@@ -32,6 +32,18 @@ async function openView(page, view) {
   await expect(page.locator(`.nav button[data-view="${view}"]`)).toHaveClass(/active/);
 }
 
+// The order, look, sharing and other actions of a shelf are in its menu.
+async function chooseInShelfMenu(page, selector) {
+  await page.locator("#shelf-menu-button").click();
+  await page.locator(`#shelf-menu ${selector}`).click();
+  await expect(page.locator("#shelf-menu")).toBeHidden();
+}
+
+async function showSpines(page) {
+  const room = await page.locator("body").evaluate((body) => body.classList.contains("shelf-room"));
+  if (!room) await chooseInShelfMenu(page, "#shelf-view-toggle");
+}
+
 // Starts reading the featured book and waits until the reading screen has finished opening.
 async function openReadingScreen(page) {
   await page.locator(".now-hero [data-read-now]").first().click();
@@ -76,4 +88,4 @@ async function setReadingMinutes(page, minutes) {
 
 const themeColor = (page) => page.locator('meta[name="theme-color"]').getAttribute("content");
 
-module.exports = { openDemo, openView, openReadingScreen, settle, dragRuler, setReadingMinutes, themeColor };
+module.exports = { openDemo, openView, chooseInShelfMenu, showSpines, openReadingScreen, settle, dragRuler, setReadingMinutes, themeColor };

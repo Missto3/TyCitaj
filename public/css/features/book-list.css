@@ -85,14 +85,10 @@
 }
 .book-list-card.is-selected, .book-list-card.is-selected:hover { background: var(--b-edf2e9); }
 .book-list-check { display: grid; width: 24px; height: 24px; justify-self: center; place-items: center; border: 2px solid var(--l-c4cfbf); border-radius: 8px; color: var(--t-ffffff); font-size: 15px; font-weight: 700; line-height: 1; }
-:is(.book-list-card, .book-card).is-selected .book-list-check { border-color: var(--l-49624d); background: var(--b-49624d); }
-:is(.book-list-card, .book-card).is-selected .book-list-check::after { content: "✓"; }
-/* Picking on a shelf: the check stands on the cover, the other buttons of the card step aside. */
-.book-card .book-list-check { position: absolute; z-index: 2; top: 9px; right: 9px; width: 28px; height: 28px; background: var(--b-fffefa); pointer-events: none; }
-.book-grid.is-selecting .card-actions { display: none; }
-.book-card.is-selected { border-color: var(--l-49624d); background: var(--b-edf2e9); }
+.book-list-card.is-selected .book-list-check { border-color: var(--l-49624d); background: var(--b-49624d); }
+.book-list-card.is-selected .book-list-check::after { content: "✓"; }
 /* A held book starts the picking, so the phone must not select its text or open the menu of the picture. */
-:is(.book-card-open, .book-list-open) { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.book-list-open { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .bulk-chip[data-bulk-status] { min-height: 44px; }
 .bulk-group { display: grid; gap: 8px; }
 .bulk-group small { color: var(--t-656a60); font-size: 12px; font-weight: 600; }

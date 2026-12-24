@@ -2,7 +2,7 @@
 
 .celebrate-dialog::backdrop { background: var(--b-20231f70); }
 .celebrate-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.confetti-piece { position: absolute; top: -24px; width: 9px; height: 14px; border-radius: 2px; background: currentColor; opacity: 0; animation: confetti-fall 3s ease-in forwards; }
+.confetti-piece { position: absolute; width: 9px; height: 14px; border-radius: 2px; background: currentColor; opacity: 0; animation: confetti-burst 2s forwards; }
 .confetti-piece.is-gold { color: var(--t-c99a3a); }
 .confetti-piece.is-cream { color: var(--t-d6d0c1); }
 .confetti-piece.is-leaf { color: var(--t-8fa58a); width: 12px; height: 8px; border-radius: 0 8px 0 8px; }
@@ -40,7 +40,11 @@
 @keyframes celebrate-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes celebrate-pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes celebrate-ring { 0% { transform: scale(.92); opacity: .6; } 100% { transform: scale(1.25); opacity: 0; } }
-@keyframes confetti-fall { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(var(--drift), 110vh) rotate(var(--spin)); opacity: 0; } }
+@keyframes confetti-burst {
+  0% { transform: translate(0, 0) scale(.3); opacity: 1; animation-timing-function: cubic-bezier(.1, .8, .3, 1); }
+  45% { transform: translate(var(--dx), var(--dy)) rotate(var(--spin)); opacity: 1; animation-timing-function: ease-in; }
+  100% { transform: translate(calc(var(--dx) * 1.08), calc(var(--dy) + var(--fall))) rotate(calc(var(--spin) * 1.6)) scale(.7); opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .celebrate-dialog[open], .celebrate-badge, .celebrate-badge::after, .celebrate-day i { animation: none !important; }
   .celebrate-confetti { display: none; }

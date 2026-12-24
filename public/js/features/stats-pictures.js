@@ -50,10 +50,10 @@ function timeNote(minutes) {
   return minutes ? "Dobrý začiatok, príbeh sa rozbieha." : "Kniha už čaká, stačí zapnúť stopky.";
 }
 
-// A sheet of paper has two pages and is about a tenth of a millimetre thick.
+// Measured on a real book, not on office paper: the pages of a 1000-page book, without the covers, are 5.5 cm thick.
 function paperNote(pages) {
   if (!pages) return "Zo záznamov s rozsahom strán.";
-  const centimetres = pages * 0.005;
+  const centimetres = pages * 0.0055;
   if (centimetres < 0.1) return "Prvé listy sú otočené.";
   const meters = centimetres >= 100;
   const height = (meters ? centimetres / 100 : centimetres).toLocaleString(uiLocale(), { maximumFractionDigits: 1 });

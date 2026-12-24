@@ -1,7 +1,6 @@
 // Manual reading entries: add, edit, delete.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import { writeAccountSetting } from "../core/account-settings.js";
 import { loadBooks } from "../core/actions.js";
 import { api } from "../core/api.js";
 import { timerBookCover } from "../core/book-markup.js";
@@ -9,15 +8,14 @@ import { askConfirm } from "../core/dialogs.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { closeDropdowns, readDuration, setDuration, syncDropdown } from "../core/dropdown.js";
 import { readingSessionDialog, readingSessionForm } from "../core/elements.js";
-import { dateFieldValue, todayKey } from "../core/format.js";
+import { dateFieldValue, localDayNumber } from "../core/format.js";
 import {
   books, editingSession, readingHistoryVisible, selectedBookId, setEditingSession, setReadingHistoryVisible, timer
 } from "../core/state.js";
-import { readAccountSetting } from "../core/synced-settings.js";
 import { showToast } from "../core/toast.js";
 import { burstConfetti, celebrateFinishedBook, celebrateStreak } from "./celebration.js";
 import { askEndPage } from "./end-page.js";
-import { askBookRating } from "./reading-rewards.js";
+import { askBookRating, grownStreak, isFirstReadingToday, markReadingToday } from "./reading-rewards.js";
 import { getReadingStreaks } from "./reading-streaks.js";
 import { renderReadingStats } from "./stats.js";
 
@@ -159,6 +157,7 @@ async function saveReadingSession(event) {
   submit.disabled = true;
   submit.setAttribute("aria-busy", "true");
   const streakBefore = getReadingStreaks();
+  const firstToday = localDayNumber(selectedDate) === localDayNumber(new Date()) && isFirstReadingToday();
   try {
     await api(`/api/books/${encodeURIComponent(book.id)}`, {
       method: "PUT",
@@ -171,18 +170,15 @@ async function saveReadingSession(event) {
       startsReading ? `Záznam bol uložený. „${book.title}“ je teraz medzi rozčítanými.` :
       isEditing ? "Záznam bol upravený." : "Záznam bol pridaný.";
     // Reward: a finished book or a longer reading streak is celebrated on the full screen.
-    const streakAfter = isEditing ? { current: 0, longest: 0 } : getReadingStreaks();
-    const streakGrew = !isEditing && streakAfter.current > streakBefore.current && readAccountSetting("tycitaj-day-finished") !== todayKey();
-    if (streakGrew) writeAccountSetting("tycitaj-day-finished", todayKey());
+    if (firstToday) markReadingToday();
+    const grown = grownStreak(streakBefore);
     if (finished) {
-      celebrateFinishedBook(book, streakGrew ? streakAfter.current : 0);
+      celebrateFinishedBook(book, grown ? grown.days : 0);
       void askBookRating(book.id);
-    } else if (streakGrew && streakAfter.current === 1) {
-      burstConfetti();
-      showToast(savedText, "ok");
-    } else if (streakGrew) {
-      celebrateStreak(streakAfter.current, streakAfter.current > streakBefore.longest && streakBefore.longest >= 2);
+    } else if (grown) {
+      celebrateStreak(grown.days, grown.record);
     } else {
+      if (firstToday) burstConfetti();
       showToast(savedText, "ok");
     }
   } catch (error) {

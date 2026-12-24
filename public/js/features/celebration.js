@@ -32,18 +32,32 @@ function renderCelebrationWeek() {
   }).join("");
 }
 
+// Fireworks: where each one goes off (percent of the screen), when, and how big it is.
+const FIREWORKS = [{ x: 50, y: 36, delay: 0, size: 1 }, { x: 22, y: 24, delay: 0.4, size: 0.75 }, { x: 78, y: 28, delay: 0.75, size: 0.8 }];
+
+const PIECES = 30;
+
+// Confetti goes off like fireworks: it shoots from one point to all sides, slows down, then sinks a little and fades.
 function launchConfetti(layer = $("#celebrate-confetti"), colors = ["gold", "cream", "leaf", "white"]) {
   layer.innerHTML = "";
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  for (let index = 0; index < 46; index += 1) {
-    const piece = document.createElement("span");
-    piece.className = `confetti-piece is-${colors[index % colors.length]}`;
-    piece.style.left = `${Math.random() * 100}%`;
-    piece.style.animationDelay = `${Math.random() * 0.9}s`;
-    piece.style.animationDuration = `${2.6 + Math.random() * 1.8}s`;
-    piece.style.setProperty("--spin", `${Math.round(Math.random() * 720 - 360)}deg`);
-    piece.style.setProperty("--drift", `${Math.round(Math.random() * 120 - 60)}px`);
-    layer.append(piece);
+  const reach = Math.min(window.innerWidth, window.innerHeight, 900) * 0.46;
+  for (const { x, y, delay, size } of FIREWORKS) {
+    for (let index = 0; index < PIECES; index += 1) {
+      const piece = document.createElement("span");
+      const angle = ((index + Math.random() * 0.8) / PIECES) * Math.PI * 2;
+      const distance = reach * size * (0.35 + Math.random() * 0.65);
+      piece.className = `confetti-piece is-${colors[index % colors.length]}`;
+      piece.style.left = `${x}%`;
+      piece.style.top = `${y}%`;
+      piece.style.animationDelay = `${delay}s`;
+      piece.style.animationDuration = `${1.7 + Math.random() * 0.7}s`;
+      piece.style.setProperty("--dx", `${Math.round(Math.cos(angle) * distance)}px`);
+      piece.style.setProperty("--dy", `${Math.round(Math.sin(angle) * distance)}px`);
+      piece.style.setProperty("--fall", `${Math.round(60 + Math.random() * 90)}px`);
+      piece.style.setProperty("--spin", `${Math.round(Math.random() * 720 - 360)}deg`);
+      layer.append(piece);
+    }
   }
 }
 
@@ -55,7 +69,7 @@ export function burstConfetti() {
   layer.setAttribute("aria-hidden", "true");
   document.body.append(layer);
   launchConfetti(layer, ["gold", "leaf", "deep", "blush"]);
-  setTimeout(() => layer.remove(), 5600);
+  setTimeout(() => layer.remove(), 3600);
 }
 
 // Celebrations that came while another one was on screen; they follow one after another.
@@ -97,8 +111,6 @@ function showCelebration({ kind, eyebrow, badge, title, message }) {
   if (navigator.vibrate) navigator.vibrate([40, 60, 90]);
   $("#celebrate-close").focus();
 }
-
-export const isStreakMilestone = (days) => Boolean(STREAK_MILESTONES[days]);
 
 export function celebrateStreak(days, newRecord) {
   const milestone = STREAK_MILESTONES[days];

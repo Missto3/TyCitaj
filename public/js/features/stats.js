@@ -10,17 +10,18 @@ import { formatBookCount, formatDayCount, localDayNumber } from "../core/format.
 import { uiLocale } from "../core/i18n.js";
 import { CHEVRON_LEFT, CHEVRON_RIGHT } from "../core/icons.js";
 import {
-  books, calendarMonth, readingHistoryVisible, setCalendarMonth, setStatsAnchor, setStatsPeriod, statsAnchor,
+  books, readingHistoryVisible, setStatsAnchor, setStatsPeriod, statsAnchor,
   statsPeriod
 } from "../core/state.js";
 import { readAccountSetting } from "../core/synced-settings.js";
 import { showToast } from "../core/toast.js";
 import { getReadingStreaks, readingDayNumbers } from "./reading-streaks.js";
-import { MONTH_NAMES, renderStatsCalendar } from "./stats-calendar.js";
 import {
   bubblesMarkup, challengeShelfMarkup, overviewMarkup, pilesHeight, pilesMarkup, podiumMarkup
 } from "./stats-pictures.js";
 import { renderStatsRecords } from "./stats-records.js";
+
+const MONTH_NAMES = ["jan", "feb", "mar", "apr", "máj", "jún", "júl", "aug", "sep", "okt", "nov", "dec"];
 
 function isInStatsPeriod(date, period) {
   if (period === "all") return true;
@@ -36,11 +37,6 @@ export function statsPeriodLabel(period = statsPeriod) {
 function getAnnualGoal() {
   const saved = Number.parseInt(readAccountSetting("tycitaj-year-goal"), 10);
   return Number.isInteger(saved) && saved >= 1 && saved <= 500 ? saved : 24;
-}
-
-export function scrollHeatmapToNow() {
-  const scroller = $("#stats-heatmap").parentElement;
-  scroller.scrollLeft = scroller.scrollWidth;
 }
 
 // Finished books over time: piles by month, for the whole period by year.
@@ -142,13 +138,14 @@ export function renderReadingStats() {
     const completedTime = bookCompletedTime(book);
     return completedTime > 0 && isInStatsPeriod(new Date(completedTime), period);
   }).sort((left, right) => bookCompletedTime(right) - bookCompletedTime(left));
-  setStatsDetailData({ period, sessions, completedList });
-  // For a month period the calendar shows the same month as the statistics.
-  if (period === "month") setCalendarMonth({ ...statsAnchor });
-  $("#calendar-block").dataset.period = period;
-  // The whole period has no calendar: there is no month or year for it to show.
-  $("#calendar-toggle").hidden = period === "all";
-  $("#calendar-block").hidden = period === "all" || localStorage.getItem("tycitaj-calendar-collapsed") !== "0";
+  // A finished book was read to its last page. Pages no entry holds (a start before the app, a page moved by hand, an entry
+  // without its first page) are added in the period in which the book was finished; the pace goes by the entries only.
+  const recordedPages = new Map();
+  for (const entry of allSessions) recordedPages.set(entry.book.id, (recordedPages.get(entry.book.id) || 0) + entry.pagesRead);
+  const unrecorded = completedList.map((book) => ({ book, pages: (Number(book.totalPages) || 0) - (recordedPages.get(book.id) || 0) }))
+    .filter((entry) => entry.pages > 0);
+  const allPages = unrecorded.reduce((total, entry) => total + entry.pages, pagesRead);
+  setStatsDetailData({ period, sessions, completedList, unrecorded });
   const periodLabel = statsPeriodLabel(period);
   const nowDate = new Date();
   $("#stats-period-label").textContent = periodLabel;
@@ -197,7 +194,7 @@ export function renderReadingStats() {
   const lastDay = period === "year" ? Math.min(todayNumber, localDayNumber(new Date(statsAnchor.year, 11, 31))) : todayNumber;
   $("#reading-stats-grid").innerHTML = overviewMarkup({
     minutes: totalMinutes,
-    pages: pagesRead,
+    pages: allPages,
     pace: pagesPerHour,
     days: readingDays,
     average: readingDays ? Math.round(totalMinutes / readingDays) : 0,
@@ -216,7 +213,6 @@ export function renderReadingStats() {
     dayShare: Math.min(1, readingDays / Math.max(1, lastDay - firstDay + 1))
   });
 
-  renderStatsCalendar(period, allSessions);
   renderFinishedPiles(period);
   renderGenresAndAuthors(sessions, completedList);
   renderStatsRecords(sessions, completedList);
@@ -250,27 +246,26 @@ function firstDataYear() {
 
 function renderPeriodPicker() {
   const now = new Date();
-  const byYear = periodPick.target === "stats" && statsPeriod === "year";
-  const selected = periodPick.target === "calendar" ? calendarMonth : statsAnchor;
+  const byYear = statsPeriod === "year";
   const first = firstDataYear();
   $("#period-dialog-title").textContent = byYear ? "Vybrať rok" : "Vybrať mesiac";
   if (byYear) {
     const years = [];
     for (let year = now.getFullYear(); year >= first; year -= 1) years.push(year);
     $("#period-picker").innerHTML = `<div class="period-grid">${years.map((year) =>
-          `<button type="button" data-pick-year="${year}" aria-pressed="${year === selected.year}">${year}</button>`).join("")}</div>`;
+          `<button type="button" data-pick-year="${year}" aria-pressed="${year === statsAnchor.year}">${year}</button>`).join("")}</div>`;
     return;
   }
   const months = Array.from({ length: 12 }, (unused, month) => {
     const future = periodPick.year > now.getFullYear() || (periodPick.year === now.getFullYear() && month > now.getMonth());
     const label = new Date(2024, month, 1).toLocaleDateString(uiLocale(), { month: "short" });
-    return `<button type="button" data-pick-month="${month}" aria-pressed="${periodPick.year === selected.year && month === selected.month}"${future ? " disabled" : ""}>${escapeHtml(label)}</button>`;
+    return `<button type="button" data-pick-month="${month}" aria-pressed="${periodPick.year === statsAnchor.year && month === statsAnchor.month}"${future ? " disabled" : ""}>${escapeHtml(label)}</button>`;
   }).join("");
   $("#period-picker").innerHTML = `<div class="period-year"><button class="stats-step" type="button" data-pick-step="-1" aria-label="Predchádzajúci rok"${periodPick.year <= first ? " disabled" : ""}>${CHEVRON_LEFT}</button><strong>${periodPick.year}</strong><button class="stats-step" type="button" data-pick-step="1" aria-label="Nasledujúci rok"${periodPick.year >= now.getFullYear() ? " disabled" : ""}>${CHEVRON_RIGHT}</button></div><div class="period-grid">${months}</div>`;
 }
 
-function openPeriodPicker(target) {
-  periodPick = { target, year: target === "calendar" ? calendarMonth.year : statsAnchor.year };
+function openPeriodPicker() {
+  periodPick = { year: statsAnchor.year };
   renderPeriodPicker();
   $("#period-dialog").showModal();
 }
@@ -306,14 +301,8 @@ const shiftStatsPeriod = (step) => {
   } else {
     const moved = new Date(statsAnchor.year, statsAnchor.month + step, 1);
     setStatsAnchor({ year: moved.getFullYear(), month: moved.getMonth() });
-    setCalendarMonth({ ...statsAnchor });
   }
   renderReadingStats();
-};
-
-const setCalendarCollapsed = (collapsed) => {
-  $("#calendar-block").hidden = collapsed;
-  $("#calendar-toggle").setAttribute("aria-expanded", String(!collapsed));
 };
 
 const showChartTip = (event) => {
@@ -330,7 +319,7 @@ const goalDialog = $("#goal-dialog");
 
 // Runs once at start-up, called from app/main.js: listeners and first values.
 export function setupStats() {
-  periodPick = { target: "stats", year: new Date().getFullYear() };
+  periodPick = { year: new Date().getFullYear() };
 
   document.querySelectorAll("[data-stats-period]").forEach((button) => button.addEventListener("click", () => {
     setStatsPeriod(button.dataset.statsPeriod);
@@ -350,21 +339,12 @@ export function setupStats() {
     }).observe($("#stats-view"), { attributes: true, attributeFilter: ["class"] });
   }
 
-  $("#stats-period-label").addEventListener("click", () => openPeriodPicker("stats"));
+  $("#stats-period-label").addEventListener("click", openPeriodPicker);
 
   // The period switch is glued to the top edge once the page has scrolled past it (the sentinel sits just above it).
   new IntersectionObserver(([entry]) => {
     $("#stats-period-block").classList.toggle("is-stuck", entry.intersectionRatio < 1 && entry.boundingClientRect.top < 0);
   }, { threshold: 1 }).observe($("#stats-period-sentinel"));
-
-  // The calendar is collapsed by default; the arrow next to the period picker expands it.
-  setCalendarCollapsed(localStorage.getItem("tycitaj-calendar-collapsed") !== "0");
-
-  $("#calendar-toggle").addEventListener("click", () => {
-    const collapsed = !$("#calendar-block").hidden;
-    setCalendarCollapsed(collapsed);
-    localStorage.setItem("tycitaj-calendar-collapsed", collapsed ? "1" : "0");
-  });
 
   $("#period-dialog-close").addEventListener("click", () => $("#period-dialog").close());
 
@@ -381,8 +361,7 @@ export function setupStats() {
     if (year) {
       setStatsAnchor({ year: Number(year.dataset.pickYear), month: statsAnchor.month });
     } else {
-      setCalendarMonth({ year: periodPick.year, month: Number(month.dataset.pickMonth) });
-      if (periodPick.target === "stats") setStatsAnchor({ ...calendarMonth });
+      setStatsAnchor({ year: periodPick.year, month: Number(month.dataset.pickMonth) });
     }
     $("#period-dialog").close();
     renderReadingStats();
@@ -391,23 +370,6 @@ export function setupStats() {
   $("#stats-prev").addEventListener("click", () => shiftStatsPeriod(-1));
 
   $("#stats-next").addEventListener("click", () => shiftStatsPeriod(1));
-
-  $("#stats-heatmap").addEventListener("click", (event) => {
-    if (event.target.closest("[data-cal-pick]")) return openPeriodPicker("calendar");
-    const step = event.target.closest("[data-cal-step]");
-    if (!step) return;
-    const moved = new Date(calendarMonth.year, calendarMonth.month + Number(step.dataset.calStep), 1);
-    setCalendarMonth({ year: moved.getFullYear(), month: moved.getMonth() });
-    renderReadingStats();
-  });
-
-  $("#stats-heatmap").addEventListener("click", (event) => {
-    const tile = event.target.closest("[data-cal-month]");
-    if (!tile) return;
-    // A tap on a month in the year overview opens the statistics of that month.
-    statsAnchor.month = Number(tile.dataset.calMonth);
-    document.querySelector('[data-stats-period="month"]').click();
-  });
 
   ["click", "pointerover", "focusin"].forEach((type) => $("#stats-view").addEventListener(type, showChartTip));
 

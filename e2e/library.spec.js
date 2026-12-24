@@ -5,6 +5,7 @@ const pickShelf = (page, name) => page.locator(`#shelf-chips [data-shelf-key="st
 const cardTitles = (page) => page.locator("#book-grid .book-card .book-title").allTextContents();
 
 async function chooseSort(page, value) {
+  await page.locator("#shelf-menu-button").click();
   await page.locator(".shelf-sort .dd-trigger").click();
   await page.locator(`.dd-menu:visible [data-value="${value}"]`).click();
 }
@@ -37,31 +38,50 @@ test("every shelf keeps its own order and offers only what suits it", async ({ p
   expect(errors).toEqual([]);
 });
 
-test("several books on a shelf get a new status at once", async ({ page }) => {
+// Leaves only the books of one status in the list.
+async function listStatus(page, status) {
+  await openView(page, "list");
+  await page.locator("#list-filter-toggle").click();
+  await page.locator("#list-filter-status + .dd .dd-trigger").click();
+  await page.locator(`.dd-menu:visible [data-value="${status}"]`).click();
+}
+
+test("several books get a new status at once", async ({ page }) => {
   const errors = await openDemo(page);
-  await openView(page, "shelf");
-  await pickShelf(page, "Chcem čítať");
-  const count = await page.locator("#book-grid .book-card").count();
-  await page.locator("#shelf-select-toggle").click();
+  await listStatus(page, "Chcem čítať");
+  const cards = page.locator("#book-list .book-list-card");
+  const count = await cards.count();
+  await page.locator("#list-select-toggle").click();
   await expect(page.locator("#list-select-status")).toBeDisabled();
-  await page.locator("#book-grid [data-select-book]").nth(0).click();
-  await page.locator("#book-grid [data-select-book]").nth(1).click();
+  await page.locator("#book-list [data-select-book]").nth(0).click();
+  await page.locator("#book-list [data-select-book]").nth(1).click();
   await expect(page.locator("#list-select-count")).toHaveText("Označených: 2");
   await page.locator("#list-select-status").click();
   await page.locator('[data-bulk-status="Čítam"]').click();
   await expect(page.locator("#toast")).toContainText("2 knihy");
   await expect(page.locator("#list-select-bar")).toBeHidden();
-  await expect(page.locator("#book-grid .book-card")).toHaveCount(count - 2);
+  await expect(cards).toHaveCount(count - 2);
   expect(errors).toEqual([]);
+});
+
+test("a shelf has no bulk edit: holding a book there picks nothing", async ({ page }) => {
+  await openDemo(page);
+  await openView(page, "shelf");
+  const box = await page.locator("#book-grid .book-card").first().boundingBox();
+  await page.mouse.move(box.x + 40, box.y + 60);
+  await page.mouse.down();
+  await page.waitForTimeout(800);
+  await expect(page.locator("#list-select-bar")).toBeHidden();
+  await expect(page.locator("#book-grid [data-select-book]")).toHaveCount(0);
+  await page.mouse.up();
 });
 
 test("books marked as read in bulk can stay without a date", async ({ page }) => {
   await openDemo(page);
   await openView(page, "stats");
   const before = await page.locator("#reading-challenge-count").textContent();
-  await openView(page, "shelf");
-  await pickShelf(page, "Chcem čítať");
-  await page.locator("#shelf-select-toggle").click();
+  await listStatus(page, "Chcem čítať");
+  await page.locator("#list-select-toggle").click();
   await page.locator("#list-select-all").click();
   await page.locator("#list-select-status").click();
   await page.locator('[data-bulk-status="Prečítané"]').click();

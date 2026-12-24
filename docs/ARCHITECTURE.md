@@ -88,7 +88,7 @@ they run first and publish what they offer on `window`.
 | `js/features/home-widget.js` | Data for the Android home screen widget. |
 | `js/features/loans.js` | Borrowed and lent books: labels, due banner, reminders, return. |
 | `js/features/ratings.js` | Star rating: display, drag input, external rating sources. |
-| `js/features/shelves.js` | Shelf tab: taps on books and buttons, search by ISBN. |
+| `js/features/shelves.js` | Shelf tab: taps on books and buttons, search by ISBN, and the menu of the shelf (`#shelf-menu`): order, covers or 3D, look, sharing. A new action of a shelf goes into the menu, not above the books. On the 3D shelf the search is there too and shows after it is chosen. |
 | `js/features/shelf-model.js` | Shelves as data: which there are, which books belong to them, saving. Nothing is drawn here. |
 | `js/features/shelf-dialog.js` | Dialog of an own shelf: name, kind, filter, picking of books, deleting. |
 | `js/features/shelf-chips.js` | The row of shelves above the books, the choice of a shelf and the order of the row: hold and drag (Alt and an arrow on the keyboard), kept in the account setting `tycitaj-shelf-chips`, which travels with the library. |
@@ -98,9 +98,8 @@ they run first and publish what they offer on `window`.
 | `js/features/shelf-drag.js` | Dragging on the 3D shelf while its look is edited: a book to a new place, a figure along the shelf or off it, a figure from the look sheet onto the shelf. A finger picks up after a short hold (a swipe still scrolls), a mouse at once; a tap keeps working. |
 | `js/features/book-3d.js` | 3D book dialog. |
 | `js/features/shelf-sharing.js` | Sharing a shelf by link, followed shelves, import of a shared list. |
-| `js/features/book-list.js` | All books list: filters. Selection and bulk edit for the list and the shelves alike (status, shelf, tag, delete), started by the button or by holding a book. |
+| `js/features/book-list.js` | All books list: filters. Selection and bulk edit (status, shelf, tag, delete), started by the button or by holding a book; only here, a shelf has none. |
 | `js/features/stats.js` | Statistics: period, numbers, piles of finished books, genres and authors, yearly goal. |
-| `js/features/stats-calendar.js` | Reading calendar: days of a month, or the months of a year. |
 | `js/features/stats-records.js` | Records and curiosities. |
 | `js/features/stats-details.js` | Detail dialogs: what is behind a number, a genre or an author; opening the list filtered by it. |
 | `js/features/reading-streaks.js` | Days with reading and the streaks they make. |
@@ -117,7 +116,7 @@ they run first and publish what they offer on `window`.
 | `js/features/timer-book-picker.js` | Choosing the book for the timer. |
 | `js/features/now-reading.js` | Reading tab: current book hero, today, next reads. |
 | `js/features/reading-sessions.js` | Manual reading entries: add, edit, delete. |
-| `js/features/reading-rewards.js` | What follows a saved reading, in this order: the slip over the shelving animation (pages, pace, streak; no pace when it would be unreal), confetti for the first start and the first end of a day, the question for a rating after a finished book. |
+| `js/features/reading-rewards.js` | What follows a saved reading, in this order: the slip over the shelving animation (pages, pace, streak; no pace when it would be unreal), confetti for the first saved reading of a day, the window of the streak whenever it grew (`grownStreak`, also after an entry written in by hand or edited), the question for a rating after a finished book. |
 | `js/features/dnf.js` | Did-not-finish dialog. |
 | `js/features/celebration.js` | Full-screen celebration of a streak or a finished book (waits until the reading screen is closed) and the short burst of confetti. |
 | `js/features/book-details.js` | Book detail dialog. |
@@ -224,7 +223,7 @@ A later file wins over an earlier one at equal specificity, so generic rules go 
 | `css/features/auth.css` | Sign-in screen. |
 | `css/features/account.css` | Profile dialog: account, appearance, sync, backup, FAQ. |
 | `css/features/book-card.css` | Book cover card and cover placeholder. |
-| `css/features/shelves.css` | Shelf tab: heading, chips, search, shelf dialog and book picker. |
+| `css/features/shelves.css` | Shelf tab: heading, menu, chips, search, shelf dialog and book picker. |
 | `css/features/shelf-3d.css` | 3D shelf: spines, woods, walls, lights, figures, look sheet, library room. |
 | `css/features/shelf-lights.css` | Shaped light bulbs of the 3D shelf; written by a script, never by hand. |
 | `css/features/book-3d.css` | 3D book dialog. |
@@ -236,7 +235,7 @@ A later file wins over an earlier one at equal specificity, so generic rules go 
 | `css/features/reading-timer.css` | Timer card, timer book picker, end page dialog. |
 | `css/features/reading-sessions.css` | Reading entries, history and the did-not-finish dialog. |
 | `css/features/reading-screen.css` | Full-screen reading mode and the book opening and shelving animations. |
-| `css/features/stats.css` | Statistics: period, challenge, calendar, detail dialogs, reader level. |
+| `css/features/stats.css` | Statistics: period, challenge, detail dialogs, reader level. |
 | `css/features/stats-pictures.css` | Drawings of the statistics (see `stats-pictures.js`) and how they come alive when the tab opens. |
 | `css/features/scanner.css` | ISBN scanner and passage photo. |
 | `css/features/celebration.css` | Full-screen celebration. |

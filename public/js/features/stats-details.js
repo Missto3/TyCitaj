@@ -13,7 +13,7 @@ import { statsPeriodLabel } from "./stats.js";
 
 function openStatsDetail(key) {
   if (!statsDetailData) return;
-  const { period, sessions, completedList } = statsDetailData;
+  const { period, sessions, completedList, unrecorded } = statsDetailData;
   const periodLabel = statsPeriodLabel(period);
   const formatDate = (time) => new Date(time).toLocaleDateString(uiLocale(), { day: "numeric", month: "short", year: "numeric" });
   const perBook = new Map();
@@ -35,7 +35,6 @@ function openStatsDetail(key) {
   const bookRows = [...perBook.values()];
   const dayRows = [...perDay.values()];
   const totalMinutes = bookRows.reduce((total, row) => total + row.minutes, 0);
-  const totalPages = bookRows.reduce((total, row) => total + row.pages, 0);
   const row = ({ title, subtitle, value, share, bookId }) => {
     const bar = Number.isFinite(share) ? `<span class="stats-detail-bar"><span style="width:${Math.max(2, Math.min(100, Math.round(share * 100)))}%"></span></span>` : "";
     const content = `<span class="stats-detail-row-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(subtitle)}</small></span><span class="stats-detail-row-value">${escapeHtml(value)}</span>${bar}`;
@@ -69,9 +68,16 @@ function openStatsDetail(key) {
     });
   } else if (key === "pages") {
     title = "Prečítané strany";
-    summary = `Spolu <strong>${totalPages} strán</strong> zo záznamov so známym rozsahom strán.`;
-    const maxPages = Math.max(0, ...bookRows.map((entry) => entry.pages));
-    rows = bookRows.filter((entry) => entry.pages > 0).sort((left, right) => right.pages - left.pages).map((entry) => row({
+    const pageRows = new Map(bookRows.map((entry) => [entry.book.id, { ...entry }]));
+    for (const { book, pages } of unrecorded) {
+      const entry = pageRows.get(book.id) || { book, pages: 0, count: 0 };
+      entry.pages += pages;
+      pageRows.set(book.id, entry);
+    }
+    const totalPages = [...pageRows.values()].reduce((total, entry) => total + entry.pages, 0);
+    summary = `Spolu <strong>${totalPages} strán</strong>. Dočítaná kniha sa počíta celá, aj keď k nej nie sú všetky záznamy.`;
+    const maxPages = Math.max(0, ...[...pageRows.values()].map((entry) => entry.pages));
+    rows = [...pageRows.values()].filter((entry) => entry.pages > 0).sort((left, right) => right.pages - left.pages).map((entry) => row({
       title: entry.book.title,
       subtitle: `${entry.book.author || "Neznámy autor"} · ${entry.count} záznamov`,
       value: `${entry.pages} strán`,

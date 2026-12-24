@@ -14,9 +14,7 @@ import { syncDropdown } from "../core/dropdown.js";
 import { formatBookCount } from "../core/format.js";
 import { createLocalId } from "../core/local-book.js";
 import { books, customShelves } from "../core/state.js";
-import { shelfSpineView } from "../core/synced-settings.js";
 import { showToast } from "../core/toast.js";
-import { setShelfOrder } from "./shelf-3d.js";
 import { saveShelves, updateBookTags } from "./shelf-model.js";
 
 export let listFilters = { search: "", status: "", genre: "", ownership: "", format: "", sort: "activity" };
@@ -173,7 +171,7 @@ export function renderListFilterOptions() {
   ["list-filter-status", "list-filter-genre", "list-filter-ownership", "list-filter-format", "list-filter-tag", "list-sort"].forEach((id) => syncDropdown($(`#${id}`)));
 }
 
-// ---- Bulk edit in All books and on a shelf: pick books, then change their status, shelf or tag, or delete them ----
+// ---- Bulk edit in All books: pick books, then change their status, shelf or tag, or delete them ----
 export let listSelect = null;
 
 // Books on screen where the picking runs, in their order ("select all" means these).
@@ -184,12 +182,10 @@ let bulkMode = "add";
 function setListSelect(on, firstId = "") {
   if (!on && !listSelect) return;
   listSelect = on ? new Set(firstId ? [firstId] : []) : null;
-  // One bar for both tabs: it stands above the books that are being picked.
-  if (on) ($("#shelf-view").classList.contains("active") ? $("#book-grid") : $("#book-list")).before($("#list-select-bar"));
   render();
 }
 
-// Another tab or another shelf: the picked books would no longer be on screen, so the picking ends.
+// Another tab: the picked books would no longer be on screen, so the picking ends.
 export function endListSelect() {
   setListSelect(false);
 }
@@ -198,10 +194,8 @@ export function renderListSelectBar(visible = selectVisible) {
   selectVisible = visible;
   const on = Boolean(listSelect);
   $("#list-select-bar").hidden = !on;
-  for (const toggle of [$("#list-select-toggle"), $("#shelf-select-toggle")]) {
-    toggle.setAttribute("aria-pressed", String(on));
-    toggle.classList.toggle("is-active", on);
-  }
+  $("#list-select-toggle").setAttribute("aria-pressed", String(on));
+  $("#list-select-toggle").classList.toggle("is-active", on);
   if (!on) return;
   const known = new Set(books.map((book) => book.id));
   for (const id of [...listSelect]) if (!known.has(id)) listSelect.delete(id);
@@ -388,15 +382,7 @@ export function setupBookList() {
 
   $("#list-select-done").addEventListener("click", () => setListSelect(false));
 
-  $("#shelf-select-toggle").addEventListener("click", () => setListSelect(!listSelect));
-
-  $("#shelf-sort").addEventListener("change", () => {
-    const order = $("#shelf-sort").value;
-    setShelfOrder(order);
-    if (order === "manual" && !shelfSpineView()) showToast("Poradie zmeníš v zobrazení 3D polička: podrž knihu a potiahni ju.", "ok");
-  });
-
-  for (const list of [$("#book-list"), $("#book-grid")]) setupHoldToSelect(list);
+  setupHoldToSelect($("#book-list"));
 
   $("#list-select-all").addEventListener("click", () => {
     if (!listSelect) return;
@@ -406,13 +392,13 @@ export function setupBookList() {
     render();
   });
 
-  for (const list of [$("#book-list"), $("#book-grid")]) list.addEventListener("click", (event) => {
+  $("#book-list").addEventListener("click", (event) => {
     const target = event.target.closest("[data-select-book]");
     if (!target || !listSelect) return;
     const id = target.dataset.selectBook;
     if (listSelect.has(id)) listSelect.delete(id);
     else listSelect.add(id);
-    target.closest(".book-list-card, .book-card").classList.toggle("is-selected", listSelect.has(id));
+    target.closest(".book-list-card").classList.toggle("is-selected", listSelect.has(id));
     renderListSelectBar();
   });
 

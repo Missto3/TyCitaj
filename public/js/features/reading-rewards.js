@@ -12,7 +12,7 @@ import { books } from "../core/state.js";
 import { readAccountSetting } from "../core/synced-settings.js";
 import { showToast } from "../core/toast.js";
 import {
-  burstConfetti, celebrateFinishedBook, celebrateStreak, isStreakMilestone, whenCelebrated
+  burstConfetti, celebrateFinishedBook, celebrateStreak, whenCelebrated
 } from "./celebration.js";
 import { bindRatingSlider, myRatingMarkup } from "./ratings.js";
 import { isReadingClosing, setClosingRewards, whenReadingClosed } from "./reading-state.js";
@@ -35,21 +35,28 @@ function sessionNumbers(session) {
   return { minutes, pages, pace: pace >= 1 && pace <= FASTEST_PACE ? pace : 0 };
 }
 
-const firstOfDay = (flag) => readAccountSetting(flag) !== todayKey() && !readingDayNumbers().has(localDayNumber(new Date()));
+// Whether no reading of today is saved yet (asked before the save).
+export const isFirstReadingToday = () => readAccountSetting("tycitaj-day-finished") !== todayKey() && !readingDayNumbers().has(localDayNumber(new Date()));
 
-// Called when the timer starts from zero: the first start of the day has confetti, any other is quiet.
-export function celebrateReadingStart() {
-  if (!firstOfDay("tycitaj-day-started")) return;
-  writeAccountSetting("tycitaj-day-started", todayKey());
-  burstConfetti();
+export const markReadingToday = () => writeAccountSetting("tycitaj-day-finished", todayKey());
+
+// The streak to celebrate after a save, or null. It does not matter how it grew: by the timer, by an entry of yesterday
+// written in later or by an entry moved to another day. The same length is celebrated once a day.
+export function grownStreak(before) {
+  const { current, longest } = getReadingStreaks();
+  const [day, days] = String(readAccountSetting("tycitaj-streak-celebrated") || "").split(":");
+  const told = day === todayKey() ? Number(days) || 0 : 0;
+  if (current < 2 || current <= before.current || current <= told) return null;
+  writeAccountSetting("tycitaj-streak-celebrated", `${todayKey()}:${current}`);
+  return { days: current, record: longest > before.longest && before.longest >= 2 };
 }
 
 // Called just before a reading of today is saved. The day being saved counts already, so the first day is a streak of 1.
 export function readingRewards(session, finished) {
-  const first = firstOfDay("tycitaj-day-finished");
+  const first = isFirstReadingToday();
   const readToday = readingDayNumbers().has(localDayNumber(new Date()));
-  const streak = getReadingStreaks().current + (readToday ? 0 : 1);
-  return { ...sessionNumbers(session), first, streak, finished };
+  const before = getReadingStreaks();
+  return { ...sessionNumbers(session), first, before, streak: before.current + (readToday ? 0 : 1), finished };
 }
 
 function sessionSummaryText({ minutes, pages, pace }, page) {
@@ -72,15 +79,16 @@ export function sessionSlipMarkup({ minutes, pages, pace, streak, finished }) {
 export async function finishReading(book, rewards, page) {
   const slip = isReadingClosing();
   if (rewards.first) {
-    writeAccountSetting("tycitaj-day-finished", todayKey());
-    // With the slip the confetti falls when the slip shows.
+    markReadingToday();
+    // With the slip the confetti goes off when the slip shows.
     if (!slip) burstConfetti();
   }
   if (!slip) showToast(rewards.finished ? `Dočítané! „${book.title}“ je medzi prečítanými.` : sessionSummaryText(rewards, page), "ok");
   await whenReadingClosed();
   setClosingRewards(null);
-  if (rewards.finished) celebrateFinishedBook(book, rewards.first ? rewards.streak : 0);
-  else if (rewards.first && isStreakMilestone(rewards.streak)) celebrateStreak(rewards.streak, false);
+  const grown = grownStreak(rewards.before);
+  if (rewards.finished) celebrateFinishedBook(book, grown ? grown.days : 0);
+  else if (grown) celebrateStreak(grown.days, grown.record);
   if (rewards.finished) await askBookRating(book.id);
 }
 

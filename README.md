@@ -59,7 +59,7 @@ Server posiela bezpečnostné hlavičky (`nosniff`, zákaz vkladania do rámca, 
 - Kliknutie na knihu otvorí jej podrobnosti vrátane uloženého času, strán, čítacích záznamov, poznámok a odkazu na Martinus.
 - Stopky zobrazujú aktuálnu stranu z celkového počtu strán a ukladajú celé minúty, dátum aj rozsah strán. Knihu možno vybrať priamo v paneli stopiek; pri ich spustení sa jej stav automaticky nastaví na „Čítam“. Stav stopiek sa synchronizuje medzi zariadeniami. Čítanie sa ukladá s koncovou stranou alebo ako dočítaná kniha.
 - Cieľ čítania (15, 30, 60 alebo vlastný počet minút) upozorní zvukom, vibráciou a oknom. V Android aplikácii upozorní aj mimo nej; na webe sa pri zamknutom telefóne nemusí ozvať.
-- Zabudnuté čítanie možno doplniť alebo upraviť ručne. Štatistiky majú samostatnú stránku s mesačným, ročným a celkovým prehľadom, aktuálnou a najdlhšou čitateľskou sériou a nastaviteľným ročným cieľom (predvolene 24 kníh), kalendárom čítania, žánrami, autormi a rekordmi.
+- Zabudnuté čítanie možno doplniť alebo upraviť ručne. Štatistiky majú samostatnú stránku s mesačným, ročným a celkovým prehľadom, aktuálnou a najdlhšou čitateľskou sériou a nastaviteľným ročným cieľom (predvolene 24 kníh), žánrami, autormi a rekordmi.
 - Svetlý a tmavý režim a farebné témy.
 - V profile možno exportovať zálohu TyCitaj (JSON), tabuľku CSV alebo archív ZIP vo formáte Bookmory a importovať JSON zálohu, súbor `.bookmory` alebo ZIP z Bookmory. Import nahradí celú knižnicu a pred potvrdením zobrazí upozornenie; server pred zápisom vytvorí záložnú kópiu. Pri prenose z Bookmory sa zachovajú knihy, obálky, štítky, kolekcie, stav, pokrok a dostupné čítacie záznamy.
 

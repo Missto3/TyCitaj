@@ -254,7 +254,6 @@ window.TYCITAJ_EN = {
   "Najdlhšia séria": "Longest streak",
   "kníh v knižnici": "books in the library",
   "dočítaných v roku {n}": "finished in {n}",
-  "Kalendár čítania": "Reading calendar",
   "Menej": "Less",
   "Viac": "More",
   "Ťukni na deň a uvidíš, čo sa čítalo.": "Tap a day to see what was read.",
@@ -318,7 +317,6 @@ window.TYCITAJ_EN = {
   "V tomto období zatiaľ nie je dočítaná žiadna kniha.": "No book finished in this period yet.",
   "dátum neznámy": "date unknown",
   "Spolu": "In total",
-  "zo záznamov so známym rozsahom strán.": "from entries with a known page range.",
   "V tomto období nie sú záznamy so začiatočnou aj koncovou stranou.": "No entries with both a start and end page in this period.",
   "v {n} záznamoch. Takto sa čas rozdelil medzi knihy:": "in {n} entries. This is how the time was split between books:",
   "{n} % času": "{n} % of the time",
@@ -419,7 +417,6 @@ window.TYCITAJ_EN = {
   "Vybrať rok": "Choose year",
   "Predchádzajúci rok": "Previous year",
   "Nasledujúci rok": "Next year",
-  "Zbaliť alebo rozbaliť kalendár": "Collapse or expand the calendar",
   "Čítanie za deň": "Reading per day",
   "do 15 min": "under 15 min",
   "15 až 29 min": "15 to 29 min",
@@ -434,7 +431,6 @@ window.TYCITAJ_EN = {
   "Kam vedie tlačidlo na kartičke knihy. Po zmene stlač „Načítať údaje“: hodnotenie a odkaz sa načítajú z Martinusu, Databáze knih, Goodreads, Google Books a Open Library. Ostatné stránky knihu len vyhľadajú.": "Where the button on a book card leads. After changing it, press “Load data”: the rating and link are loaded from Martinus, Databáze knih, Goodreads, Google Books and Open Library. Other sites only search for the book.",
   "Bez obálky: {n}, bez žánrov: {n}, bez anotácie: {n}. Kníh na dohľadanie: {n}. Údaje sa hľadajú na Martinuse, v Google Books a Open Library.": "Without cover: {n}, without genres: {n}, without description: {n}. Books to look up: {n}. Data comes from Martinus, Google Books and Open Library.",
   "Bez obálky: {n}, bez žánrov: {n}, bez anotácie: {n}. Kníh na dohľadanie: {n}. Údaje sa hľadajú na Martinuse, v Google Books a Open Library, hodnotenie a odkaz aj na stránke {}.": "Without cover: {n}, without genres: {n}, without description: {n}. Books to look up: {n}. Data comes from Martinus, Google Books and Open Library, the rating and link also from {}.",
-  "Zobraziť alebo skryť kalendár čítania": "Show or hide the reading calendar",
   "Odkiaľ je hodnotenie na kartičke knihy a kam vedie tlačidlo. Po zmene stlač „Načítať údaje“, hodnotenia a odkazy sa dotiahnu z vybranej stránky.": "Where the rating on a book card comes from and where the button leads. After changing it, press “Load data” and the ratings and links are fetched from the chosen site.",
   "Odhlásiť sa": "Sign out",
   "Odhlásenie sa nepodarilo: {}": "Sign-out failed: {}",
@@ -1526,7 +1522,7 @@ window.TYCITAJ_EN = {
   "Kde sú uložené moje knihy?": "Where are my books stored?",
   "Knižnica je uložená v priečinku TyCitaj na tvojom Google Drive (súbor library.json). Kópia zostáva aj v zariadení, aby aplikácia fungovala bez pripojenia na internet. Zmeny sa zosynchronizujú, keď je zariadenie znova online. Úplnú zálohu si môžeš stiahnuť tlačidlom Exportovať knižnicu.": "Your library is stored in the TyCitaj folder on your Google Drive (the file library.json). A copy also stays on your device so the app works without an internet connection. Changes are synced once the device is online again. You can download a full backup with Export library.",
   "Aký je rozdiel medzi poličkou s vybranými knihami a poličkou podľa filtra?": "What is the difference between a shelf with chosen books and a filter shelf?",
-  "Do poličky s vybranými knihami pridávaš knihy zaškrtnutím v okne poličky (tlačidlo Pridať knihy alebo Upraviť). Polička podľa filtra sa napĺňa automaticky, napríklad všetkými e‑knihami alebo knihami v stave Chcem čítať. Typ poličky môžeš kedykoľvek zmeniť v okne Upraviť poličku.": "You add books to a shelf with chosen books by ticking them in the shelf window (Add books or Edit). A filter shelf fills itself, for example with all e‑books or all books marked Want to read. You can change the shelf type at any time in Edit shelf.",
+  "Do poličky s vybranými knihami pridávaš knihy zaškrtnutím v okne poličky (v možnostiach poličky Pridať knihy alebo Upraviť poličku). Polička podľa filtra sa napĺňa automaticky, napríklad všetkými e‑knihami alebo knihami v stave Chcem čítať. Typ poličky môžeš kedykoľvek zmeniť v okne Upraviť poličku.": "You add books to a shelf with chosen books by ticking them in the shelf window (Add books or Edit shelf in the shelf options). A filter shelf fills itself, for example with all e‑books or all books marked Want to read. You can change the shelf type at any time in Edit shelf.",
   "Ako funguje zdieľaná polička?": "How does a shared shelf work?",
   "Keď s tebou niekto zdieľa poličku, pri jej pridaní si vyberieš jednu z dvoch možností. Pri možnosti Odoberať zmeny sa polička aktualizuje vždy, keď ju autor upraví: nové knihy pribudnú a odobraté knihy z poličky zmiznú, v knižnici však zostanú. Možnosť Len kópia prevezme knihy iba raz. Odoberanie zmien vypneš v okne Upraviť poličku. Poličky, ktoré zdieľaš ty, sa ostatným aktualizujú automaticky. Ak zdieľanú poličku vymažeš a odkaz ponecháš, poličku obnovíš otvorením odkazu.": "When someone shares a shelf with you, you choose one of two options when adding it. With Follow changes the shelf updates whenever the author edits it: new books are added and removed books leave the shelf, but they stay in your library. Copy only takes the books once. You can stop following in Edit shelf. Shelves you share update for others automatically. If you delete a shared shelf and keep its link, opening the link lets you restore the shelf.",
   "Ako zadať presné hodnotenie?": "How do I give an exact rating?",
@@ -1668,6 +1664,12 @@ window.TYCITAJ_EN = {
   "Každá bodka je jeden deň.": "Every dot is one day.",
   "Podiel dní s knihou.": "Share of days with a book.",
   "V dňoch, keď sa čítalo.": "On days with reading.",
+
+  // ---- menu of a shelf ----
+  "Možnosti poličky": "Shelf options",
+  "Skryť hľadanie": "Hide search",
+  "Nájsť knihu podľa ISBN": "Find a book by ISBN",
+  ". Dočítaná kniha sa počíta celá, aj keď k nej nie sú všetky záznamy.": ". A finished book counts in full, even without all its entries.",
 
   // ---- order of a shelf, bulk edit, slip after reading, rating, series ----
   "Moja priorita": "My priority",

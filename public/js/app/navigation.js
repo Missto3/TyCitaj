@@ -8,7 +8,6 @@ import { statsPeriod } from "../core/state.js";
 import { showToast } from "../core/toast.js";
 import { endListSelect } from "../features/book-list.js";
 import { closeReadingScreen } from "../features/reading-screen.js";
-import { scrollHeatmapToNow } from "../features/stats.js";
 
 export function showView(view) {
   const button = document.querySelector(`.nav button[data-view="${view}"]`);
@@ -134,7 +133,6 @@ export function setupNavigation() {
     $("#app-shell").classList.toggle("shelf-view-active", button.dataset.view === "shelf");
     $("#app-shell").classList.toggle("list-view-active", button.dataset.view === "list");
     $("#app-shell").classList.toggle("stats-view-active", button.dataset.view === "stats");
-    if (button.dataset.view === "stats") requestAnimationFrame(scrollHeatmapToNow);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }));
   backExitsApp = Boolean(window.TycitajAndroid);

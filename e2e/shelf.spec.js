@@ -1,12 +1,12 @@
 const { test, expect } = require("@playwright/test");
-const { openDemo, openView, settle } = require("./helpers");
+const { openDemo, openView, chooseInShelfMenu, showSpines, settle } = require("./helpers");
 
 // Opens the 3D shelf with its look panel.
 async function openShelfSheet(page) {
   await openView(page, "shelf");
-  if (await page.locator("#shelf-style-button").isHidden()) await page.locator("#shelf-view-toggle").click();
+  await showSpines(page);
   await expect(page.locator(".spine-shelf .spine").first()).toBeVisible();
-  await page.locator("#shelf-style-button").click();
+  await chooseInShelfMenu(page, "#shelf-style-button");
   const sheet = page.locator("#shelf-sheet");
   await expect(sheet).toBeVisible();
   await settle(page, sheet);
@@ -128,7 +128,11 @@ test("books at rest on the 3D shelf are flat (no graphics layer per book)", asyn
   // As 3D solids 155 books made 942 layers and the shelf stuttered on every switch and scroll.
   await openDemo(page);
   await openView(page, "shelf");
-  if (await page.locator("#shelf-style-button").isHidden()) await page.locator("#shelf-view-toggle").click();
+  await showSpines(page);
+  // The 3D shelf shows no search until it is chosen in the menu.
+  await expect(page.locator("#search")).toBeHidden();
+  await chooseInShelfMenu(page, "#shelf-find");
+  await expect(page.locator("#search")).toBeFocused();
   await page.locator("#search").fill("a");
   await expect.poll(() => page.locator(".spine-shelf .spine").count()).toBeGreaterThan(5);
   await page.mouse.move(5, 5);
@@ -292,5 +296,26 @@ test("the wood tab offers the new colours, board styles and walls, and each show
   await page.locator('[data-shelf-light-bulb="heart"]').click();
   expect(await shelf.evaluate((element) => getComputedStyle(element, "::after").backgroundImage)).toContain("svg");
   expect(await shelf.evaluate((element) => getComputedStyle(element, "::after").maskImage)).toContain("linear-gradient");
+  expect(errors).toEqual([]);
+});
+
+test("above the shelf there are only its name and the row of shelves; the rest is in the menu", async ({ page }) => {
+  const errors = await openDemo(page);
+  await openView(page, "shelf");
+  await expect(page.locator("#search")).toBeVisible();
+  await showSpines(page);
+  const buttons = await page.locator("#shelf-view button:visible:not(.spine):not(.shelf-decor):not([data-shelf-key])").evaluateAll((items) => items.map((item) => item.id));
+  expect(buttons).toEqual(["shelf-menu-button", "shelf-more"]);
+  await page.locator("#shelf-menu-button").click();
+  for (const id of ["#shelf-view-toggle", "#shelf-style-button", "#shelf-find", "#shelf-find-scan", ".shelf-sort .dd-trigger"]) await expect(page.locator(`#shelf-menu ${id}`)).toBeVisible();
+  await page.locator("#shelf-menu-close").click();
+  // The search is hidden again the same way and leaves the shelf as it was.
+  const count = await page.locator(".spine-shelf .spine").count();
+  await chooseInShelfMenu(page, "#shelf-find");
+  await page.locator("#search").fill("krstný");
+  await expect(page.locator(".spine-shelf .spine")).toHaveCount(1);
+  await chooseInShelfMenu(page, "#shelf-find");
+  await expect(page.locator("#search")).toBeHidden();
+  await expect(page.locator(".spine-shelf .spine")).toHaveCount(count);
   expect(errors).toEqual([]);
 });

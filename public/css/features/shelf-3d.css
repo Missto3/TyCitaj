@@ -1,8 +1,5 @@
 /* 3D shelf: spines, woods, walls, lights, figures, look sheet, library room. See docs/ARCHITECTURE.md. */
 
-.shelf-view-toggle { display: inline-flex; min-height: 40px; flex: 0 0 auto; align-items: center; gap: 7px; padding: 0 13px; border: 1px solid var(--l-e9e6de); border-radius: 12px; background: var(--b-fffefa); color: var(--t-242822); font-size: 13px; font-weight: 700; }
-.shelf-view-toggle svg { width: 18px; height: 18px; }
-.shelf-view-toggle:hover { background: var(--b-f4f2ec); }
 /* Shelf with spines: the spine colour comes from a blurred cut-out of the real cover (works with every cover, even without CORS). */
 .spine-shelf { --zone: 196px; --plank: 16px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--plank) 3px; padding: 0 16px var(--plank); border-top: 16px solid #33261c; border-radius: 16px; background:
   linear-gradient(180deg, transparent var(--zone), #c39a6e var(--zone), #a47b53 calc(var(--zone) + 3px), #7a5739 calc(var(--zone) + var(--plank) - 3px), #4f3624 calc(var(--zone) + var(--plank))) 0 0 / 100% calc(var(--zone) + var(--plank)) repeat-y padding-box,
@@ -193,8 +190,8 @@ body.shelf-room[data-shelf-wood="black"] { --room-bg: #1d1d1f; }
 body.shelf-room main { background: var(--room-bg); }
 body.shelf-room #shelf-view .shelf-heading h2 { color: var(--room-ink); }
 body.shelf-room #shelf-view #result-count { color: var(--room-soft); }
-body.shelf-room #shelf-view .loan-banner, body.shelf-room #shelf-view .shelf-search-label { display: none; }
-body.shelf-room #shelf-view .shelf-view-toggle, body.shelf-room #shelf-view .shelf-heading-actions .button.quiet, body.shelf-room #shelf-view .search input, body.shelf-room #shelf-view .shelf-scan-button, body.shelf-room #shelf-view .shelf-chip:not([aria-pressed="true"]) { border-color: var(--room-line); background: var(--room-glass); color: var(--room-ink); }
+body.shelf-room #shelf-view .loan-banner, body.shelf-room #shelf-view .shelf-search-label, body.shelf-room #shelf-view:not(.is-search-open) .shelf-search-block { display: none; }
+body.shelf-room #shelf-view .shelf-menu-button, body.shelf-room #shelf-view .shelf-add, body.shelf-room #shelf-view .search input, body.shelf-room #shelf-view .shelf-scan-button, body.shelf-room #shelf-view .shelf-chip:not([aria-pressed="true"]) { border-color: var(--room-line); background: var(--room-glass); color: var(--room-ink); }
 /* The glass of the room is on the round field itself; on the label around it it showed as a square behind the pill. */
 body.shelf-room #shelf-view .search input { color: var(--room-ink); }
 body.shelf-room #shelf-view .search > span { color: var(--room-soft); }
@@ -235,10 +232,8 @@ body.shelf-room #shelf-view .spine-shelf { min-height: calc(100vh - 220px); marg
 .spine-shelf .spine:not(:hover):not(:focus-visible) .sp-top { height: calc(var(--bd, 76px) * .15); transform: none; background: linear-gradient(180deg, rgba(0, 0, 0, .28), transparent 70%), repeating-linear-gradient(90deg, #f1e8d6 0 1px, #d4c6ac 1px 2px); }
 .spine-shelf .spine:not(:hover):not(:focus-visible).is-reading::before { transform: none; }
 /* A custom shelf in the library room: its header card is glass in the colours of the room (it was a light card with
-   light text on it), and so are its buttons. */
+   light text on it). */
 body.shelf-room #shelf-view .shelf-heading.is-custom-shelf { border-color: var(--room-line); background: var(--room-glass); }
-body.shelf-room #shelf-view .shelf-heading.is-custom-shelf .button { border-color: var(--room-line); background: var(--room-glass); color: var(--room-ink); box-shadow: none; }
-body.shelf-room #shelf-view .shelf-heading.is-custom-shelf .button.primary { border-color: transparent; background: var(--room-ink); color: var(--room-bg); }
 body.shelf-room #shelf-view .empty { border-color: var(--room-line); background: var(--room-glass); color: var(--room-ink); }
 body.shelf-room #shelf-view .empty strong { color: var(--room-ink); }
 body.shelf-room #shelf-view .empty span { color: var(--room-soft); }

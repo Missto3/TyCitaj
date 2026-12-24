@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { openDemo, openView, openReadingScreen } = require("./helpers");
+const { openDemo, openView, chooseInShelfMenu, showSpines, openReadingScreen } = require("./helpers");
 
 // Motion that never ends keeps the phone drawing and drains the battery. After a while without a touch nothing may move.
 const running = (page) => page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running")
@@ -9,8 +9,8 @@ test("nothing moves on any tab once the app rests", async ({ page }) => {
   test.setTimeout(90000);
   await openDemo(page);
   await openView(page, "shelf");
-  if (await page.locator("#shelf-style-button").isHidden()) await page.locator("#shelf-view-toggle").click();
-  await page.locator("#shelf-style-button").click();
+  await showSpines(page);
+  await chooseInShelfMenu(page, "#shelf-style-button");
   await page.locator('#shelf-sheet [data-sheet-tab="lights"]').click();
   await page.locator('#shelf-sheet [data-shelf-lights="xmas"]').click();
   await page.locator("#shelf-sheet-done").click();

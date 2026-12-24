@@ -6,7 +6,7 @@
   --float: 0 12px 30px var(--s-24282226), 0 2px 6px var(--s-25291d0c); --lift: 0 6px 14px var(--s-24282226); }
 
 /* Pills: everything that is pressed. */
-:root:root :is(.button, .inline-search button, .shelf-view-toggle, .shelf-scan-button, .shelf-add, .list-filter-toggle, .loan-banner button,
+:root:root :is(.button, .inline-search button, .shelf-menu-button, .shelf-scan-button, .shelf-add, .list-filter-toggle, .loan-banner button,
   .reading-screen-tools button, .timer-trigger-action, .b3-actions button, .sync-missing-list button, .shelf-picker-add, .period-grid button,
   .book-list-edit, .shelf-follow, .timer-controls button, .stats-period-pick, .rs-goal-mode, .rs-goal-mode button, .date-step, .date-title,
   .date-grid button, .date-months button) { border-radius: var(--r-pill); }
@@ -21,7 +21,7 @@
 /* Tiles: choices shown as small cards. */
 :root:root :is(.choice-button, .add-method, .look-tile, .theme-swatch, .decor-grid button, .confirm-choice, .title-result, .timer-book-option,
   .shelf-pick, .timer-book-trigger, .auth-app-offer, .book-details-metric, .reading-history-item, .book-details-session, .look-switch,
-  .cal-year button, .cal-year i, .profile-stat, .scanner-view, .passage-stage) { border-radius: var(--r-tile); }
+  .shelf-menu-item, .profile-stat, .scanner-view, .passage-stage) { border-radius: var(--r-tile); }
 /* Notes and status lines inside a dialog are soft boxes like the fields; small icon badges are round like the menu icons. */
 :root:root :is(.lookup-status, .import-confirm-warning, .scanner-frame) { border-radius: var(--r-field); }
 :root:root .reading-challenge-icon { border-radius: 50%; }
@@ -86,9 +86,6 @@
 :root:root .choice-button[aria-checked="true"] { border-color: transparent; background: var(--b-49624d); color: var(--t-ffffff); box-shadow: var(--lift); }
 :root:root .choice-button[aria-checked="true"] :is(svg, .ui-icon, small, span) { color: inherit; }
 :root:root .segmented button[aria-checked="true"] { color: var(--t-ffffff); }
-/* Buttons in a row keep their words on one line. */
-:root:root .shelf-heading.is-custom-shelf .shelf-heading-actions { flex-wrap: wrap; }
-:root:root .shelf-heading-actions .button { padding-inline: 16px; white-space: nowrap; }
 
 /* Dark mode has the same depth as light mode: the same things float (the menu, the chosen pill, dialogs) and nothing
    else. Lit top edges and a shadow under every control were tried on 2026-12-22 and read as a different, older app. */

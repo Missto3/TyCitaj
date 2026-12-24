@@ -65,7 +65,7 @@ export function render() {
   updateMartinusSyncIdleStatus();
 }
 
-// The row above the books: the order of this shelf and the button for picking more books.
+// The order of this shelf, in the menu of the shelf.
 function renderShelfTools(shown) {
   const select = $("#shelf-sort");
   const html = shelfOrders().map(([id, name]) => `<option value="${id}">${escapeHtml(name)}</option>`).join("");
@@ -76,7 +76,6 @@ function renderShelfTools(shown) {
   select.value = shelfOrder();
   syncDropdown(select);
   $("#shelf-tools").hidden = !shown.length;
-  if ($("#shelf-view").classList.contains("active")) renderListSelectBar(shown);
 }
 
 function renderShelfView() {
@@ -110,10 +109,8 @@ function renderShelfView() {
       (completedDate ? `<small class="card-progress-label">Dočítané ${escapeHtml(completedDate)}</small>` : "") :
       book.status === "Čítam" && Number(book.totalPages) > 0 ?
         `<small class="card-progress-label">Strana ${escapeHtml(book.currentPage || 0)} z ${escapeHtml(book.totalPages)} (${pc} %)</small>` : "";
-    const open = listSelect ?
-      `<button class="book-card-open" type="button" data-select-book="${escapeHtml(book.id)}" aria-pressed="${listSelect.has(book.id)}" aria-label="${escapeHtml(`Označiť knihu ${book.title}`)}"></button><span class="book-list-check" aria-hidden="true"></span>` :
-      `<button class="book-card-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button>`;
-    return `<article class="book-card${statusClass ? ` book-card-${statusClass}` : ""}${listSelect && listSelect.has(book.id) ? " is-selected" : ""}">
+    const open = `<button class="book-card-open" type="button" data-book-details="${escapeHtml(book.id)}" aria-label="Zobraziť podrobnosti knihy ${escapeHtml(book.title)}" aria-haspopup="dialog"></button>`;
+    return `<article class="book-card${statusClass ? ` book-card-${statusClass}` : ""}">
           <div class="cover">
             ${cover}
             <span class="badge">${escapeHtml(book.format || "Mäkká väzba")}</span>
@@ -133,9 +130,7 @@ function renderShelfView() {
           ${open}
         </article>`;
   }).join("") : shelf.shelf && shelf.shelf.kind === "tag" && !search ? `<div class="empty shelf-empty"><strong>Polička je zatiaľ prázdna</strong><span>Vyber knihy, ktoré už máš, alebo pridaj novú cez odkaz či ISBN.</span><div class="shelf-empty-actions"><button class="button primary" type="button" data-empty-pick>Vybrať z mojich kníh</button><button class="button" type="button" data-empty-link>Pridať cez odkaz alebo ISBN</button></div></div>` : `<div class="empty"><strong>${books.length ? "Nenašli sa žiadne knihy." : "Tvoja polička čaká na prvú knihu."}</strong>${books.length ? "Skús upraviť filtre alebo hľadaný výraz." : "Pridaj knihu a začni si budovať svoju knižnicu."}</div>`;
-  // Books are picked by their covers; the 3D shelf comes back when the picking ends.
-  const spineView = shelfSpineView() && !listSelect;
-  $("#book-grid").classList.toggle("is-selecting", Boolean(listSelect));
+  const spineView = shelfSpineView();
   $("#book-grid").classList.toggle("is-spines", spineView && shown.length > 0);
   if (spineView && shown.length) $("#book-grid").innerHTML = renderSpineShelf(shown);
 }

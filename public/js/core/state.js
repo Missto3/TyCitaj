@@ -51,8 +51,6 @@ export let statsPeriod = "month";
 
 export let statsAnchor;
 
-export let calendarMonth;
-
 export let readingHistoryVisible = 5;
 
 export let selectedBookId = "";
@@ -151,10 +149,6 @@ export function setShelfSelection(value) {
   shelfSelection = value;
 }
 
-export function setCalendarMonth(value) {
-  calendarMonth = value;
-}
-
 export function setStatsPeriod(value) {
   statsPeriod = value;
 }
@@ -246,6 +240,5 @@ export function setupState() {
   offlineStorageAvailable = Boolean(window.indexedDB && offlineStoreCompatible);
   syncCompletion = Promise.resolve();
   statsAnchor = { year: new Date().getFullYear(), month: new Date().getMonth() };
-  calendarMonth = { ...statsAnchor };
   shelfKey = localStorage.getItem("tycitaj-shelf") || "status:Čítam";
 }

@@ -8,7 +8,6 @@ import { $, escapeHtml } from "../core/dom.js";
 import { books, demoMode, setShelfKey } from "../core/state.js";
 import { readAccountSetting } from "../core/synced-settings.js";
 import { showToast } from "../core/toast.js";
-import { endListSelect } from "./book-list.js";
 import {
   allCustomShelves, currentShelf, isReturnedBook, MORE_STATUSES, PRESET_SHELVES, RETURNED_SHELF, shelfMatcher
 } from "./shelf-model.js";
@@ -129,8 +128,8 @@ function letGo(keep) {
 
 export function selectShelf(key) {
   setShelfKey(key);
+  if (!$("#search").value) $("#shelf-view").classList.remove("is-search-open");
   localStorage.setItem("tycitaj-shelf", key);
-  endListSelect();
   closeShelfFilterPanels();
   render();
 }
@@ -174,13 +173,17 @@ export function updateShelfFilterControls() {
     $("#shelf-more-panel").innerHTML = panelHtml;
   }
   const actionIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
-  const shareAction = demoMode ? "" : `<button class="button quiet" type="button" data-shelf-share>${actionIcon("M12 15V4M8 8l4-4 4 4M5 13v6h14v-6")}Zdieľať</button>`;
+  const action = (name, icon, label) => `<button class="shelf-menu-item" type="button" ${name}>${actionIcon(icon)}<span>${label}</span></button>`;
   // Chcem čítať: bookshop, book in hand. ISBN scanner straight from there, several books in a row too.
-  const scanAction = current.key === "status:Chcem čítať" ? `<button class="button quiet" type="button" data-shelf-scan>${actionIcon("M4 8V5h4M16 5h4v3M20 16v3h-4M8 19H4v-3M7 9v6m3-6v6m3-6v6m3-6v6")}Načítať ISBN</button>` : "";
-  const actions = scanAction + (current.shelf ? `${current.shelf.kind === "tag" ? `<button class="button primary" type="button" data-shelf-pick>${actionIcon("M12 5v14M5 12h14")}Pridať knihy</button>` : ""}<button class="button quiet" type="button" data-shelf-edit>${actionIcon("M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z")}Upraviť</button>` : "") + shareAction;
-  if ($("#shelf-heading-actions").renderedHtml !== actions) {
-    $("#shelf-heading-actions").renderedHtml = actions;
-    $("#shelf-heading-actions").innerHTML = actions;
+  const actions = [
+    current.shelf && current.shelf.kind === "tag" ? action("data-shelf-pick", "M12 5v14M5 12h14", "Pridať knihy") : "",
+    current.key === "status:Chcem čítať" ? action("data-shelf-scan", "M4 8V5h4M16 5h4v3M20 16v3h-4M8 19H4v-3M7 9v6m3-6v6m3-6v6m3-6v6", "Načítať ISBN") : "",
+    current.shelf ? action("data-shelf-edit", "M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z", "Upraviť poličku") : "",
+    demoMode ? "" : action("data-shelf-share", "M12 15V4M8 8l4-4 4 4M5 13v6h14v-6", "Zdieľať")
+  ].join("");
+  if ($("#shelf-menu-actions").renderedHtml !== actions) {
+    $("#shelf-menu-actions").renderedHtml = actions;
+    $("#shelf-menu-actions").innerHTML = actions;
   }
   $("#shelf-title").textContent = current.shelf || current.key === "loan" || current.key === "lent" || current.key === "returned" || current.key.startsWith("status:") ? current.name : "Moja polička";
   $(".shelf-heading").classList.toggle("is-custom-shelf", Boolean(current.shelf && current.shelf.kind === "tag"));

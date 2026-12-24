@@ -320,7 +320,8 @@ export function syncShelfViewToggle() {
   const spines = shelfSpineView();
   $("#shelf-view-toggle").setAttribute("aria-pressed", String(spines));
   $("#shelf-view-label").textContent = spines ? "Obálky" : "3D polička";
-  $("#shelf-style-button").hidden = !spines;
+  // On the 3D shelf the search is out of sight until it is asked for in the menu.
+  for (const id of ["#shelf-style-button", "#shelf-find", "#shelf-find-scan"]) $(id).hidden = !spines;
   updateShelfRoom();
 }
 

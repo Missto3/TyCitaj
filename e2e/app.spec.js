@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { openDemo, openView, themeColor } = require("./helpers");
+const { openDemo, openView, showSpines, themeColor } = require("./helpers");
 
 for (const mode of ["light", "dark"]) {
   test(`every view opens without script errors (${mode})`, async ({ page }) => {
@@ -130,7 +130,7 @@ test("menu items show no tap highlight and take the colours of the library room"
   expect(await page.locator(".nav button").first().evaluate((button) => getComputedStyle(button).webkitTapHighlightColor)).toBe("rgba(0, 0, 0, 0)");
   const plain = await menu.evaluate((element) => getComputedStyle(element).backgroundColor);
   await openView(page, "shelf");
-  if (await page.locator("#shelf-style-button").isHidden()) await page.locator("#shelf-view-toggle").click();
+  await showSpines(page);
   await expect(page.locator("body")).toHaveClass(/shelf-room/);
   await expect.poll(() => menu.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(plain);
   await openView(page, "reading");
@@ -151,7 +151,7 @@ test("on a computer the menu is the same floating pill and the content is a cent
   // It takes the colours of the library room like on a phone.
   const plain = await page.locator("aside").evaluate((element) => getComputedStyle(element).backgroundColor);
   await openView(page, "shelf");
-  if (await page.locator("#shelf-style-button").isHidden()) await page.locator("#shelf-view-toggle").click();
+  await showSpines(page);
   await expect.poll(() => page.locator("aside").evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(plain);
   expect(errors).toEqual([]);
 });
@@ -425,7 +425,7 @@ test("every finished book lies on the pile of its month and has a place on the s
   expect(count).toBeGreaterThan(0);
 });
 
-test("statistics tell more from less: the podium by reading time, months of the year by reading days", async ({ page }) => {
+test("statistics tell more from less: the podium by reading time", async ({ page }) => {
   await openDemo(page);
   await openView(page, "stats");
   await page.locator('[data-stats-period="year"]').click();
@@ -433,10 +433,9 @@ test("statistics tell more from less: the podium by reading time, months of the 
   expect(bars.length).toBeGreaterThan(2);
   // Every author here has one book; the steps still differ, because the time spent with them differs.
   expect(new Set(bars).size).toBeGreaterThan(1);
-  const months = await page.locator('.cal-year button:not([data-level="0"])').evaluateAll((items) => items.map((item) => [item.querySelector("small").textContent, getComputedStyle(item).backgroundColor]));
-  const shades = new Map(months);
-  // As many shades as there are different numbers of days.
-  expect(new Set(shades.values()).size).toBe(shades.size);
+  // The days with reading are told by their tile; there is no second calendar.
+  await expect(page.locator('[data-stat-detail="days"]')).toBeVisible();
+  await expect(page.locator("#calendar-block, #calendar-toggle")).toHaveCount(0);
 });
 
 test("a message is a round floating card, not a box with a coloured edge", async ({ page }) => {

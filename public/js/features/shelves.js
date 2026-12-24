@@ -1,10 +1,12 @@
-// Shelf tab: taps on books and buttons, search by ISBN.
+// Shelf tab: taps on books and buttons, the menu of the shelf, search by ISBN.
 // ES module: what it uses is imported, what others use is exported. See docs/ARCHITECTURE.md.
 
-import { openBook, openBookDetails } from "../core/actions.js";
+import { openBook, openBookDetails, render } from "../core/actions.js";
 import { askConfirm } from "../core/dialogs.js";
 import { $ } from "../core/dom.js";
+import { closeDropdowns } from "../core/dropdown.js";
 import { books } from "../core/state.js";
+import { shelfSpineView } from "../core/synced-settings.js";
 import { showToast } from "../core/toast.js";
 import { openBook3d } from "./book-3d.js";
 import { renderTagSuggestions } from "./book-form-fields.js";
@@ -13,7 +15,7 @@ import { readMartinusInfoCache } from "./catalog-sync.js";
 import { startShelfScan } from "./isbn-scanner.js";
 import { externalRating } from "./ratings.js";
 import {
-  markShelfMoveBook, moveShelfBook, renderShelfSheet, setShelfDecor, setShelfMoveBook, shelfDecorList, shelfFigure,
+  markShelfMoveBook, moveShelfBook, renderShelfSheet, setShelfDecor, setShelfMoveBook, setShelfOrder, shelfDecorList, shelfFigure,
   shelfMoveBook, shelfSheetTab
 } from "./shelf-3d.js";
 import { openShelfDialog, openShelfPicker } from "./shelf-dialog.js";
@@ -35,6 +37,13 @@ export async function searchShelfByIsbn(isbn) {
     tone: "primary"
   });
   if (add) openAddBookWithIsbn(isbn);
+}
+
+function toggleShelfSearch() {
+  const open = $("#shelf-view").classList.toggle("is-search-open");
+  if (open) return $("#search").focus();
+  $("#search").value = "";
+  render();
 }
 
 // Runs once at start-up, called from app/main.js: listeners and first values.
@@ -76,7 +85,30 @@ export function setupShelves() {
 
   $("#shelf-add").addEventListener("click", () => $("#add-button").click());
 
-  $("#shelf-heading-actions").addEventListener("click", (event) => {
+  $("#shelf-menu-button").addEventListener("click", () => {
+    $("#shelf-find-label").textContent = $("#shelf-view").classList.contains("is-search-open") ? "Skryť hľadanie" : "Hľadať v knižnici";
+    $("#shelf-menu").showModal();
+  });
+
+  // The menu closes before the chosen action runs, because the action may open a window of its own.
+  $("#shelf-menu").addEventListener("click", (event) => {
+    if (event.target === $("#shelf-menu") || event.target.closest(".shelf-menu-item, .modal-close")) $("#shelf-menu").close();
+  }, true);
+
+  $("#shelf-menu").addEventListener("close", () => closeDropdowns());
+
+  $("#shelf-find").addEventListener("click", toggleShelfSearch);
+
+  $("#shelf-find-scan").addEventListener("click", () => $("#scan-shelf").click());
+
+  $("#shelf-sort").addEventListener("change", () => {
+    const order = $("#shelf-sort").value;
+    $("#shelf-menu").close();
+    setShelfOrder(order);
+    if (order === "manual" && !shelfSpineView()) showToast("Poradie zmeníš v zobrazení 3D polička: podrž knihu a potiahni ju.", "ok");
+  });
+
+  $("#shelf-menu-actions").addEventListener("click", (event) => {
     const current = currentShelf();
     if (event.target.closest("[data-shelf-share]")) return void openShareDialog();
     if (event.target.closest("[data-shelf-scan]")) return void startShelfScan("");
